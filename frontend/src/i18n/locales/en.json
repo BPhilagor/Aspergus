@@ -203,5 +203,15 @@
     "run": "Analyse the class",
     "refresh": "Analyse again",
     "pending": "Analysing…"
+  },
+  "remediation": {
+    "start": "Review my gaps",
+    "pending": "Preparing your review…",
+    "previous": "My reviews",
+    "title": "Review",
+    "reminder": "Reminder",
+    "noReminder": "The reminder is not available right now. You can still practise.",
+    "practise_one": "Practise {{count}} exercise",
+    "practise_other": "Practise {{count}} exercises"
   }
 }

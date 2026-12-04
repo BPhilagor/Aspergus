@@ -61,6 +61,9 @@ prefix, for container healthchecks. FastAPI serves an OpenAPI explorer at `/docs
 | GET | `/classes/{id}/stats` | owner teacher | | `ClassStats` (STAT-01, 02) |
 | POST | `/classes/{id}/diagnosis` | owner teacher | | `Diagnosis`; `422` if the class has no answers (no model call), `503` if the model fails (STAT-03) |
 | GET | `/classes/{id}/stats/me` | member student | | `StudentStats`: own mastery per skill (STAT-04) |
+| POST | `/classes/{id}/remediation` | member student | | `201 Remediation` with `sent_to_model`; `422` if nothing to review or no exercise available (REM-01, 02) |
+| GET | `/classes/{id}/remediations` | member student | | `Remediation[]`, own reviews, newest first |
+| GET | `/remediations/{id}` | owning student | | `Remediation` (`sent_to_model` empty) |
 | GET | `/attempts/{id}/tutor` | attempt owner | | `TutorMessage[]` |
 | POST | `/attempts/{id}/tutor` | attempt owner | `{question}` (≤ 1000 chars) | `TutorReply`; see `llm.md` |
 | POST | `/sessions/{id}/generate` | owner teacher | `GenerationRequest` | `201 GenerationOut`; `503 llm_unavailable` or `llm_invalid_output` when the model fails; see `llm.md` |
@@ -93,6 +96,9 @@ ClassStats = { class_id, answered, skills: SkillStat[],      // class level, mas
                weak_skills: string[],                       // ≤ 3 not mastered, weakest first
                misconceptions: { misconception, skill, count, students }[],   // top 5
                wrong_answers: { exercise_id, skill, prompt, answer, count }[] } // top 5, given ≥ 2 times
+Remediation = { id, class_id, session_id, skills: string[], reminder: string | null,
+                sources: Citation[], model, exercise_count, created_at, sent_to_model }
+                // reminder is null when the model was unavailable; practice still works
 Diagnosis = { summary, model, prompt_version, sent_to_model: {role, content}[] }  // names restored in summary
 GenerationRequest = { objectives (1–1000 chars), skills?: string[] (≤ 5 dotted tags),
                       count?: 1–10 (default 5), difficulty?: 1–5 (default 2),
@@ -123,3 +129,9 @@ caller returns `404`, so its existence is not leaked (CLS-04).
 - **Mastery** of a student on a skill = mean score of their **last 5** attempts on it, so it
   rises after remediation (REM-03). **Success rate** = correct / all attempts.
 - Bands: `weak` below 0.5, `developing` below 0.8, `mastered` from 0.8.
+
+### Remediation sessions
+
+A review creates a regular, published `ExerciseSession` that only its student can see:
+`GET /classes/{id}/sessions` never lists it, and other students get `404`. Its attempts are
+normal attempts, so they count in the statistics (REM-03).

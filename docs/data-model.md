@@ -134,6 +134,20 @@ One row per instance served to a student (SOLVE-04).
 Adding `exercise.generation_id` changes an existing table: with no migrations (D-23),
 delete an older SQLite database (the `app-data` volume) to recreate the schema.
 
+### `remediation`
+| Column | Type | Notes |
+|---|---|---|
+| id | int PK | |
+| class_id | FK → classroom | cascade |
+| student_id | FK → user | cascade |
+| session_id | FK → exercisesession, unique | cascade; the private practice session |
+| skills | JSON list | Reviewed skill tags |
+| reminder | str, nullable | Theory reminder; null if the model was unavailable |
+| citations | JSON list | Chunk labels cited in the reminder |
+| model | str, nullable | |
+| prompt_version | str, nullable | e.g. `remediation_system@1` |
+| created_at | datetime | |
+
 ## Planned tables
 
 `feedback` will be added with FB.

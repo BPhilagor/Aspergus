@@ -68,6 +68,8 @@ stored with every generated output, for the feedback dataset (FB-02).
 | `tutor_context` | 1 | Exercise, options, teacher hints, student status, course excerpts |
 | `diagnosis_system` | 1 | Diagnosis rules: only the given numbers, gaps with evidence, likely causes, one teaching suggestion, teacher's language, < 150 words |
 | `diagnosis_context` | 1 | Class statistics: skills, weak skills, misconceptions, repeated wrong answers, students with weak skills |
+| `remediation_system` | 1 | Reminder rules: rule + worked example per skill, explain typical mistakes, cite excerpts, student's language, < 180 words |
+| `remediation_context` | 1 | Skills, the student's misconceptions, example prompts and hints of the practice exercises, course excerpts |
 | `generator_system` | 1 | Generator rules and the format reference (`exercise_format_reference.txt`, a raw asset inserted with `load_prompt_asset`, so its JSON braces are not placeholders) |
 | `generator_request` | 1 | Objectives, skill tags, count, types, language, difficulty, course excerpts |
 | `generator_repair` | 1 | Rejected templates with the verifier's issues |
@@ -133,9 +135,23 @@ puts them into words for the teacher, in the teacher's language. Student names g
 the class pseudonymizer and are restored in the summary. Without answers, no call is made
 (`422`). The summary is not stored: the teacher asks again when the data changes.
 
-### Planned
+### Remediation (`services/remediation.py`, REM-01..03)
 
-Remediation (REM).
+`POST /api/classes/{id}/remediation` (student):
+
+1. **Skills:** up to 2 skills of the student that are not mastered, weakest first (D-41).
+2. **Exercises:** 3 per skill, copied from **validated** exercises of the class's regular
+   sessions, those the student missed first, cycling if there are fewer. Parametric templates
+   give new values. Unreviewed generated exercises are never used (GEN-04, D-44).
+3. **Reminder:** BM25 retrieval with the skill and misconception words, then one call to
+   `LLM_MODEL_GENERATION` (temperature 0.4, at most 500 tokens) in the student's language,
+   with citations filtered to the given excerpts. If the model fails, the review is created
+   without a reminder.
+4. The exercises go into a private, published session (see `api.md`), so the attempts update
+   mastery (REM-03).
+
+Citation helpers shared by the tutor, generator and remediation live in
+`services/citations.py`.
 
 ## Retrieval (`app/llm/retrieval.py`, D-09)
 

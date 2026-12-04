@@ -203,5 +203,15 @@
     "run": "Analyser la classe",
     "refresh": "Analyser à nouveau",
     "pending": "Analyse…"
+  },
+  "remediation": {
+    "start": "Revoir mes lacunes",
+    "pending": "Préparation de ta révision…",
+    "previous": "Mes révisions",
+    "title": "Révision",
+    "reminder": "Rappel de cours",
+    "noReminder": "Le rappel n’est pas disponible pour le moment. Tu peux quand même t’entraîner.",
+    "practise_one": "Faire {{count}} exercice",
+    "practise_other": "Faire {{count}} exercices"
   }
 }

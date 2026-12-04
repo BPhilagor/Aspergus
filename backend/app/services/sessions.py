@@ -5,6 +5,7 @@ import random
 
 from sqlmodel import Session, col, func, select
 
+from app.models.remediation import Remediation
 from app.models.session import Attempt, Exercise, ExerciseOrigin, ExerciseSession
 from app.models.user import User, UserRole
 from app.schemas.exercise import ExerciseTemplate
@@ -83,6 +84,8 @@ def get_owned_session(db: Session, teacher: User, session_id: int) -> ExerciseSe
 def get_visible_session(db: Session, user: User, session_id: int) -> ExerciseSession:
     """Return a session visible to the user: owned, or published in a joined class.
 
+    A remediation session is visible only to its student (and the teacher).
+
     Args:
         db: Database session.
         user: Current user.
@@ -100,11 +103,16 @@ def get_visible_session(db: Session, user: User, session_id: int) -> ExerciseSes
     get_class_for_user(db, user, session.class_id)
     if user.role == UserRole.STUDENT and not session.published:
         raise NotFoundError("Session not found")
+    review = db.exec(select(Remediation).where(Remediation.session_id == session_id)).first()
+    if review is not None and user.role == UserRole.STUDENT and review.student_id != user.id:
+        raise NotFoundError("Session not found")
     return session
 
 
 def list_sessions(db: Session, user: User, class_id: int) -> list[ExerciseSession]:
     """List the sessions of a class: all for its teacher, published ones for students.
+
+    Personal remediation sessions are listed separately (`services/remediation.py`).
 
     Args:
         db: Database session.
@@ -115,7 +123,10 @@ def list_sessions(db: Session, user: User, class_id: int) -> list[ExerciseSessio
         The sessions, oldest first.
     """
     get_class_for_user(db, user, class_id)
-    statement = select(ExerciseSession).where(ExerciseSession.class_id == class_id)
+    statement = select(ExerciseSession).where(
+        ExerciseSession.class_id == class_id,
+        col(ExerciseSession.id).not_in(select(Remediation.session_id)),
+    )
     if user.role == UserRole.STUDENT:
         statement = statement.where(col(ExerciseSession.published).is_(True))
     return list(db.exec(statement.order_by(col(ExerciseSession.id))).all())

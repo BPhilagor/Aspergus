@@ -150,9 +150,9 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 ### 3.10 Remediation (REM)
 | ID | Requirement | Prio | Status |
 |---|---|---|---|
-| REM-01 | From a student's weak skills, the app proposes a **theory reminder**, grounded in teacher documents when available | P0 | TODO |
-| REM-02 | It then generates a **new batch of exercises** focused on those skills, using the teacher's templates or GEN | P0 | TODO |
-| REM-03 | Remediation exercises are recorded like regular attempts, so mastery updates | P0 | TODO |
+| REM-01 | From a student's weak skills, the app proposes a **theory reminder**, grounded in teacher documents when available | P0 | DONE |
+| REM-02 | It then generates a **new batch of exercises** focused on those skills, using the teacher's templates or GEN | P0 | DONE |
+| REM-03 | Remediation exercises are recorded like regular attempts, so mastery updates | P0 | DONE |
 
 ### 3.11 Privacy Layer (PRIV)
 | ID | Requirement | Prio | Status |
@@ -220,7 +220,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | UI-05 | Teacher | Review and feedback | 👍/👎 and corrections, dataset export | P1 | TODO |
 | UI-06 | Student | My sessions | Published sessions with progress | P0 | WIP |
 | UI-07 | Student | Exercise player | One question at a time, widget, animated feedback, tutor chat panel, documents | P0 | WIP |
-| UI-08 | Student | My progress | Mastery per skill, "Review my gaps" (remediation) | P0 | WIP |
+| UI-08 | Student | My progress | Mastery per skill, "Review my gaps" (remediation) | P0 | DONE |
 
 ---
 
@@ -231,7 +231,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | M0 | Fri 15:30 | Foundations | Repo skeleton, compose config valid, API key tested, model latency measured, exercise format frozen | WIP |
 | M1 | Fri 19:00 | Core loop | AUTH, CLS, FMT, SES-02/03, SOLVE-01..04, DOC-01..04, TUT-01..03 | WIP |
 | M2 | Fri 22:00 | AI pipeline | GEN-01..04, STAT-01/02/04 | DONE |
-| M3 | Sat 10:00 | Personalization | REM-01..03, PRIV-01, teacher dashboard | TODO |
+| M3 | Sat 10:00 | Personalization | REM-01..03, PRIV-01, teacher dashboard | DONE |
 | M4 | Sat 12:00 | Winning features | P1 items: widgets, feedback/export, i18n, APX, DEMO | TODO |
 | M5 | Sat 13:30 | **Feature freeze** | Seed data, cache, README, docs, pitch rehearsal | TODO |
 | M6 | Sat 14:00 | Submission | Repository link sent to jury@swiss-ai-weeks.ch | TODO |

@@ -2,6 +2,16 @@
 
 Notable changes, newest first.
 
+## 2026-12-04: Remediation
+- **Remediation (REM-01..03):** "Review my gaps" picks the student's weakest skills, writes a
+  theory reminder grounded in course excerpts (with citations) and creates a private practice
+  session from validated class exercises; its attempts update mastery (D-44).
+- **API:** `POST /api/classes/{id}/remediation`, `GET /api/classes/{id}/remediations`,
+  `GET /api/remediations/{id}`; new `remediation` table (created automatically).
+- **UI:** review page (reminder, sources, practice link) and "Review my gaps" with previous
+  reviews in the student's progress panel.
+- **Refactor:** citation helpers shared in `services/citations.py`; `skill_words` in retrieval.
+
 ## 2026-12-04: Statistics and teacher dashboard
 - **Statistics (STAT-01, 02, 04):** `GET /api/classes/{id}/stats` (teacher) returns class and
   per-student mastery per skill, weak skills, frequent misconceptions and repeated wrong

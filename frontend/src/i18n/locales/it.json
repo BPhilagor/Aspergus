@@ -203,5 +203,15 @@
     "run": "Analizza la classe",
     "refresh": "Analizza di nuovo",
     "pending": "Analisi…"
+  },
+  "remediation": {
+    "start": "Ripassare le mie lacune",
+    "pending": "Preparazione del ripasso…",
+    "previous": "I miei ripassi",
+    "title": "Ripasso",
+    "reminder": "Promemoria teorico",
+    "noReminder": "Il promemoria non è disponibile al momento. Puoi comunque esercitarti.",
+    "practise_one": "Fai {{count}} esercizio",
+    "practise_other": "Fai {{count}} esercizi"
   }
 }

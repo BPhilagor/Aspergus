@@ -15,14 +15,20 @@ from app.core.config import Settings
 from app.llm.client import ChatMessage, ChatRole, LLMClient
 from app.llm.constants import LANGUAGE_NAMES
 from app.llm.prompts import load_prompt
-from app.llm.retrieval import RetrievedChunk, retrieve
-from app.models.document import Document
+from app.llm.retrieval import RetrievedChunk, retrieve, skill_words
 from app.models.session import Attempt, ExerciseSession
 from app.models.tutor import TutorMessage
 from app.models.user import User
 from app.schemas.exercise import ExerciseInstance
-from app.schemas.tutor import CitationOut, TutorMessageOut, TutorReply
-from app.services.documents import citation_for, class_chunks
+from app.schemas.tutor import TutorMessageOut, TutorReply
+from app.services.citations import (
+    NO_EXCERPT,
+    cited_labels,
+    format_excerpts,
+    retrieved_labels,
+    sources_for_labels,
+)
+from app.services.documents import class_chunks
 from app.services.exceptions import InvalidInputError, NotFoundError
 from app.services.exercise_engine import expected_answer, parse_numeric_answer
 from app.services.privacy import class_pseudonymizer
@@ -35,9 +41,7 @@ TUTOR_TEMPERATURE: Final[float] = 0.4
 TUTOR_MAX_TOKENS: Final[int] = 300
 REDACTED: Final[str] = "[…]"
 NUMBER_PATTERN: Final[re.Pattern[str]] = re.compile(r"-?\d+(?:[.,]\d+)?(?:\s*/\s*\d+)?")
-CITATION_PATTERN: Final[re.Pattern[str]] = re.compile(r"\[(doc:\d+#\d+)\]")
 ANSWER_EPSILON: Final[float] = 1e-6
-NO_EXCERPT: Final[str] = "(none)"
 
 
 class TutorRole:
@@ -84,23 +88,8 @@ def retrieval_query(instance: ExerciseInstance, question: str) -> str:
     Returns:
         The query text.
     """
-    skill_words = instance.template.skill.replace(".", " ").replace("_", " ")
-    return " ".join([instance.prompt, skill_words, *instance.hints, question])
-
-
-def _format_excerpts(retrieved: list[RetrievedChunk]) -> str:
-    """Render retrieved chunks with their citation labels.
-
-    Args:
-        retrieved: Chunks selected for the question.
-
-    Returns:
-        One labelled excerpt per paragraph, or a "none" marker.
-    """
-    if not retrieved:
-        return NO_EXCERPT
-    return "\n\n".join(
-        f"[{citation_for(r.chunk.document_id, r.chunk.index)}] {r.chunk.text}" for r in retrieved
+    return " ".join(
+        [instance.prompt, skill_words(instance.template.skill), *instance.hints, question]
     )
 
 
@@ -145,7 +134,7 @@ def _context_message(
         options=f"Options:\n{options}\n" if options else "",
         hints="\n".join(f"- {h}" for h in instance.hints) or NO_EXCERPT,
         status=_student_status(attempt, instance),
-        excerpts=_format_excerpts(retrieved),
+        excerpts=format_excerpts(retrieved),
     )
 
 
@@ -208,35 +197,6 @@ def _build_messages(
     return messages
 
 
-def _sources(db: Session, labels: list[str], retrieved: list[RetrievedChunk]) -> list[CitationOut]:
-    """Resolve the citation labels used in a reply into displayable sources.
-
-    Args:
-        db: Database session.
-        labels: Labels cited in the reply, already filtered to retrieved ones.
-        retrieved: Chunks given to the model.
-
-    Returns:
-        One source per cited label, in citation order.
-    """
-    by_label = {citation_for(r.chunk.document_id, r.chunk.index): r.chunk for r in retrieved}
-    sources = []
-    for label in labels:
-        chunk = by_label[label]
-        document = db.get(Document, chunk.document_id)
-        title = document.title if document else ""
-        sources.append(
-            CitationOut(
-                citation=label,
-                document_id=chunk.document_id,
-                document_title=title,
-                index=chunk.index,
-                text=chunk.text,
-            )
-        )
-    return sources
-
-
 def ask_tutor(
     db: Session,
     llm: LLMClient,
@@ -275,8 +235,7 @@ def ask_tutor(
     )
     pending = attempt.answered_at is None
     text = redact_solution(result.content, instance.numeric_answer if pending else None)
-    allowed = {citation_for(r.chunk.document_id, r.chunk.index) for r in retrieved}
-    labels = list(dict.fromkeys(c for c in CITATION_PATTERN.findall(text) if c in allowed))
+    labels = cited_labels(text, retrieved_labels(retrieved))
     reply = _store_exchange(
         db,
         attempt_id,
@@ -289,7 +248,7 @@ def ask_tutor(
     logger.info("Tutor reply attempt_id=%s citations=%d", attempt_id, len(labels))
     return TutorReply(
         message=TutorMessageOut.model_validate(reply),
-        sources=_sources(db, labels, retrieved),
+        sources=sources_for_labels(db, labels),
         sent_to_model=result.sent_messages,
     )
 

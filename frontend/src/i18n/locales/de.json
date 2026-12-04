@@ -203,5 +203,15 @@
     "run": "Klasse analysieren",
     "refresh": "Erneut analysieren",
     "pending": "Analyse läuft…"
+  },
+  "remediation": {
+    "start": "Meine Lücken wiederholen",
+    "pending": "Deine Wiederholung wird vorbereitet…",
+    "previous": "Meine Wiederholungen",
+    "title": "Wiederholung",
+    "reminder": "Theorie zur Erinnerung",
+    "noReminder": "Die Erinnerung ist gerade nicht verfügbar. Du kannst trotzdem üben.",
+    "practise_one": "{{count}} Übung lösen",
+    "practise_other": "{{count}} Übungen lösen"
   }
 }

@@ -299,3 +299,17 @@ export interface Diagnosis {
   prompt_version: string;
   sent_to_model: SentMessage[];
 }
+
+/** A review of weak skills (`RemediationOut`). */
+export interface Remediation {
+  id: number;
+  class_id: number;
+  session_id: number;
+  skills: string[];
+  reminder: string | null;
+  sources: Citation[];
+  model: string | null;
+  exercise_count: number;
+  created_at: string;
+  sent_to_model: SentMessage[];
+}

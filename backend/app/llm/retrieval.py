@@ -70,3 +70,15 @@ def retrieve(
         reverse=True,
     )
     return [RetrievedChunk(chunk, score) for chunk, score in ranked[:top_k]]
+
+
+def skill_words(tag: str) -> str:
+    """Turn a dotted skill or misconception tag into words for a query.
+
+    Args:
+        tag: Tag such as ``fractions.common_denominator``.
+
+    Returns:
+        ``fractions common denominator``.
+    """
+    return tag.replace(".", " ").replace("_", " ")

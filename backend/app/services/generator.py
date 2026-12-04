@@ -18,9 +18,8 @@ from app.llm.client import ChatMessage, ChatRole, LLMClient
 from app.llm.constants import LANGUAGE_NAMES
 from app.llm.privacy import Pseudonymizer
 from app.llm.prompts import load_prompt, load_prompt_asset
-from app.llm.retrieval import RetrievedChunk, retrieve
+from app.llm.retrieval import RetrievedChunk, retrieve, skill_words
 from app.llm.structured import StructuredResult, complete_structured
-from app.models.document import Document
 from app.models.generation import GenerationRun
 from app.models.session import ExerciseOrigin
 from app.models.user import Language, User
@@ -32,8 +31,8 @@ from app.schemas.generation import (
     IssueOut,
     RejectedExercise,
 )
-from app.schemas.tutor import CitationOut
-from app.services.documents import citation_for, class_chunks
+from app.services.citations import format_excerpts, retrieved_labels, sources_for_labels
+from app.services.documents import class_chunks
 from app.services.exceptions import ExternalServiceError, FieldIssue
 from app.services.exercise_engine import TemplateError
 from app.services.privacy import class_pseudonymizer
@@ -49,7 +48,6 @@ SYSTEM_PROMPT: Final[str] = "generator_system"
 REQUEST_PROMPT: Final[str] = "generator_request"
 REPAIR_PROMPT: Final[str] = "generator_repair"
 FORMAT_REFERENCE: Final[str] = "exercise_format_reference.txt"
-NO_EXCERPT: Final[str] = "(none)"
 ANY_SKILL: Final[str] = "(choose them)"
 DUPLICATE_MESSAGE: Final[str] = "Same prompt as another generated exercise"
 JSON_INDENT: Final[int] = 2
@@ -91,24 +89,7 @@ def generation_query(request: GenerationRequest) -> str:
     Returns:
         The query text.
     """
-    skill_words = [s.replace(".", " ").replace("_", " ") for s in request.skills]
-    return " ".join([request.objectives, *skill_words])
-
-
-def _format_excerpts(retrieved: list[RetrievedChunk]) -> str:
-    """Render retrieved chunks with their citation labels.
-
-    Args:
-        retrieved: Chunks selected for the request.
-
-    Returns:
-        One labelled excerpt per paragraph, or a "none" marker.
-    """
-    if not retrieved:
-        return NO_EXCERPT
-    return "\n\n".join(
-        f"[{citation_for(r.chunk.document_id, r.chunk.index)}] {r.chunk.text}" for r in retrieved
-    )
+    return " ".join([request.objectives, *(skill_words(s) for s in request.skills)])
 
 
 def build_generation_messages(
@@ -133,7 +114,7 @@ def build_generation_messages(
         language_name=LANGUAGE_NAMES[language],
         language=language,
         difficulty=str(request.difficulty),
-        excerpts=_format_excerpts(retrieved),
+        excerpts=format_excerpts(retrieved),
     )
     return [
         ChatMessage(role=ChatRole.SYSTEM, content=system),
@@ -288,34 +269,6 @@ def _rejected_out(failure: _Failure) -> RejectedExercise:
     )
 
 
-def _sources(db: Session, retrieved: list[RetrievedChunk], used: set[str]) -> list[CitationOut]:
-    """List the excerpts cited by accepted templates.
-
-    Args:
-        db: Database session.
-        retrieved: Chunks given to the model.
-        used: Labels cited in accepted templates.
-
-    Returns:
-        The cited excerpts, in retrieval order.
-    """
-    sources = []
-    for r in retrieved:
-        label = citation_for(r.chunk.document_id, r.chunk.index)
-        if label in used:
-            document = db.get(Document, r.chunk.document_id)
-            sources.append(
-                CitationOut(
-                    citation=label,
-                    document_id=r.chunk.document_id,
-                    document_title=document.title if document else "",
-                    index=r.chunk.index,
-                    text=r.chunk.text,
-                )
-            )
-    return sources
-
-
 def generate_exercises(
     db: Session,
     llm: LLMClient,
@@ -345,7 +298,7 @@ def generate_exercises(
     target = _Target(
         language=language,
         types=request.types,
-        allowed_refs=frozenset(citation_for(r.chunk.document_id, r.chunk.index) for r in retrieved),
+        allowed_refs=retrieved_labels(retrieved),
     )
     call = _ModelCall(llm, settings.llm_model_generation, class_pseudonymizer(db, session.class_id))
     messages = build_generation_messages(request, language, retrieved)
@@ -388,7 +341,7 @@ def generate_exercises(
         exercises=[to_exercise_out(e) for e in exercises],
         rejected=[_rejected_out(f) for f in outcome.failures],
         repaired=repaired,
-        sources=_sources(db, retrieved, used),
+        sources=sources_for_labels(db, sorted(used)),
         sent_to_model=first.raw.sent_messages,
     )
 

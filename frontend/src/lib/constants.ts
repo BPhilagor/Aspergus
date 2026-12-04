@@ -22,6 +22,7 @@ export const ROUTES = {
   classDashboard: '/classes/:classId/dashboard',
   sessionEditor: '/sessions/:sessionId/edit',
   sessionPlayer: '/sessions/:sessionId/play',
+  review: '/reviews/:remediationId',
 } as const;
 
 /** Builds the URL of a class page. @param classId - Class identifier. */
@@ -35,3 +36,6 @@ export const sessionEditorPath = (sessionId: number): string => `/sessions/${ses
 
 /** Builds the URL of the exercise player. @param sessionId - Session identifier. */
 export const sessionPlayerPath = (sessionId: number): string => `/sessions/${sessionId}/play`;
+
+/** Builds the URL of a review page. @param remediationId - Review identifier. */
+export const reviewPath = (remediationId: number): string => `/reviews/${remediationId}`;
