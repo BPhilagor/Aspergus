@@ -1,0 +1,4 @@
+Build a public AI service
+What can you build on public AI infrastructure that you could (or would) never build on a private API?
+
+Frontier AI today is delivered by a handful of private companies, on terms they can change at will. Switzerland has built the alternative: Apertus, a fully open model trained on public compute at CSCS, served through the Public AI Inference Utility (chat.publicai.co) as public infrastructure, the way we run water, roads, and libraries. But infrastructure only matters if people build on it. Today the utility serves chat. It does not yet serve the civic applications that justify public AI: services for cantons and communes, schools, libraries, and civil society that need transparency, data sovereignty, and terms that will not shift under them.

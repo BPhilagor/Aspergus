@@ -42,7 +42,18 @@ RUN apt-get update && apt-get install -y \
     shellcheck \
     sudo \
     ca-certificates \
+    docker-cli \
+    docker-compose \
     && rm -rf /var/lib/apt/lists/*
+
+# uv : gestionnaire Python du projet (interpréteur, venv, dépendances).
+COPY --from=ghcr.io/astral-sh/uv:0.9 /uv /uvx /usr/local/bin/
+
+# Cache et interpréteurs uv dans ~/.local (volume persistant), copie plutôt que
+# hardlink (le cache et /workspace ne sont pas sur le même système de fichiers).
+ENV UV_CACHE_DIR=/home/${USER_NAME}/.local/cache/uv \
+    UV_PYTHON_INSTALL_DIR=/home/${USER_NAME}/.local/share/uv/python \
+    UV_LINK_MODE=copy
 
 # Création de l'utilisateur miroir avec son propre /home
 RUN groupadd -g ${USER_GID} opencode-group 2>/dev/null || true && \

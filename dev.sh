@@ -11,6 +11,11 @@ VOLUME_CLAUDE_NAME="opencode-claude-config-volume"
 NETWORK_NAME="opencode-net"
 DOCKERFILE_PATH="Dockerfile"
 
+# Ports des serveurs de dev lancés dans le conteneur (uvicorn, Vite),
+# exposés uniquement sur localhost de l'hôte.
+BACKEND_DEV_PORT=8000
+FRONTEND_DEV_PORT=5173
+
 USER_UID=$(id -u)
 USER_GID=$(id -g)
 USER_NAME="hrdx"
@@ -79,6 +84,8 @@ docker run --rm -it \
     --memory="2g" \
     --cpus="2.0" \
     --net "${NETWORK_NAME}" \
+    -p "127.0.0.1:${BACKEND_DEV_PORT}:${BACKEND_DEV_PORT}" \
+    -p "127.0.0.1:${FRONTEND_DEV_PORT}:${FRONTEND_DEV_PORT}" \
     -e WAYLAND_DISPLAY="${WAYLAND_DISPLAY}" \
     -e XDG_RUNTIME_DIR="${CONTAINER_RUNTIME_DIR}" \
     -e CARGO_TARGET_DIR="/target" \
