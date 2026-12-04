@@ -2,6 +2,13 @@
 
 Notable changes, newest first.
 
+## 2026-12-04: Model benchmark
+- **APX-02:** `python -m app.bench.run --model A --model B` scores models on the generator
+  (verifier pass rate at the first try) and the tutor (solution leaks, reply language,
+  Socratic question, length, latency) and prints a Markdown table (D-49).
+- **I18N-03 (exploratory):** the benchmark asks the tutor a question in Romansh.
+- Tutor message builders are now public (`build_tutor_messages`, `context_message`).
+
 ## 2026-12-04: Streamed tutor replies
 - **TUT-05:** `POST /api/attempts/{id}/tutor/stream` sends the reply as server-sent events;
   the player shows it as it is written. Redaction and name restoration are exact on every

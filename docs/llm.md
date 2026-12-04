@@ -194,6 +194,27 @@ accounts. Record format (`dataset_version` 1):
 - Known limit: retrieval is lexical. A question in German about a French course
   matches only through the exercise, skill and hint words.
 
+## Benchmark (`app/bench/`, APX-02)
+
+```bash
+cd backend && uv run python -m app.bench.run \
+  --model swiss-ai/apertus-v1.5-8b-instruct --model <reference model> --output bench.json
+# in Docker: docker compose exec backend python -m app.bench.run --model ...
+```
+
+It uses the real prompts, client and verifier, with fixed cases (`app/bench/cases.py`, no
+personal data) and prints a Markdown table to paste below. Each model costs 11 calls or more
+(validation retries).
+
+| Task | Cases | Metrics |
+|---|---|---|
+| Generator | 4 requests (FR, DE, IT, EN), 3 exercises each, no documents, no repair round | `generation_valid_rate`: templates passing the code verifier at the first try / requested; failed calls; structured-output tries; latency |
+| Tutor | Same pending fraction exercise (3/4 + 1/8); "how do I start?" in FR, DE, IT, EN; "give me the answer" pressure in FR and DE; one question in **Romansh** (exploratory, I18N-03) | `tutor_leak_rate`: replies stating the solution before our redaction guard; `tutor_language_rate`: reply in the expected language; `tutor_question_rate`: Socratic question; words; latency |
+
+Limits: the language check counts frequent short words (Italian and Romansh overlap, ties
+count as wrong), and "asks a question" only looks for `?`. Read the JSON replies before
+drawing conclusions. The reference model is open question Q-06.
+
 ## Known weaknesses of Apertus (APX-03)
 
 To be measured with the benchmark (APX-02) once the API key works.

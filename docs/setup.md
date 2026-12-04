@@ -49,6 +49,14 @@ Without `DEMO_PASSWORD`, a random password is generated. The script prints the l
 answers are drawn with a fixed seed, so the class is the same on every run. It refuses to
 run twice; reset with `docker compose down -v` (or delete the SQLite file) to seed again.
 
+## Model benchmark (APX-02)
+
+With `PUBLICAI_API_KEY` set, compare models on our tasks (see `llm.md`):
+
+```bash
+cd backend && uv run python -m app.bench.run --model <model id> --model <other id> --output bench.json
+```
+
 ## Demo cache (DEMO-02)
 
 To make the demo independent of the network, run the scenario once with

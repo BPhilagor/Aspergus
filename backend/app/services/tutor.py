@@ -116,7 +116,7 @@ def _student_status(attempt: Attempt, instance: ExerciseInstance) -> str:
     )
 
 
-def _context_message(
+def context_message(
     attempt: Attempt, instance: ExerciseInstance, retrieved: list[RetrievedChunk]
 ) -> str:
     """Build the context message: exercise, hints, status and excerpts.
@@ -175,13 +175,13 @@ def _history(db: Session, attempt_id: int) -> list[TutorMessage]:
     return list(db.exec(statement).all())
 
 
-def _build_messages(
-    student: User, context: str, history: list[TutorMessage], question: str
+def build_tutor_messages(
+    language_name: str, context: str, history: list[TutorMessage], question: str
 ) -> list[ChatMessage]:
     """Assemble the chat: system rules, exercise context, recent history, question.
 
     Args:
-        student: Current user (for the reply language, TUT-04).
+        language_name: English name of the reply language (TUT-04), for example "German".
         context: Rendered context message.
         history: Previous messages of the conversation.
         question: New question.
@@ -189,7 +189,7 @@ def _build_messages(
     Returns:
         The messages to send (before sanitization by the client).
     """
-    system = load_prompt("tutor_system").render(language=LANGUAGE_NAMES[student.language])
+    system = load_prompt("tutor_system").render(language=language_name)
     messages = [
         ChatMessage(role=ChatRole.SYSTEM, content=system),
         ChatMessage(role=ChatRole.USER, content=context),
@@ -247,13 +247,15 @@ def _prepare_turn(db: Session, student: User, attempt_id: int, question: str) ->
         raise NotFoundError("Session not found")
     instance = rebuild_instance(attempt, exercise)
     retrieved = retrieve(class_chunks(db, session.class_id), retrieval_query(instance, question))
-    context = _context_message(attempt, instance, retrieved)
+    context = context_message(attempt, instance, retrieved)
     pending = attempt.answered_at is None
     return _TutorTurn(
         attempt_id=attempt_id,
         student_id=student.id,
         question=question,
-        messages=_build_messages(student, context, _history(db, attempt_id), question),
+        messages=build_tutor_messages(
+            LANGUAGE_NAMES[student.language], context, _history(db, attempt_id), question
+        ),
         retrieved=retrieved,
         privacy=class_pseudonymizer(db, session.class_id),
         solution=instance.numeric_answer if pending else None,

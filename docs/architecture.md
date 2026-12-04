@@ -23,8 +23,9 @@
 │   │   ├── services/    # Logic: sessions, solving, documents, citations, tutor, generator,
 │   │   │                #   verifier, stats, diagnosis, remediation, privacy...
 │   │   ├── llm/         # LLM client, privacy layer, prompts/, retrieval, structured outputs
-│   │   └── demo/        # Demo content and seed script (python -m app.demo.seed, D-45)
-│   ├── tests/           # pytest, mirrors app/ (api, core, services, llm, demo)
+│   │   ├── demo/        # Demo content and seed script (python -m app.demo.seed, D-45)
+│   │   └── bench/       # Model benchmark on our tasks (python -m app.bench.run, APX-02)
+│   ├── tests/           # pytest, mirrors app/ (api, core, services, llm, demo, bench)
 │   └── Dockerfile
 ├── frontend/            # React 19 + Vite + TypeScript (strict) + Tailwind 4 + Motion
 │   ├── src/

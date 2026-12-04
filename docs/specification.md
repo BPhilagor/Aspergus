@@ -174,13 +174,13 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 |---|---|---|---|
 | I18N-01 | The UI is available in FR, DE and IT, and each user picks a language | P1 | DONE |
 | I18N-02 | All UI strings go through i18n, with no hard-coded text | P0 | DONE |
-| I18N-03 | Romansh or Swiss German support for tutor or exercises | P2 | TODO |
+| I18N-03 | Romansh or Swiss German support for tutor or exercises | P2 | WIP |
 
 ### 3.14 Apertus Showcase (APX)
 | ID | Requirement | Prio | Status |
 |---|---|---|---|
 | APX-01 | The UI shows the model ID used for each AI feature, plus a "Powered by Apertus · data in Switzerland" badge | P1 | DONE |
-| APX-02 | A benchmark script compares Apertus with another model on our tasks (generation validity, tutor quality, multilingual) | P1 | TODO |
+| APX-02 | A benchmark script compares Apertus with another model on our tasks (generation validity, tutor quality, multilingual) | P1 | DONE |
 | APX-03 | Results and at least **one documented weakness** are written in `docs/llm.md` and reported to the Apertus team | P1 | TODO |
 
 ### 3.15 Demo Support (DEMO)
