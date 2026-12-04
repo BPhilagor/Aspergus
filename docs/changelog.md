@@ -2,6 +2,17 @@
 
 Notable changes, newest first.
 
+## 2026-12-04: Statistics and teacher dashboard
+- **Statistics (STAT-01, 02, 04):** `GET /api/classes/{id}/stats` (teacher) returns class and
+  per-student mastery per skill, weak skills, frequent misconceptions and repeated wrong
+  answers; `GET /api/classes/{id}/stats/me` returns a student's own mastery (D-41, D-42).
+- **Diagnosis agent (STAT-03):** `POST /api/classes/{id}/diagnosis` turns the statistics
+  into a short summary of gaps, likely causes and a teaching suggestion, in the teacher's
+  language; names pseudonymized and restored.
+- **UI:** class dashboard page (AI summary, heatmap, skill bars, gaps, frequent mistakes)
+  linked from the class page; "My progress" panel for students; shared "What was sent to
+  the model" view.
+
 ## 2026-12-04: Exercise generator and verifier
 - **Generator (GEN-01, 03, 05):** `POST /api/sessions/{id}/generate` asks Apertus (generation
   model) for exercise templates from the teacher's objectives, skill tags, count, difficulty,

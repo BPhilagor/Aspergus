@@ -167,5 +167,41 @@
     "rejected_other": "{{count}} exercises rejected by the verifier:",
     "untitled": "(no prompt)",
     "sources": "Course excerpts used:"
+  },
+  "stats": {
+    "openDashboard": "Dashboard",
+    "dashboardTitle": "Dashboard · {{name}}",
+    "answered_one": "{{count}} answer so far",
+    "answered_other": "{{count}} answers so far",
+    "empty": "No answers yet. Statistics appear once students have solved exercises.",
+    "weakSkills": "Skills to work on",
+    "noWeakSkill": "All skills are mastered. Well done!",
+    "heatmap": "Mastery per student and skill",
+    "heatmapCaption": "Mastery of each student on each skill, in percent",
+    "student": "Student",
+    "noAttempt": "no attempt",
+    "classSkills": "Class mastery per skill",
+    "mistakes": "Frequent mistakes",
+    "noMistake": "No repeated mistake.",
+    "misconceptionCount_one": "{{count}} time, {{students}} student(s)",
+    "misconceptionCount_other": "{{count}} times, {{students}} student(s)",
+    "wrongAnswer_one": "Answer “{{answer}}” given {{count}} time",
+    "wrongAnswer_other": "Answer “{{answer}}” given {{count}} times",
+    "level": {
+      "weak": "To review",
+      "developing": "In progress",
+      "mastered": "Mastered"
+    },
+    "correctOf": "{{correct}}/{{attempts}} correct",
+    "masteryValue": "Mastery {{percent}} %",
+    "myProgress": "My progress",
+    "myEmpty": "Solve exercises to see your progress per skill."
+  },
+  "diagnosis": {
+    "title": "AI summary of the class",
+    "intro": "Apertus turns the statistics above into a short diagnosis with teaching suggestions. Student names are pseudonymized.",
+    "run": "Analyse the class",
+    "refresh": "Analyse again",
+    "pending": "Analysing…"
   }
 }

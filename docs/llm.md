@@ -66,6 +66,8 @@ stored with every generated output, for the feedback dataset (FB-02).
 |---|---|---|
 | `tutor_system` | 1 | Tutor rules: never give the answer, Socratic steps, cite `[doc:x#y]`, reply in the student's language |
 | `tutor_context` | 1 | Exercise, options, teacher hints, student status, course excerpts |
+| `diagnosis_system` | 1 | Diagnosis rules: only the given numbers, gaps with evidence, likely causes, one teaching suggestion, teacher's language, < 150 words |
+| `diagnosis_context` | 1 | Class statistics: skills, weak skills, misconceptions, repeated wrong answers, students with weak skills |
 | `generator_system` | 1 | Generator rules and the format reference (`exercise_format_reference.txt`, a raw asset inserted with `load_prompt_asset`, so its JSON braces are not placeholders) |
 | `generator_request` | 1 | Objectives, skill tags, count, types, language, difficulty, course excerpts |
 | `generator_repair` | 1 | Rejected templates with the verifier's issues |
@@ -123,9 +125,17 @@ at most 4000 tokens:
 The model never computes an answer: it writes the solution expression, and the
 engine computes it (NFR-04, D-10). The privacy layer covers the teacher's objectives.
 
+### Diagnosis (`services/diagnosis.py`, STAT-03)
+
+`POST /api/classes/{id}/diagnosis`, model `LLM_MODEL_GENERATION`, temperature 0.3, at most
+400 tokens. The statistics are computed by code (`services/stats.py`, D-41); the model only
+puts them into words for the teacher, in the teacher's language. Student names go through
+the class pseudonymizer and are restored in the summary. Without answers, no call is made
+(`422`). The summary is not stored: the teacher asks again when the data changes.
+
 ### Planned
 
-Diagnosis (STAT-03) and remediation (REM).
+Remediation (REM).
 
 ## Retrieval (`app/llm/retrieval.py`, D-09)
 

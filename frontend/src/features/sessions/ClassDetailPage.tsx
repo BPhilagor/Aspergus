@@ -5,12 +5,13 @@ import { fetchClass } from '../../api/classes';
 import { createSession, fetchSessions } from '../../api/sessions';
 import type { ExerciseSession, SessionCreatePayload } from '../../api/types';
 import { ErrorMessage } from '../../components/ErrorMessage';
-import { sessionEditorPath, sessionPlayerPath } from '../../lib/constants';
+import { classDashboardPath, sessionEditorPath, sessionPlayerPath } from '../../lib/constants';
 import { useAsync } from '../../lib/useAsync';
 import { useNumericParam } from '../../lib/useNumericParam';
 import { useAuth } from '../auth/authContext';
 import { StudentList } from '../classes/StudentList';
 import { DocumentsPanel } from '../documents/DocumentsPanel';
+import { MyProgressPanel } from '../stats/MyProgressPanel';
 import { CreateSessionForm } from './CreateSessionForm';
 
 /**
@@ -66,7 +67,17 @@ export function ClassDetailPage() {
   return (
     <div className="grid gap-6 md:grid-cols-[1fr_20rem]">
       <section className="flex flex-col gap-4">
-        <h1 className="text-2xl font-bold">{classroom.data?.name ?? t('common.loading')}</h1>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h1 className="text-2xl font-bold">{classroom.data?.name ?? t('common.loading')}</h1>
+          {isTeacher && (
+            <Link
+              to={classDashboardPath(classId)}
+              className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-dark"
+            >
+              📊 {t('stats.openDashboard')}
+            </Link>
+          )}
+        </div>
         <ErrorMessage error={classroom.error ?? sessions.error} />
         <h2 className="text-lg font-semibold">{t('sessions.title')}</h2>
         {sessions.data?.length === 0 && <p className="text-slate-500">{t('sessions.empty')}</p>}
@@ -78,6 +89,7 @@ export function ClassDetailPage() {
       </section>
       <aside className="flex flex-col gap-6">
         {isTeacher && <CreateSessionForm onCreate={handleCreate} />}
+        {!isTeacher && <MyProgressPanel classId={classId} />}
         <DocumentsPanel classId={classId} isTeacher={isTeacher} />
         {isTeacher && (
           <section className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">

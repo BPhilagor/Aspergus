@@ -8,21 +8,21 @@ are tracked in [`specification.md`](specification.md).
 
 ## Current State
 
-- **Phase:** M1 done except the API key test; M2 (AI pipeline) in progress: GEN done.
+- **Phase:** M1 and M2 done (except tests with the real API); M3 (personalization) next.
 - **Done:** AUTH, CLS, FMT v1, SES-01/03/05, SOLVE-01..05, DOC-01..05, TUT-01..03/06,
-  PRIV-01/02/04, DEMO-02, GEN-01..05, LLM client and structured outputs; UI: login, classes,
-  class page with documents, session editor with "Generate with Apertus" and approval, player
-  with tutor panel.
-- **Checks:** backend 125 tests, ruff and `mypy --strict` clean; frontend 33 tests, ESLint,
+  PRIV-01/02/04, DEMO-02, GEN-01..05, STAT-01..04, LLM client and structured outputs; UI: login, classes,
+  class page with documents and student progress, session editor with "Generate with Apertus"
+  and approval, class dashboard with AI summary, player with tutor panel.
+- **Checks:** backend 136 tests, ruff and `mypy --strict` clean; frontend 37 tests, ESLint,
   Prettier, `tsc` and `vite build` clean; `docker compose config -q` passes.
-  **The tutor and the generator have never talked to the real API** (no key yet).
+  **The tutor, generator and diagnosis have never talked to the real API** (no key yet).
 - **In progress:** none.
 - **Next steps:**
   1. **Human:** provide `PUBLICAI_API_KEY`, run `docker compose up --build` (NFR-01).
   2. With the key: check the request format, measure 8b vs 70b (Q-04, Q-05), try the tutor and
      the generator (how many templates pass the verifier first time? tune `generator_system`).
-  3. Statistics (STAT-01/02/04) and the teacher dashboard (UI-02), then diagnosis (STAT-03).
-  4. Remediation (REM-01..03), feedback and dataset export (FB), seed script (DEMO-01).
+  3. Remediation (REM-01..03) and "Review my gaps" (UI-08).
+  4. Feedback and dataset export (FB), seed script (DEMO-01).
 - **Blockers:** no API key in the agent environment.
 - **Notes:** "Apertus Learning" is a placeholder name until Q-02 is settled. In the agent
   container, use `npx -y npm@10 install` (npm 9 crashes, see `setup.md`). Git has no identity
@@ -92,4 +92,7 @@ When a question is answered, set its status to `Answered`, and record the answer
 - Implemented the generator and verifier (GEN-01..05): structured batch, per-template code
   verification, one repair round, `generationrun` table, approval endpoint (D-37..D-40).
 - Frontend: "Generate with Apertus" form with a report, approve button on generated exercises.
+- Committed the generator (`63295c3`).
+- Statistics and dashboard (STAT-01, 02, 04; UI-02): mastery per skill from recent attempts
+  (D-41), computed on request (D-42); diagnosis agent on demand (STAT-03, D-43).
 - **Next:** see Current State. The database schema changed: delete old SQLite files.

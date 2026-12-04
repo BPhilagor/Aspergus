@@ -6,6 +6,7 @@ import { RegisterPage } from './features/auth/RegisterPage';
 import { RequireAuth } from './features/auth/RequireAuth';
 import { ClassesPage } from './features/classes/ClassesPage';
 import { PlayerPage } from './features/player/PlayerPage';
+import { ClassDashboardPage } from './features/stats/ClassDashboardPage';
 import { ClassDetailPage } from './features/sessions/ClassDetailPage';
 import { SessionEditorPage } from './features/sessions/SessionEditorPage';
 import { ROUTES } from './lib/constants';
@@ -21,6 +22,7 @@ const router = createBrowserRouter([
         children: [
           { path: ROUTES.classes, element: <ClassesPage /> },
           { path: ROUTES.classDetail, element: <ClassDetailPage /> },
+          { path: ROUTES.classDashboard, element: <ClassDashboardPage /> },
           { path: ROUTES.sessionEditor, element: <SessionEditorPage /> },
           { path: ROUTES.sessionPlayer, element: <PlayerPage /> },
         ],

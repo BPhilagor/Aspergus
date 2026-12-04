@@ -19,12 +19,16 @@ export const ROUTES = {
   register: '/register',
   classes: '/classes',
   classDetail: '/classes/:classId',
+  classDashboard: '/classes/:classId/dashboard',
   sessionEditor: '/sessions/:sessionId/edit',
   sessionPlayer: '/sessions/:sessionId/play',
 } as const;
 
 /** Builds the URL of a class page. @param classId - Class identifier. */
 export const classPath = (classId: number): string => `/classes/${classId}`;
+
+/** Builds the URL of a class dashboard. @param classId - Class identifier. */
+export const classDashboardPath = (classId: number): string => `/classes/${classId}/dashboard`;
 
 /** Builds the URL of the session editor. @param sessionId - Session identifier. */
 export const sessionEditorPath = (sessionId: number): string => `/sessions/${sessionId}/edit`;

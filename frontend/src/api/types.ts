@@ -242,3 +242,60 @@ export interface GenerationResult {
   sources: Citation[];
   sent_to_model: SentMessage[];
 }
+
+/** Mastery bands (`MasteryLevel`). */
+export type MasteryLevel = 'weak' | 'developing' | 'mastered';
+
+/** Results on one skill (`SkillStat`); rates and mastery are between 0 and 1. */
+export interface SkillStat {
+  skill: string;
+  attempts: number;
+  correct: number;
+  success_rate: number;
+  mastery: number;
+  level: MasteryLevel;
+}
+
+/** Per-skill results of one student (`StudentStats`). */
+export interface StudentStats {
+  student_id: number;
+  display_name: string;
+  answered: number;
+  skills: SkillStat[];
+}
+
+/** A misconception of wrong MCQ answers (`MisconceptionStat`). */
+export interface MisconceptionStat {
+  misconception: string;
+  skill: string;
+  count: number;
+  students: number;
+}
+
+/** A repeated wrong answer (`WrongAnswerStat`). */
+export interface WrongAnswerStat {
+  exercise_id: number;
+  skill: string;
+  prompt: string;
+  answer: string;
+  count: number;
+}
+
+/** Dashboard data of a class (`ClassStats`). */
+export interface ClassStats {
+  class_id: number;
+  answered: number;
+  skills: SkillStat[];
+  students: StudentStats[];
+  weak_skills: string[];
+  misconceptions: MisconceptionStat[];
+  wrong_answers: WrongAnswerStat[];
+}
+
+/** Summary of class gaps by the diagnosis agent (`DiagnosisOut`). */
+export interface Diagnosis {
+  summary: string;
+  model: string;
+  prompt_version: string;
+  sent_to_model: SentMessage[];
+}

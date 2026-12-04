@@ -2,6 +2,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/Button';
 import { ErrorMessage } from '../../components/ErrorMessage';
+import { SentToModelDetails } from '../../components/SentToModelDetails';
 import { TutorMessageBubble } from './TutorMessageBubble';
 import { useTutor } from './useTutor';
 
@@ -51,15 +52,7 @@ export function TutorPanel({ attemptId }: { attemptId: number }) {
           {t('tutor.send')}
         </Button>
       </form>
-      {lastSent && (
-        <details className="text-xs text-slate-600">
-          <summary className="cursor-pointer">🔒 {t('tutor.sentToModel')}</summary>
-          <p className="my-1">{t('tutor.sentExplanation')}</p>
-          <pre className="max-h-64 overflow-auto rounded bg-slate-50 p-2 whitespace-pre-wrap">
-            {lastSent.map((m) => `[${m.role}]\n${m.content}`).join('\n\n')}
-          </pre>
-        </details>
-      )}
+      {lastSent && <SentToModelDetails messages={lastSent} />}
     </aside>
   );
 }

@@ -167,5 +167,41 @@
     "rejected_other": "{{count}} exercices refusés par le vérificateur :",
     "untitled": "(sans énoncé)",
     "sources": "Extraits du cours utilisés :"
+  },
+  "stats": {
+    "openDashboard": "Tableau de bord",
+    "dashboardTitle": "Tableau de bord · {{name}}",
+    "answered_one": "{{count}} réponse pour l’instant",
+    "answered_other": "{{count}} réponses pour l’instant",
+    "empty": "Pas encore de réponse. Les statistiques apparaissent dès que les élèves ont résolu des exercices.",
+    "weakSkills": "Compétences à travailler",
+    "noWeakSkill": "Toutes les compétences sont maîtrisées. Bravo !",
+    "heatmap": "Maîtrise par élève et par compétence",
+    "heatmapCaption": "Maîtrise de chaque élève pour chaque compétence, en pour cent",
+    "student": "Élève",
+    "noAttempt": "aucune tentative",
+    "classSkills": "Maîtrise de la classe par compétence",
+    "mistakes": "Erreurs fréquentes",
+    "noMistake": "Aucune erreur répétée.",
+    "misconceptionCount_one": "{{count}} fois, {{students}} élève(s)",
+    "misconceptionCount_other": "{{count}} fois, {{students}} élève(s)",
+    "wrongAnswer_one": "Réponse « {{answer}} » donnée {{count}} fois",
+    "wrongAnswer_other": "Réponse « {{answer}} » donnée {{count}} fois",
+    "level": {
+      "weak": "À revoir",
+      "developing": "En progrès",
+      "mastered": "Maîtrisé"
+    },
+    "correctOf": "{{correct}}/{{attempts}} juste(s)",
+    "masteryValue": "Maîtrise {{percent}} %",
+    "myProgress": "Ma progression",
+    "myEmpty": "Résous des exercices pour voir ta progression par compétence."
+  },
+  "diagnosis": {
+    "title": "Synthèse IA de la classe",
+    "intro": "Apertus transforme ces statistiques en un court diagnostic avec des pistes pédagogiques. Les noms des élèves sont pseudonymisés.",
+    "run": "Analyser la classe",
+    "refresh": "Analyser à nouveau",
+    "pending": "Analyse…"
   }
 }

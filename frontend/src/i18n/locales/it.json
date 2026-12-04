@@ -167,5 +167,41 @@
     "rejected_other": "{{count}} esercizi rifiutati dal verificatore:",
     "untitled": "(senza consegna)",
     "sources": "Estratti del corso usati:"
+  },
+  "stats": {
+    "openDashboard": "Panoramica",
+    "dashboardTitle": "Panoramica · {{name}}",
+    "answered_one": "{{count}} risposta finora",
+    "answered_other": "{{count}} risposte finora",
+    "empty": "Ancora nessuna risposta. Le statistiche appaiono quando gli allievi hanno risolto degli esercizi.",
+    "weakSkills": "Competenze da esercitare",
+    "noWeakSkill": "Tutte le competenze sono acquisite. Bravi!",
+    "heatmap": "Padronanza per allievo e competenza",
+    "heatmapCaption": "Padronanza di ogni allievo per ogni competenza, in percentuale",
+    "student": "Allievo",
+    "noAttempt": "nessun tentativo",
+    "classSkills": "Padronanza della classe per competenza",
+    "mistakes": "Errori frequenti",
+    "noMistake": "Nessun errore ripetuto.",
+    "misconceptionCount_one": "{{count}} volta, {{students}} allievo/i",
+    "misconceptionCount_other": "{{count}} volte, {{students}} allievo/i",
+    "wrongAnswer_one": "Risposta «{{answer}}» data {{count}} volta",
+    "wrongAnswer_other": "Risposta «{{answer}}» data {{count}} volte",
+    "level": {
+      "weak": "Da rivedere",
+      "developing": "In progresso",
+      "mastered": "Acquisita"
+    },
+    "correctOf": "{{correct}}/{{attempts}} corrette",
+    "masteryValue": "Padronanza {{percent}} %",
+    "myProgress": "I miei progressi",
+    "myEmpty": "Risolvi degli esercizi per vedere i tuoi progressi per competenza."
+  },
+  "diagnosis": {
+    "title": "Sintesi IA della classe",
+    "intro": "Apertus trasforma queste statistiche in una breve diagnosi con spunti didattici. I nomi degli allievi sono pseudonimizzati.",
+    "run": "Analizza la classe",
+    "refresh": "Analizza di nuovo",
+    "pending": "Analisi…"
   }
 }

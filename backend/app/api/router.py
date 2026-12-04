@@ -4,7 +4,17 @@ from typing import Final
 
 from fastapi import APIRouter
 
-from app.api import auth, classes, documents, generation, health, sessions, solving, tutor
+from app.api import (
+    auth,
+    classes,
+    documents,
+    generation,
+    health,
+    sessions,
+    solving,
+    stats,
+    tutor,
+)
 
 API_PREFIX: Final[str] = "/api"
 
@@ -17,3 +27,4 @@ api_router.include_router(solving.router)
 api_router.include_router(documents.router)
 api_router.include_router(tutor.router)
 api_router.include_router(generation.router)
+api_router.include_router(stats.router)

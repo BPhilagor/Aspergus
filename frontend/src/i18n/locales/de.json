@@ -167,5 +167,41 @@
     "rejected_other": "{{count}} Übungen vom Prüfer abgelehnt:",
     "untitled": "(ohne Aufgabentext)",
     "sources": "Verwendete Kursauszüge:"
+  },
+  "stats": {
+    "openDashboard": "Übersicht",
+    "dashboardTitle": "Übersicht · {{name}}",
+    "answered_one": "Bisher {{count}} Antwort",
+    "answered_other": "Bisher {{count}} Antworten",
+    "empty": "Noch keine Antworten. Die Statistik erscheint, sobald Lernende Übungen gelöst haben.",
+    "weakSkills": "Zu übende Kompetenzen",
+    "noWeakSkill": "Alle Kompetenzen sind beherrscht. Bravo!",
+    "heatmap": "Beherrschung pro Lernende und Kompetenz",
+    "heatmapCaption": "Beherrschung jeder lernenden Person pro Kompetenz, in Prozent",
+    "student": "Lernende",
+    "noAttempt": "kein Versuch",
+    "classSkills": "Beherrschung der Klasse pro Kompetenz",
+    "mistakes": "Häufige Fehler",
+    "noMistake": "Kein wiederholter Fehler.",
+    "misconceptionCount_one": "{{count}}-mal, {{students}} Lernende",
+    "misconceptionCount_other": "{{count}}-mal, {{students}} Lernende",
+    "wrongAnswer_one": "Antwort «{{answer}}» {{count}}-mal gegeben",
+    "wrongAnswer_other": "Antwort «{{answer}}» {{count}}-mal gegeben",
+    "level": {
+      "weak": "Wiederholen",
+      "developing": "Auf gutem Weg",
+      "mastered": "Beherrscht"
+    },
+    "correctOf": "{{correct}}/{{attempts}} richtig",
+    "masteryValue": "Beherrschung {{percent}} %",
+    "myProgress": "Mein Fortschritt",
+    "myEmpty": "Löse Übungen, um deinen Fortschritt pro Kompetenz zu sehen."
+  },
+  "diagnosis": {
+    "title": "KI-Zusammenfassung der Klasse",
+    "intro": "Apertus macht aus diesen Statistiken eine kurze Diagnose mit Unterrichtsideen. Die Namen der Lernenden werden pseudonymisiert.",
+    "run": "Klasse analysieren",
+    "refresh": "Erneut analysieren",
+    "pending": "Analyse läuft…"
   }
 }

@@ -1,0 +1,101 @@
+import { useCallback, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { fetchClass } from '../../api/classes';
+import { fetchClassStats } from '../../api/stats';
+import { ErrorMessage } from '../../components/ErrorMessage';
+import { classPath } from '../../lib/constants';
+import { useAsync } from '../../lib/useAsync';
+import { useNumericParam } from '../../lib/useNumericParam';
+import { DiagnosisCard } from './DiagnosisCard';
+import { Heatmap } from './Heatmap';
+import { MasteryBars } from './MasteryBars';
+
+/**
+ * A titled dashboard card.
+ *
+ * @param props.title - Card heading.
+ * @param props.children - Card content.
+ */
+function Card({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+      <h2 className="text-lg font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+/** Teacher's class dashboard: heatmap, skills, gaps and frequent mistakes (UI-02). */
+export function ClassDashboardPage() {
+  const { t } = useTranslation();
+  const classId = useNumericParam('classId');
+  const loadClass = useCallback(() => fetchClass(classId), [classId]);
+  const loadStats = useCallback(() => fetchClassStats(classId), [classId]);
+  const classroom = useAsync(loadClass);
+  const stats = useAsync(loadStats);
+  const data = stats.data;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <header>
+        <Link to={classPath(classId)} className="text-sm text-accent underline">
+          ← {t('editor.backToClass')}
+        </Link>
+        <h1 className="text-2xl font-bold">
+          {t('stats.dashboardTitle', { name: classroom.data?.name ?? '' })}
+        </h1>
+        {data && <p className="text-slate-500">{t('stats.answered', { count: data.answered })}</p>}
+      </header>
+      <ErrorMessage error={classroom.error ?? stats.error} />
+      {data?.answered === 0 && <p className="text-slate-500">{t('stats.empty')}</p>}
+      {data && data.answered > 0 && (
+        <>
+          <Card title={t('stats.weakSkills')}>
+            {data.weak_skills.length === 0 ? (
+              <p className="text-green-700">{t('stats.noWeakSkill')}</p>
+            ) : (
+              <ul className="flex flex-wrap gap-2">
+                {data.weak_skills.map((skill) => (
+                  <li key={skill} className="rounded-full bg-red-50 px-3 py-1 font-mono text-sm">
+                    {skill}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+          <DiagnosisCard classId={classId} />
+          <Card title={t('stats.heatmap')}>
+            <Heatmap skills={data.skills} students={data.students} />
+          </Card>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Card title={t('stats.classSkills')}>
+              <MasteryBars skills={data.skills} />
+            </Card>
+            <Card title={t('stats.mistakes')}>
+              {data.misconceptions.length === 0 && data.wrong_answers.length === 0 && (
+                <p className="text-slate-500">{t('stats.noMistake')}</p>
+              )}
+              <ul className="flex flex-col gap-2 text-sm">
+                {data.misconceptions.map((m) => (
+                  <li key={`${m.skill}-${m.misconception}`}>
+                    <span className="font-mono">{m.misconception}</span>{' '}
+                    <span className="text-slate-500">
+                      {t('stats.misconceptionCount', { count: m.count, students: m.students })}
+                    </span>
+                  </li>
+                ))}
+                {data.wrong_answers.map((w) => (
+                  <li key={`${w.exercise_id}-${w.answer}`}>
+                    {t('stats.wrongAnswer', { answer: w.answer, count: w.count })}{' '}
+                    <span className="text-slate-500">— {w.prompt}</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

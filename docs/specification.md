@@ -142,10 +142,10 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 ### 3.9 Statistics and Diagnosis (STAT)
 | ID | Requirement | Prio | Status |
 |---|---|---|---|
-| STAT-01 | Per class: success rate per skill, and per student × skill (heatmap) | P0 | TODO |
-| STAT-02 | Per class: top weak skills and most frequent wrong answers or misconceptions | P0 | TODO |
-| STAT-03 | **Diagnosis agent:** produces a short natural-language summary of class gaps for the teacher | P1 | TODO |
-| STAT-04 | A student sees their own mastery per skill | P0 | TODO |
+| STAT-01 | Per class: success rate per skill, and per student × skill (heatmap) | P0 | DONE |
+| STAT-02 | Per class: top weak skills and most frequent wrong answers or misconceptions | P0 | DONE |
+| STAT-03 | **Diagnosis agent:** produces a short natural-language summary of class gaps for the teacher | P1 | DONE |
+| STAT-04 | A student sees their own mastery per skill | P0 | DONE |
 
 ### 3.10 Remediation (REM)
 | ID | Requirement | Prio | Status |
@@ -214,13 +214,13 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | ID | Role | Screen | Content | Prio | Status |
 |---|---|---|---|---|---|
 | UI-01 | All | Login / Register | Role and language selection | P0 | DONE |
-| UI-02 | Teacher | Class dashboard | Heatmap, top gaps, AI summary, student list, join code | P0 | TODO |
+| UI-02 | Teacher | Class dashboard | Heatmap, top gaps, AI summary, student list, join code | P0 | DONE |
 | UI-03 | Teacher | Session editor | Manual form, JSON import, "Generate with Apertus", preview, publish | P0 | DONE |
 | UI-04 | Teacher | Documents | Upload and list | P0 | DONE |
 | UI-05 | Teacher | Review and feedback | 👍/👎 and corrections, dataset export | P1 | TODO |
 | UI-06 | Student | My sessions | Published sessions with progress | P0 | WIP |
 | UI-07 | Student | Exercise player | One question at a time, widget, animated feedback, tutor chat panel, documents | P0 | WIP |
-| UI-08 | Student | My progress | Mastery per skill, "Review my gaps" (remediation) | P0 | TODO |
+| UI-08 | Student | My progress | Mastery per skill, "Review my gaps" (remediation) | P0 | WIP |
 
 ---
 
@@ -230,7 +230,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 |---|---|---|---|---|
 | M0 | Fri 15:30 | Foundations | Repo skeleton, compose config valid, API key tested, model latency measured, exercise format frozen | WIP |
 | M1 | Fri 19:00 | Core loop | AUTH, CLS, FMT, SES-02/03, SOLVE-01..04, DOC-01..04, TUT-01..03 | WIP |
-| M2 | Fri 22:00 | AI pipeline | GEN-01..04, STAT-01/02/04 | WIP |
+| M2 | Fri 22:00 | AI pipeline | GEN-01..04, STAT-01/02/04 | DONE |
 | M3 | Sat 10:00 | Personalization | REM-01..03, PRIV-01, teacher dashboard | TODO |
 | M4 | Sat 12:00 | Winning features | P1 items: widgets, feedback/export, i18n, APX, DEMO | TODO |
 | M5 | Sat 13:30 | **Feature freeze** | Seed data, cache, README, docs, pitch rehearsal | TODO |

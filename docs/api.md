@@ -58,6 +58,9 @@ prefix, for container healthchecks. FastAPI serves an OpenAPI explorer at `/docs
 | GET | `/documents/{id}/file` | owner or member | | The original file, inline, `X-Content-Type-Options: nosniff` |
 | GET | `/documents/{id}/chunks` | owner or member | | `Chunk[]` with their citation labels |
 | DELETE | `/documents/{id}` | owner teacher | | `204`, file removed |
+| GET | `/classes/{id}/stats` | owner teacher | | `ClassStats` (STAT-01, 02) |
+| POST | `/classes/{id}/diagnosis` | owner teacher | | `Diagnosis`; `422` if the class has no answers (no model call), `503` if the model fails (STAT-03) |
+| GET | `/classes/{id}/stats/me` | member student | | `StudentStats`: own mastery per skill (STAT-04) |
 | GET | `/attempts/{id}/tutor` | attempt owner | | `TutorMessage[]` |
 | POST | `/attempts/{id}/tutor` | attempt owner | `{question}` (≤ 1000 chars) | `TutorReply`; see `llm.md` |
 | POST | `/sessions/{id}/generate` | owner teacher | `GenerationRequest` | `201 GenerationOut`; `503 llm_unavailable` or `llm_invalid_output` when the model fails; see `llm.md` |
@@ -83,6 +86,14 @@ Chunk = { id, document_id, index, text, citation }          // citation: "doc:<d
 TutorMessage = { id, role: "student" | "tutor", content, citations: string[], model, created_at }
 TutorReply = { message: TutorMessage, sources: Citation[], sent_to_model: {role, content}[] }
 Citation = { citation, document_id, document_title, index, text }
+SkillStat = { skill, attempts, correct, success_rate, mastery, level: "weak" | "developing" | "mastered" }
+StudentStats = { student_id, display_name, answered, skills: SkillStat[] }
+ClassStats = { class_id, answered, skills: SkillStat[],      // class level, mastery = mean of students
+               students: StudentStats[],                    // every member, even without answers
+               weak_skills: string[],                       // ≤ 3 not mastered, weakest first
+               misconceptions: { misconception, skill, count, students }[],   // top 5
+               wrong_answers: { exercise_id, skill, prompt, answer, count }[] } // top 5, given ≥ 2 times
+Diagnosis = { summary, model, prompt_version, sent_to_model: {role, content}[] }  // names restored in summary
 GenerationRequest = { objectives (1–1000 chars), skills?: string[] (≤ 5 dotted tags),
                       count?: 1–10 (default 5), difficulty?: 1–5 (default 2),
                       types?: ("numeric" | "mcq")[] (default both),
@@ -104,3 +115,11 @@ GenerationOut = { id, model, prompt_version, exercises: Exercise[],   // origin 
 
 Emails are stored lower-cased. A class that exists but is not visible to the
 caller returns `404`, so its existence is not leaked (CLS-04).
+
+### Mastery (`services/stats.py`)
+
+- Only **answered** attempts of the class's sessions count.
+- Attempt score: `0` if wrong; if correct, `1 − 0.15 × hints used`, at least `0.5`.
+- **Mastery** of a student on a skill = mean score of their **last 5** attempts on it, so it
+  rises after remediation (REM-03). **Success rate** = correct / all attempts.
+- Bands: `weak` below 0.5, `developing` below 0.8, `mastered` from 0.8.

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { GenerationResult } from '../../api/types';
 import { ApertusBadge } from '../../components/ApertusBadge';
+import { SentToModelDetails } from '../../components/SentToModelDetails';
 
 /**
  * Summary of a generation run: accepted, repaired and rejected templates with
@@ -45,12 +46,7 @@ export function GenerationReport({ result }: { result: GenerationResult }) {
         </p>
       )}
       <ApertusBadge model={result.model} />
-      <details className="text-xs text-slate-600">
-        <summary className="cursor-pointer">🔒 {t('tutor.sentToModel')}</summary>
-        <pre className="mt-1 max-h-64 overflow-auto rounded bg-white p-2 whitespace-pre-wrap">
-          {result.sent_to_model.map((m) => `[${m.role}]\n${m.content}`).join('\n\n')}
-        </pre>
-      </details>
+      <SentToModelDetails messages={result.sent_to_model} />
     </div>
   );
 }
