@@ -1,0 +1,87 @@
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { ErrorMessage } from '../../components/ErrorMessage';
+import { ROUTES } from '../../lib/constants';
+import { useNumericParam } from '../../lib/useNumericParam';
+import { AnswerForm } from './AnswerForm';
+import { FeedbackPanel } from './FeedbackPanel';
+import { ProgressBar } from './ProgressBar';
+import { usePlayer } from './usePlayer';
+
+const SLIDE_OFFSET_PX = 24;
+
+/** Student exercise player: one exercise at a time with hints and feedback (UI-07). */
+export function PlayerPage() {
+  const { t } = useTranslation();
+  const sessionId = useNumericParam('sessionId');
+  const reduceMotion = useReducedMotion();
+  const { next, result, hints, error, busy, answer, hint, proceed } = usePlayer(sessionId);
+
+  if (!next) {
+    return error ? (
+      <ErrorMessage error={error} />
+    ) : (
+      <p className="text-slate-500">{t('common.loading')}</p>
+    );
+  }
+
+  const exercise = next.exercise;
+  const slide = reduceMotion ? {} : { x: SLIDE_OFFSET_PX };
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-6">
+      <ProgressBar answered={next.answered} total={next.total} />
+      {next.done || !exercise ? (
+        <section className="flex flex-col items-center gap-4 rounded-2xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200">
+          <h1 className="text-2xl font-bold">{t('player.doneTitle')}</h1>
+          <p>{t('player.score', { correct: next.correct, total: next.total })}</p>
+          <Link to={ROUTES.classes} className="text-accent underline">
+            {t('player.backToClasses')}
+          </Link>
+        </section>
+      ) : (
+        <AnimatePresence mode="wait">
+          <motion.section
+            key={next.attempt_id}
+            initial={{ opacity: 0, ...slide }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, ...(reduceMotion ? {} : { x: -SLIDE_OFFSET_PX }) }}
+            className="flex flex-col gap-5 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200"
+          >
+            <p className="text-sm text-slate-500">
+              {t('player.position', { current: (next.position ?? 0) + 1, total: next.total })}
+            </p>
+            <h1 className="text-xl font-semibold">{exercise.prompt}</h1>
+            {hints.length > 0 && (
+              <ul className="flex flex-col gap-2" aria-label={t('player.hints')}>
+                {hints.map((text, index) => (
+                  <li key={index} className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900">
+                    💡 {text}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {result ? (
+              <FeedbackPanel result={result} onNext={() => void proceed()} />
+            ) : (
+              <>
+                <AnswerForm exercise={exercise} disabled={busy} onSubmit={(v) => void answer(v)} />
+                {hints.length < exercise.hint_count && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void hint()}
+                    className="self-start text-sm text-accent underline"
+                  >
+                    {t('player.showHint')}
+                  </button>
+                )}
+              </>
+            )}
+            <ErrorMessage error={error} />
+          </motion.section>
+        </AnimatePresence>
+      )}
+    </div>
+  );
+}

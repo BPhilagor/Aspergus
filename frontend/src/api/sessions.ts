@@ -1,0 +1,110 @@
+import { apiRequest } from './client';
+import type {
+  Exercise,
+  ExercisePreview,
+  ExerciseSession,
+  SessionCreatePayload,
+  SessionUpdatePayload,
+} from './types';
+
+/**
+ * Lists the sessions of a class (all for its teacher, published ones for students).
+ *
+ * @param classId - Class identifier.
+ * @returns The sessions.
+ * @throws {ApiError} When the class is not visible to the user.
+ */
+export function fetchSessions(classId: number): Promise<ExerciseSession[]> {
+  return apiRequest<ExerciseSession[]>(`/classes/${classId}/sessions`);
+}
+
+/**
+ * Creates an unpublished session in a class.
+ *
+ * @param classId - Class identifier.
+ * @param payload - Title, description and language.
+ * @returns The created session.
+ * @throws {ApiError} When the user does not own the class.
+ */
+export function createSession(
+  classId: number,
+  payload: SessionCreatePayload,
+): Promise<ExerciseSession> {
+  return apiRequest<ExerciseSession>(`/classes/${classId}/sessions`, {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+/**
+ * Fetches one session.
+ *
+ * @param sessionId - Session identifier.
+ * @returns The session.
+ * @throws {ApiError} When the session is not visible to the user.
+ */
+export function fetchSession(sessionId: number): Promise<ExerciseSession> {
+  return apiRequest<ExerciseSession>(`/sessions/${sessionId}`);
+}
+
+/**
+ * Edits, publishes or unpublishes a session.
+ *
+ * @param sessionId - Session identifier.
+ * @param payload - Fields to change.
+ * @returns The updated session.
+ * @throws {ApiError} When publishing a session without validated exercises.
+ */
+export function updateSession(
+  sessionId: number,
+  payload: SessionUpdatePayload,
+): Promise<ExerciseSession> {
+  return apiRequest<ExerciseSession>(`/sessions/${sessionId}`, { method: 'PATCH', body: payload });
+}
+
+/**
+ * Lists the exercises of a session with their templates (teacher only).
+ *
+ * @param sessionId - Session identifier.
+ * @returns The exercises, in order.
+ * @throws {ApiError} When the user does not own the session.
+ */
+export function fetchExercises(sessionId: number): Promise<Exercise[]> {
+  return apiRequest<Exercise[]>(`/sessions/${sessionId}/exercises`);
+}
+
+/**
+ * Adds raw templates to a session, all or nothing.
+ *
+ * @param sessionId - Session identifier.
+ * @param templates - Decoded JSON templates.
+ * @returns The created exercises.
+ * @throws {ApiError} With `invalid_template` and field details when a template is invalid.
+ */
+export function addExercises(sessionId: number, templates: unknown[]): Promise<Exercise[]> {
+  return apiRequest<Exercise[]>(`/sessions/${sessionId}/exercises`, {
+    method: 'POST',
+    body: { templates },
+  });
+}
+
+/**
+ * Deletes an exercise.
+ *
+ * @param exerciseId - Exercise identifier.
+ * @throws {ApiError} When the user does not own the exercise.
+ */
+export async function deleteExercise(exerciseId: number): Promise<void> {
+  await apiRequest<unknown>(`/exercises/${exerciseId}`, { method: 'DELETE' });
+}
+
+/**
+ * Draws a sample instance of an exercise with its solution.
+ *
+ * @param exerciseId - Exercise identifier.
+ * @returns The preview.
+ * @throws {ApiError} When the user does not own the exercise.
+ */
+export function previewExercise(exerciseId: number): Promise<ExercisePreview> {
+  return apiRequest<ExercisePreview>(`/exercises/${exerciseId}/preview`);
+}

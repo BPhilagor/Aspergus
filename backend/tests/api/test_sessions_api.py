@@ -1,0 +1,60 @@
+from fastapi.testclient import TestClient
+
+from tests.conftest import register
+from tests.factories import mcq_raw, numeric_raw
+
+
+def setup_class(client: TestClient) -> tuple[TestClient, int]:
+    register(client, "t@x.ch", "teacher")
+    classroom = client.post("/api/classes", json={"name": "5A"}).json()
+    student = TestClient(client.app)
+    register(student, "s@x.ch", "student")
+    student.post("/api/classes/join", json={"join_code": classroom["join_code"]})
+    return student, classroom["id"]
+
+
+def test_teacher_authors_and_student_solves(client: TestClient) -> None:
+    student, class_id = setup_class(client)
+    session = client.post(
+        f"/api/classes/{class_id}/sessions", json={"title": "Fractions", "language": "fr"}
+    ).json()
+    sid = session["id"]
+    created = client.post(f"/api/sessions/{sid}/exercises", json={"templates": [mcq_raw()]})
+    assert created.status_code == 201
+    exercise_id = created.json()[0]["id"]
+    preview = client.get(f"/api/exercises/{exercise_id}/preview").json()
+    assert preview["expected"] == "1/2"
+
+    assert student.post(f"/api/sessions/{sid}/next").status_code == 404
+    published = client.patch(f"/api/sessions/{sid}", json={"published": True}).json()
+    assert published["published"] is True
+
+    served = student.post(f"/api/sessions/{sid}/next").json()
+    assert "correct" not in str(served["exercise"])
+    result = student.post(f"/api/attempts/{served['attempt_id']}/answer", json={"answer": "a"})
+    assert result.json()["correct"] is True
+    assert student.post(f"/api/sessions/{sid}/next").json()["done"] is True
+
+
+def test_invalid_import_returns_indexed_field_errors(client: TestClient) -> None:
+    _, class_id = setup_class(client)
+    sid = client.post(
+        f"/api/classes/{class_id}/sessions", json={"title": "S", "language": "fr"}
+    ).json()["id"]
+    response = client.post(
+        f"/api/sessions/{sid}/exercises",
+        json={"templates": [numeric_raw(), numeric_raw(difficulty=9)]},
+    )
+    assert response.status_code == 422
+    body = response.json()
+    assert body["code"] == "invalid_template"
+    assert body["details"][0]["loc"][:2] == ["templates", 1]
+    assert client.get(f"/api/sessions/{sid}/exercises").json() == []
+
+
+def test_student_cannot_author(client: TestClient) -> None:
+    student, class_id = setup_class(client)
+    response = student.post(
+        f"/api/classes/{class_id}/sessions", json={"title": "S", "language": "fr"}
+    )
+    assert response.status_code == 403

@@ -39,6 +39,18 @@ prefix, for container healthchecks. FastAPI serves an OpenAPI explorer at `/docs
 | POST | `/classes/join` | student | `{join_code}` (6 chars, case-insensitive) | `Class` |
 | GET | `/classes/{id}` | owner or member | | `Class` (`404` if not visible) |
 | GET | `/classes/{id}/students` | owner teacher | | `Student[]`, sorted by name |
+| POST | `/classes/{id}/sessions` | owner teacher | `{title, description?, language}` | `201 Session` (unpublished) |
+| GET | `/classes/{id}/sessions` | owner or member | | `Session[]`: all for the teacher, published only for students |
+| GET | `/sessions/{id}` | owner, or member if published | | `Session` |
+| PATCH | `/sessions/{id}` | owner teacher | `{title?, description?, language?, published?}` | `Session`; publishing needs ≥ 1 validated exercise (`422`) |
+| GET | `/sessions/{id}/exercises` | owner teacher | | `Exercise[]` in order |
+| POST | `/sessions/{id}/exercises` | owner teacher | `{templates: object[]}` (1–50, see `exercise-format.md`) | `201 Exercise[]`; all or nothing, errors located as `["templates", i, ...]` |
+| PUT | `/exercises/{id}` | owner teacher | `{template}` | `Exercise`; marks it validated and drops unanswered attempts |
+| DELETE | `/exercises/{id}` | owner teacher | | `204` |
+| GET | `/exercises/{id}/preview` | owner teacher | | `ExercisePreview`: a fresh random instance with its solution |
+| POST | `/sessions/{id}/next` | member student, published | | `NextExercise`: resumes the pending attempt or serves the next unanswered exercise |
+| POST | `/attempts/{id}/hint` | attempt owner | | `Hint`; `409` when no hint is left |
+| POST | `/attempts/{id}/answer` | attempt owner | `{answer}` (number or option id, ≤ 100 chars) | `AnswerResult`; `409` if already answered, `422` if not a number |
 
 ## Schemas
 
@@ -46,7 +58,26 @@ prefix, for container healthchecks. FastAPI serves an OpenAPI explorer at `/docs
 User    = { id, email, display_name, role: "teacher" | "student", language: "fr" | "de" | "it" | "en" }
 Class   = { id, name, teacher_id, join_code: string | null }   // join_code only for the owner
 Student = { id, display_name }
+Session = { id, class_id, title, description, language, published, exercise_count }
+          // exercise_count counts only validated exercises for students
+Exercise = { id, session_id, position, origin: "teacher" | "llm", validated, template }
+PublicExercise = { type, skill, difficulty, language, prompt, values, options: {id, text}[],
+                   unit, widget, hint_count }   // no solution, no correctness, no misconceptions
+ExercisePreview = { exercise: PublicExercise, hints: string[], explanation, expected }
+NextExercise = { done, total, answered, correct, attempt_id, position, hints_used,
+                 revealed_hints: string[], exercise: PublicExercise | null }
+AnswerResult = { correct, expected, explanation, misconception }
+Hint = { hint, hints_used, remaining }
 ```
+
+### Solving flow
+
+1. `POST /sessions/{id}/next` creates an **attempt** with a random seed and returns the
+   instance. Calling it again returns the same attempt until it is answered (resume).
+2. `POST /attempts/{id}/hint` reveals hints one by one; they are counted (SOLVE-04).
+3. `POST /attempts/{id}/answer` checks the answer server-side and stores it. Each
+   exercise is answered once per student; then `next` moves on, and returns
+   `done: true` with the score at the end.
 
 Emails are stored lower-cased. A class that exists but is not visible to the
 caller returns `404`, so its existence is not leaked (CLS-04).

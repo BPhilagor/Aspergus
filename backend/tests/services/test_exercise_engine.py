@@ -15,44 +15,7 @@ from app.services.exercise_engine import (
     parse_template,
     to_public,
 )
-
-
-def numeric_raw(**overrides: Any) -> dict[str, Any]:
-    raw: dict[str, Any] = {
-        "type": "numeric",
-        "skill": "fractions.addition",
-        "difficulty": 2,
-        "language": "fr",
-        "prompt": "Calcule {a}/{b} + {c}/{d}.",
-        "params": {
-            "a": {"kind": "int", "min": 1, "max": 9},
-            "b": {"kind": "int", "min": 2, "max": 9},
-            "c": {"kind": "int", "min": 1, "max": 9},
-            "d": {"kind": "int", "min": 2, "max": 9},
-        },
-        "derived": {"common": "b*d"},
-        "constraints": ["b != d"],
-        "solution": {"expr": "a/b + c/d", "tolerance": 0.01},
-        "hints": ["Le dénominateur commun peut être {common}."],
-        "explanation": "On met au même dénominateur.",
-    }
-    raw.update(overrides)
-    return raw
-
-
-def mcq_raw() -> dict[str, Any]:
-    return {
-        "type": "mcq",
-        "skill": "fractions.comparison",
-        "difficulty": 1,
-        "language": "de",
-        "prompt": "Welche Zahl ist grösser?",
-        "options": [
-            {"id": "a", "text": "1/2", "correct": True},
-            {"id": "b", "text": "1/3", "misconception": "fractions.bigger_denominator"},
-        ],
-        "explanation": "Ein grösserer Nenner bedeutet kleinere Teile.",
-    }
+from tests.factories import mcq_raw, numeric_raw
 
 
 def test_parse_template_accepts_valid_numeric_template() -> None:

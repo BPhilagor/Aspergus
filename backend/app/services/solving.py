@@ -1,0 +1,259 @@
+"""Students solving session exercises (SOLVE-01..04).
+
+Each served exercise is an `Attempt` holding a random seed. The instance is
+rebuilt from that seed whenever needed, so values and option order never
+change between serving, hints and checking.
+"""
+
+import logging
+import random
+import secrets
+from collections.abc import Callable
+from typing import Final
+
+from sqlmodel import Session, col, select
+
+from app.core.clock import Clock, utc_now
+from app.models.session import Attempt, Exercise
+from app.models.user import User
+from app.schemas.exercise import ExerciseInstance
+from app.schemas.solving import AnswerResult, HintOut, NextExerciseOut
+from app.services.exceptions import ConflictError, NotFoundError
+from app.services.exercise_engine import check_answer, instantiate, load_template, to_public
+from app.services.sessions import get_visible_session
+
+logger = logging.getLogger(__name__)
+
+SEED_BITS: Final[int] = 32
+
+SeedSource = Callable[[], int]
+
+
+def random_seed() -> int:
+    """Draw a seed for a new instance.
+
+    Returns:
+        A random non-negative integer.
+    """
+    return secrets.randbits(SEED_BITS)
+
+
+def rebuild_instance(attempt: Attempt, exercise: Exercise) -> ExerciseInstance:
+    """Recreate the exact instance served for an attempt.
+
+    Args:
+        attempt: Attempt holding the seed.
+        exercise: Exercise of the attempt.
+
+    Returns:
+        The same instance as when it was served.
+    """
+    return instantiate(load_template(exercise.template), random.Random(attempt.seed))  # noqa: S311
+
+
+def _student_exercises(db: Session, session_id: int) -> list[Exercise]:
+    """List the exercises students can see in a session, in order.
+
+    Args:
+        db: Database session.
+        session_id: Session identifier.
+
+    Returns:
+        Validated exercises sorted by position.
+    """
+    statement = (
+        select(Exercise)
+        .where(Exercise.session_id == session_id, col(Exercise.validated).is_(True))
+        .order_by(col(Exercise.position))
+    )
+    return list(db.exec(statement).all())
+
+
+def _session_attempts(db: Session, student_id: int, session_id: int) -> list[Attempt]:
+    """List a student's attempts in a session.
+
+    Args:
+        db: Database session.
+        student_id: Student identifier.
+        session_id: Session identifier.
+
+    Returns:
+        The attempts, oldest first.
+    """
+    statement = (
+        select(Attempt)
+        .where(Attempt.student_id == student_id, Attempt.session_id == session_id)
+        .order_by(col(Attempt.id))
+    )
+    return list(db.exec(statement).all())
+
+
+def next_exercise(
+    db: Session,
+    student: User,
+    session_id: int,
+    seed_source: SeedSource = random_seed,
+    clock: Clock = utc_now,
+) -> NextExerciseOut:
+    """Serve the first unanswered exercise, resuming a pending one if any.
+
+    Args:
+        db: Database session.
+        student: Current user; must see the published session.
+        session_id: Session identifier.
+        seed_source: Source of instance seeds, injected for tests.
+        clock: Time source, injected for tests.
+
+    Returns:
+        Progress, and the next exercise unless the session is done.
+    """
+    get_visible_session(db, student, session_id)
+    if student.id is None:
+        raise ValueError("Student must be persisted")
+    exercises = _student_exercises(db, session_id)
+    attempts = _session_attempts(db, student.id, session_id)
+    answered = {a.exercise_id: a for a in attempts if a.answered_at is not None}
+    progress = NextExerciseOut(
+        done=False,
+        total=len(exercises),
+        answered=len(answered),
+        correct=sum(bool(a.correct) for a in answered.values()),
+    )
+    pending = next((e for e in exercises if e.id not in answered), None)
+    if pending is None:
+        return progress.model_copy(update={"done": True})
+    attempt = next(
+        (a for a in attempts if a.exercise_id == pending.id and a.answered_at is None), None
+    ) or _serve(db, student.id, pending, seed_source(), clock)
+    instance = rebuild_instance(attempt, pending)
+    return progress.model_copy(
+        update={
+            "attempt_id": attempt.id,
+            "position": exercises.index(pending),
+            "hints_used": attempt.hints_used,
+            "revealed_hints": instance.hints[: attempt.hints_used],
+            "exercise": to_public(instance),
+        }
+    )
+
+
+def _serve(db: Session, student_id: int, exercise: Exercise, seed: int, clock: Clock) -> Attempt:
+    """Create the attempt row for a newly served exercise.
+
+    Args:
+        db: Database session.
+        student_id: Student identifier.
+        exercise: Served exercise.
+        seed: Seed of the instance.
+        clock: Time source.
+
+    Returns:
+        The persisted attempt.
+    """
+    if exercise.id is None:
+        raise ValueError("Exercise must be persisted")
+    template = load_template(exercise.template)
+    instance = instantiate(template, random.Random(seed))  # noqa: S311
+    attempt = Attempt(
+        student_id=student_id,
+        exercise_id=exercise.id,
+        session_id=exercise.session_id,
+        skill=template.skill,
+        seed=seed,
+        values=instance.values,
+        served_at=clock(),
+    )
+    db.add(attempt)
+    db.commit()
+    db.refresh(attempt)
+    return attempt
+
+
+def _own_pending_attempt(db: Session, student: User, attempt_id: int) -> tuple[Attempt, Exercise]:
+    """Load an unanswered attempt of the student, in a session still visible to them.
+
+    Args:
+        db: Database session.
+        student: Current user.
+        attempt_id: Attempt identifier.
+
+    Returns:
+        The attempt and its exercise.
+
+    Raises:
+        NotFoundError: If the attempt belongs to someone else or is no longer visible.
+        ConflictError: If it was already answered.
+    """
+    attempt = db.get(Attempt, attempt_id)
+    if attempt is None or attempt.student_id != student.id:
+        raise NotFoundError("Attempt not found")
+    get_visible_session(db, student, attempt.session_id)
+    exercise = db.get(Exercise, attempt.exercise_id)
+    if exercise is None:
+        raise NotFoundError("Attempt not found")
+    if attempt.answered_at is not None:
+        raise ConflictError("This exercise was already answered")
+    return attempt, exercise
+
+
+def submit_answer(
+    db: Session, student: User, attempt_id: int, answer: str, clock: Clock = utc_now
+) -> AnswerResult:
+    """Check and store a student's answer (SOLVE-03, SOLVE-04).
+
+    Args:
+        db: Database session.
+        student: Current user; must own the attempt.
+        attempt_id: Attempt being answered.
+        answer: Raw answer.
+        clock: Time source, injected for tests.
+
+    Returns:
+        Correctness, expected answer, explanation and misconception.
+
+    Raises:
+        InvalidInputError: If the answer cannot be parsed; nothing is stored then.
+    """
+    attempt, exercise = _own_pending_attempt(db, student, attempt_id)
+    instance = rebuild_instance(attempt, exercise)
+    result = check_answer(instance, answer)
+    attempt.answer = answer.strip()
+    attempt.correct = result.correct
+    attempt.misconception = result.misconception
+    attempt.answered_at = clock()
+    db.add(attempt)
+    db.commit()
+    logger.info("Attempt id=%s answered correct=%s", attempt.id, result.correct)
+    return AnswerResult(
+        correct=result.correct,
+        expected=result.expected,
+        explanation=instance.explanation,
+        misconception=result.misconception,
+    )
+
+
+def reveal_hint(db: Session, student: User, attempt_id: int) -> HintOut:
+    """Reveal the next hint of a pending attempt and count it.
+
+    Args:
+        db: Database session.
+        student: Current user; must own the attempt.
+        attempt_id: Attempt identifier.
+
+    Returns:
+        The hint, how many were used and how many remain.
+
+    Raises:
+        ConflictError: If every hint was already revealed.
+    """
+    attempt, exercise = _own_pending_attempt(db, student, attempt_id)
+    hints = rebuild_instance(attempt, exercise).hints
+    if attempt.hints_used >= len(hints):
+        raise ConflictError("No more hints for this exercise")
+    hint = hints[attempt.hints_used]
+    attempt.hints_used += 1
+    db.add(attempt)
+    db.commit()
+    return HintOut(
+        hint=hint, hints_used=attempt.hints_used, remaining=len(hints) - attempt.hints_used
+    )

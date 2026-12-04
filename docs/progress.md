@@ -8,26 +8,27 @@ are tracked in [`specification.md`](specification.md).
 
 ## Current State
 
-- **Phase:** M0 nearly done (API key and latency not tested yet); M1 started.
-- **Done:** backend skeleton (config, DB, errors, `/health`), AUTH-01..05, CLS-01..04,
-  exercise format v1 and engine (FMT-01/03/04/05/07), frontend skeleton with i18n,
-  login/register (UI-01) and classes pages, Dockerfiles, `compose.yaml`, `.env.example`,
-  docs (`setup`, `api`, `data-model`, `exercise-format`).
-- **Checks:** backend 57 tests, ruff and `mypy --strict` clean; frontend 16 tests,
-  ESLint, Prettier, `tsc` and `vite build` clean; `docker compose config -q` passes;
-  manual smoke test of register → create class through the Vite proxy.
+- **Phase:** M1 (core loop) in progress. M0 still misses the API key test and latency
+  measurement.
+- **Done:** AUTH-01..05, CLS-01..04, FMT (v1), SES-01/03/05, SOLVE-01..05; UI-01, class page,
+  session editor (UI-03 without generation) and exercise player (UI-07 without tutor/widgets).
+- **Checks:** backend 73 tests, ruff and `mypy --strict` clean; frontend 24 tests, ESLint,
+  Prettier, `tsc` and `vite build` clean; manual end-to-end run through the Vite proxy
+  (author → publish → join → hint → answer → done).
 - **In progress:** none.
 - **Next steps:**
-  1. **Human:** run `docker compose up --build` on the host and report the result (NFR-01).
-  2. Test the Public AI API key and measure 8b vs 70b latency (Q-04, Q-05, D-08), then
-     write the LLM client wrapper (timeouts, retries, model ID and latency logs, cache).
-  3. Sessions and exercises (SES-01..03): `exercise_session` and `exercise` tables, manual
-     form and JSON import using `parse_template`.
-  4. Solving (SOLVE-01..04): next instance, server-side check, `attempt` table, player UI.
-  5. Documents and BM25 retrieval (DOC-01..04), then the tutor (TUT-01..03).
-- **Blockers:** no API key in the agent environment yet.
-- **Notes:** "Apertus Learning" is a placeholder name in the UI until Q-02 is settled.
-  In the agent container, use `npx -y npm@10 install` (npm 9 crashes, see `setup.md`).
+  1. **Human:** run `docker compose up --build` on the host (NFR-01), and provide a
+     `PUBLICAI_API_KEY`.
+  2. LLM client wrapper (timeouts, retries, model ID and latency logs, cache) with the privacy
+     layer (PRIV-01); measure 8b vs 70b (Q-04, Q-05, D-08).
+  3. Documents (DOC-01..04): upload, text extraction, chunks, BM25 retrieval.
+  4. Tutor (TUT-01..03, TUT-06) in the player, then generation (GEN-01..04).
+  5. Statistics (STAT-01/02/04) from the `attempt` table, then remediation (REM).
+- **Blockers:** no API key in the agent environment yet (LLM features can be built against a
+  mocked client).
+- **Notes:** "Apertus Learning" is a placeholder name until Q-02 is settled. In the agent
+  container, use `npx -y npm@10 install` (npm 9 crashes, see `setup.md`). Git has no identity
+  in the container; the previous commit reused the author of the setup commit.
 
 ---
 
@@ -71,3 +72,11 @@ When a question is answered, set its status to `Answered`, and record the answer
 - Decided D-22 (toolchain pinned to Node 20), D-23 (no migrations), D-24 (DB sessions),
   D-25 (`/api` prefix), D-26 (exercise format details), D-27 (404 for hidden classes).
 - **Next:** see Current State. A human must confirm `docker compose up --build`.
+
+### Session 3: 2026-12-04
+- Committed the M0 work (`98ed77f`).
+- Implemented sessions (SES-01/03/05; SES-02 as a JSON editor, D-31) and solving
+  (SOLVE-01..05) with seeded attempts (D-28), one answer per exercise (D-29) and pending
+  attempts dropped on edit (D-30).
+- Frontend: class page, session editor and exercise player, with tests.
+- **Next:** see Current State.

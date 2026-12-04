@@ -3,9 +3,7 @@ from itertools import chain, repeat
 import pytest
 from sqlmodel import Session
 
-from app.models.user import User, UserRole
-from app.schemas.auth import RegisterRequest
-from app.services.auth import register_user
+from app.models.user import UserRole
 from app.services.classes import (
     create_class,
     generate_join_code,
@@ -15,11 +13,7 @@ from app.services.classes import (
     list_students,
 )
 from app.services.exceptions import ConflictError, NotFoundError, PermissionDeniedError
-
-
-def make_user(db: Session, email: str, role: UserRole, name: str = "Name") -> User:
-    request = RegisterRequest(email=email, password="password123", display_name=name, role=role)
-    return register_user(db, request)
+from tests.factories import make_user
 
 
 def test_generate_join_code_has_expected_shape() -> None:

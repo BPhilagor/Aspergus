@@ -1,5 +1,6 @@
 """Shared FastAPI dependencies: database session, settings, current user."""
 
+import random
 from typing import Annotated
 
 from fastapi import Depends, Request
@@ -59,3 +60,15 @@ def get_current_student(user: CurrentUser) -> User:
 
 CurrentTeacher = Annotated[User, Depends(get_current_teacher)]
 CurrentStudent = Annotated[User, Depends(get_current_student)]
+
+
+def get_rng() -> random.Random:
+    """Provide a fresh random generator; tests override it with a seeded one.
+
+    Returns:
+        A random generator for exercise instantiation (not for security).
+    """
+    return random.Random()  # noqa: S311
+
+
+Rng = Annotated[random.Random, Depends(get_rng)]

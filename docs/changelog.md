@@ -2,6 +2,18 @@
 
 Notable changes, newest first.
 
+## 2026-12-04: Exercise sessions and solving
+- **Sessions (SES-01, 03, 05):** create, edit, publish and unpublish sessions in a class; add
+  exercises from a JSON editor or a `.json` import (all or nothing, errors located by index);
+  preview a random instance with its solution; delete exercises.
+- **Solving (SOLVE-01..05):** students start or resume published sessions, get one exercise at
+  a time with on-demand hints, answers checked server-side, animated feedback with the
+  explanation, an animated progress bar and a final score. Every attempt is stored
+  (seed, values, answer, correctness, misconception, hints, timing).
+- **Frontend:** class page (sessions, students), session editor (UI-03) and exercise
+  player (UI-07); FR/DE/IT/EN translations.
+- Decisions D-28..D-31.
+
 ## 2026-12-04: M0 foundations and first core features
 - **Backend** (`backend/`, uv, Python 3.13): FastAPI app under `/api`, settings from
   environment, SQLite through SQLModel, consistent error bodies, `/health`.

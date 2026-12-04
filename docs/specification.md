@@ -103,11 +103,11 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 ### 3.5 Exercise Sessions (SES)
 | ID | Requirement | Prio | Status |
 |---|---|---|---|
-| SES-01 | A teacher can create, edit, publish and unpublish a session in a class | P0 | TODO |
-| SES-02 | A teacher can add exercises manually through a form | P0 | TODO |
-| SES-03 | A teacher can import exercises as a `.json` file | P0 | TODO |
+| SES-01 | A teacher can create, edit, publish and unpublish a session in a class | P0 | DONE |
+| SES-02 | A teacher can add exercises manually through a form | P0 | WIP |
+| SES-03 | A teacher can import exercises as a `.json` file | P0 | DONE |
 | SES-04 | A teacher can generate exercises with Apertus (see GEN) and review them before publishing | P0 | TODO |
-| SES-05 | A teacher can preview an exercise exactly as a student will see it | P1 | TODO |
+| SES-05 | A teacher can preview an exercise exactly as a student will see it | P1 | DONE |
 | SES-06 | A teacher can configure widgets and their parameters per exercise | P1 | TODO |
 
 ### 3.6 AI Exercise Generation (GEN)
@@ -116,17 +116,17 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | GEN-01 | **Generator agent:** from the teacher's objectives, documents and target skills, produce exercise templates in the JSON format | P0 | TODO |
 | GEN-02 | **Verifier agent/step:** instantiate each template, compute the solution by code, check consistency, and reject or repair invalid items | P0 | TODO |
 | GEN-03 | LLM outputs are validated against the schema, with at most 2 retries that feed back the error | P0 | TODO |
-| GEN-04 | Generated exercises are marked `origin=llm` and need teacher validation before students see them | P0 | TODO |
+| GEN-04 | Generated exercises are marked `origin=llm` and need teacher validation before students see them | P0 | WIP |
 | GEN-05 | Generation can target a requested language (FR/DE/IT) | P1 | TODO |
 
 ### 3.7 Solving Exercises (SOLVE)
 | ID | Requirement | Prio | Status |
 |---|---|---|---|
-| SOLVE-01 | A student sees their published sessions and can start or resume one | P0 | TODO |
-| SOLVE-02 | Exercises are shown one at a time. Parametric ones are instantiated per attempt | P0 | TODO |
-| SOLVE-03 | Answers are checked server-side, and the student gets immediate animated feedback with an explanation | P0 | TODO |
-| SOLVE-04 | Each attempt is stored: parameters, answer, correctness, hints used, duration | P0 | TODO |
-| SOLVE-05 | Progress through the session is visible (animated progress bar) | P1 | TODO |
+| SOLVE-01 | A student sees their published sessions and can start or resume one | P0 | DONE |
+| SOLVE-02 | Exercises are shown one at a time. Parametric ones are instantiated per attempt | P0 | DONE |
+| SOLVE-03 | Answers are checked server-side, and the student gets immediate animated feedback with an explanation | P0 | DONE |
+| SOLVE-04 | Each attempt is stored: parameters, answer, correctness, hints used, duration | P0 | DONE |
+| SOLVE-05 | Progress through the session is visible (animated progress bar) | P1 | DONE |
 | SOLVE-06 | Interactive widgets render and react to the student's input | P1 | TODO |
 
 ### 3.8 AI Tutor (TUT)
@@ -215,11 +215,11 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 |---|---|---|---|---|---|
 | UI-01 | All | Login / Register | Role and language selection | P0 | DONE |
 | UI-02 | Teacher | Class dashboard | Heatmap, top gaps, AI summary, student list, join code | P0 | TODO |
-| UI-03 | Teacher | Session editor | Manual form, JSON import, "Generate with Apertus", preview, publish | P0 | TODO |
+| UI-03 | Teacher | Session editor | Manual form, JSON import, "Generate with Apertus", preview, publish | P0 | WIP |
 | UI-04 | Teacher | Documents | Upload and list | P0 | TODO |
 | UI-05 | Teacher | Review and feedback | 👍/👎 and corrections, dataset export | P1 | TODO |
-| UI-06 | Student | My sessions | Published sessions with progress | P0 | TODO |
-| UI-07 | Student | Exercise player | One question at a time, widget, animated feedback, tutor chat panel, documents | P0 | TODO |
+| UI-06 | Student | My sessions | Published sessions with progress | P0 | WIP |
+| UI-07 | Student | Exercise player | One question at a time, widget, animated feedback, tutor chat panel, documents | P0 | WIP |
 | UI-08 | Student | My progress | Mastery per skill, "Review my gaps" (remediation) | P0 | TODO |
 
 ---
@@ -229,7 +229,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | ID | Target | Milestone | Exit criteria | Status |
 |---|---|---|---|---|
 | M0 | Fri 15:30 | Foundations | Repo skeleton, compose config valid, API key tested, model latency measured, exercise format frozen | WIP |
-| M1 | Fri 19:00 | Core loop | AUTH, CLS, FMT, SES-02/03, SOLVE-01..04, DOC-01..04, TUT-01..03 | TODO |
+| M1 | Fri 19:00 | Core loop | AUTH, CLS, FMT, SES-02/03, SOLVE-01..04, DOC-01..04, TUT-01..03 | WIP |
 | M2 | Fri 22:00 | AI pipeline | GEN-01..04, STAT-01/02/04 | TODO |
 | M3 | Sat 10:00 | Personalization | REM-01..03, PRIV-01, teacher dashboard | TODO |
 | M4 | Sat 12:00 | Winning features | P1 items: widgets, feedback/export, i18n, APX, DEMO | TODO |

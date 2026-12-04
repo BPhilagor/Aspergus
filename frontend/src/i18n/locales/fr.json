@@ -43,7 +43,8 @@
     "join": "Rejoindre",
     "joinCode": "Code : {{code}}",
     "students": "Élèves",
-    "noStudents": "Aucun élève n'a encore rejoint cette classe."
+    "noStudents": "Aucun élève n'a encore rejoint cette classe.",
+    "open": "Ouvrir"
   },
   "errors": {
     "invalid_credentials": "E-mail ou mot de passe incorrect.",
@@ -55,6 +56,64 @@
     "invalid_join_code": "Aucune classe ne correspond à ce code.",
     "validation_error": "Certains champs sont invalides.",
     "network_error": "Le serveur est injoignable.",
-    "generic": "Une erreur est survenue."
+    "generic": "Une erreur est survenue.",
+    "invalid_template": "L'exercice n'est pas valide :"
+  },
+  "sessions": {
+    "title": "Séances",
+    "empty": "Aucune séance pour l'instant.",
+    "createTitle": "Nouvelle séance",
+    "titleLabel": "Titre",
+    "languageLabel": "Langue des exercices",
+    "create": "Créer la séance",
+    "exerciseCount_one": "{{count}} exercice",
+    "exerciseCount_other": "{{count}} exercices",
+    "published": "Publiée",
+    "draft": "Brouillon",
+    "edit": "Modifier",
+    "start": "Commencer"
+  },
+  "editor": {
+    "backToClass": "Retour à la classe",
+    "publish": "Publier",
+    "unpublish": "Dépublier",
+    "exercises": "Exercices",
+    "empty": "Aucun exercice. Ajoute-en un avec l'éditeur.",
+    "type": {
+      "numeric": "Numérique",
+      "mcq": "QCM"
+    },
+    "difficulty": "Difficulté {{level}}/5",
+    "needsReview": "À valider",
+    "preview": "Aperçu",
+    "hidePreview": "Masquer l'aperçu",
+    "redraw": "Autre tirage",
+    "expected": "Réponse attendue :",
+    "delete": "Supprimer",
+    "addTitle": "Ajouter des exercices",
+    "jsonLabel": "Modèle d'exercice (JSON). Les valeurs entre {accolades} sont tirées au hasard pour chaque élève.",
+    "add": "Ajouter",
+    "importFile": "Importer un fichier .json",
+    "fileError": {
+      "invalid_json": "Ce n'est pas du JSON valide.",
+      "no_templates": "Aucun exercice trouvé dans ce JSON."
+    }
+  },
+  "player": {
+    "progress": "{{answered}} sur {{total}} exercices faits",
+    "position": "Exercice {{current}} sur {{total}}",
+    "chooseOption": "Choisis une réponse",
+    "yourAnswer": "Ta réponse",
+    "numericHint": "Tu peux écrire 0,75 ou 3/4.",
+    "check": "Vérifier",
+    "hints": "Indices",
+    "showHint": "Afficher un indice",
+    "correct": "Bravo, c'est juste !",
+    "incorrect": "Pas tout à fait.",
+    "expected": "La bonne réponse était : {{expected}}",
+    "next": "Continuer",
+    "doneTitle": "Séance terminée !",
+    "score": "{{correct}} bonnes réponses sur {{total}}",
+    "backToClasses": "Retour à mes classes"
   }
 }

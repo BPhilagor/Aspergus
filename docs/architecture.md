@@ -14,11 +14,11 @@
 ├── backend/             # FastAPI + SQLModel + SQLite, managed by uv
 │   ├── app/
 │   │   ├── main.py      # App factory: routers, exception handlers, startup (create tables)
-│   │   ├── api/         # Thin routers (auth, classes, health), deps, error mapping
+│   │   ├── api/         # Thin routers (auth, classes, sessions, solving, health), deps, errors
 │   │   ├── core/        # config, database, security, clock, logging, safe expressions
-│   │   ├── models/      # SQLModel tables (user, authsession, classroom, classmembership)
+│   │   ├── models/      # SQLModel tables (users, classes, sessions, exercises, attempts)
 │   │   ├── schemas/     # Pydantic I/O schemas and the exercise template format
-│   │   ├── services/    # Business logic: auth, classes, exercise engine, domain exceptions
+│   │   ├── services/    # Logic: auth, classes, sessions, solving, exercise engine, exceptions
 │   │   └── llm/         # LLM client, agents, prompts (empty so far)
 │   ├── tests/           # pytest, mirrors app/ (api, core, services)
 │   └── Dockerfile
@@ -26,7 +26,7 @@
 │   ├── src/
 │   │   ├── api/         # Typed fetch client and endpoint functions (types mirror backend)
 │   │   ├── components/  # Layout, Button, FormField, ErrorMessage, LanguageSwitcher
-│   │   ├── features/    # auth (context, login, register, guard), classes
+│   │   ├── features/    # auth, classes, sessions (class page, editor), player
 │   │   ├── i18n/        # i18next setup and FR/DE/IT/EN locales
 │   │   ├── lib/         # Constants and pure helpers
 │   │   └── test/        # Vitest setup

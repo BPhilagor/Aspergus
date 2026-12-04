@@ -13,9 +13,21 @@ export const MIN_PASSWORD_LENGTH = 8;
 /** Length of a class join code, mirrors `JOIN_CODE_LENGTH` in the backend. */
 export const JOIN_CODE_LENGTH = 6;
 
-/** Application routes. */
+/** Application routes. Paths with `:params` have a builder below. */
 export const ROUTES = {
   login: '/login',
   register: '/register',
   classes: '/classes',
+  classDetail: '/classes/:classId',
+  sessionEditor: '/sessions/:sessionId/edit',
+  sessionPlayer: '/sessions/:sessionId/play',
 } as const;
+
+/** Builds the URL of a class page. @param classId - Class identifier. */
+export const classPath = (classId: number): string => `/classes/${classId}`;
+
+/** Builds the URL of the session editor. @param sessionId - Session identifier. */
+export const sessionEditorPath = (sessionId: number): string => `/sessions/${sessionId}/edit`;
+
+/** Builds the URL of the exercise player. @param sessionId - Session identifier. */
+export const sessionPlayerPath = (sessionId: number): string => `/sessions/${sessionId}/play`;

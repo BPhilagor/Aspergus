@@ -43,7 +43,8 @@
     "join": "Beitreten",
     "joinCode": "Code: {{code}}",
     "students": "Schüler·innen",
-    "noStudents": "Noch keine Schüler·innen in dieser Klasse."
+    "noStudents": "Noch keine Schüler·innen in dieser Klasse.",
+    "open": "Öffnen"
   },
   "errors": {
     "invalid_credentials": "E-Mail oder Passwort falsch.",
@@ -55,6 +56,64 @@
     "invalid_join_code": "Keine Klasse mit diesem Code.",
     "validation_error": "Einige Felder sind ungültig.",
     "network_error": "Der Server ist nicht erreichbar.",
-    "generic": "Ein Fehler ist aufgetreten."
+    "generic": "Ein Fehler ist aufgetreten.",
+    "invalid_template": "Die Übung ist ungültig:"
+  },
+  "sessions": {
+    "title": "Lektionen",
+    "empty": "Noch keine Lektionen.",
+    "createTitle": "Neue Lektion",
+    "titleLabel": "Titel",
+    "languageLabel": "Sprache der Übungen",
+    "create": "Lektion erstellen",
+    "exerciseCount_one": "{{count}} Übung",
+    "exerciseCount_other": "{{count}} Übungen",
+    "published": "Veröffentlicht",
+    "draft": "Entwurf",
+    "edit": "Bearbeiten",
+    "start": "Starten"
+  },
+  "editor": {
+    "backToClass": "Zurück zur Klasse",
+    "publish": "Veröffentlichen",
+    "unpublish": "Zurückziehen",
+    "exercises": "Übungen",
+    "empty": "Keine Übungen. Füge eine mit dem Editor hinzu.",
+    "type": {
+      "numeric": "Numerisch",
+      "mcq": "Multiple Choice"
+    },
+    "difficulty": "Schwierigkeit {{level}}/5",
+    "needsReview": "Zu prüfen",
+    "preview": "Vorschau",
+    "hidePreview": "Vorschau ausblenden",
+    "redraw": "Neue Werte",
+    "expected": "Erwartete Antwort:",
+    "delete": "Löschen",
+    "addTitle": "Übungen hinzufügen",
+    "jsonLabel": "Übungsvorlage (JSON). Werte in {Klammern} werden für jede Person zufällig gezogen.",
+    "add": "Hinzufügen",
+    "importFile": "JSON-Datei importieren",
+    "fileError": {
+      "invalid_json": "Das ist kein gültiges JSON.",
+      "no_templates": "Keine Übung in diesem JSON gefunden."
+    }
+  },
+  "player": {
+    "progress": "{{answered}} von {{total}} Übungen erledigt",
+    "position": "Übung {{current}} von {{total}}",
+    "chooseOption": "Wähle eine Antwort",
+    "yourAnswer": "Deine Antwort",
+    "numericHint": "Du kannst 0,75 oder 3/4 schreiben.",
+    "check": "Überprüfen",
+    "hints": "Hinweise",
+    "showHint": "Hinweis anzeigen",
+    "correct": "Super, richtig!",
+    "incorrect": "Nicht ganz.",
+    "expected": "Die richtige Antwort war: {{expected}}",
+    "next": "Weiter",
+    "doneTitle": "Lektion abgeschlossen!",
+    "score": "{{correct}} von {{total}} richtig",
+    "backToClasses": "Zurück zu meinen Klassen"
   }
 }

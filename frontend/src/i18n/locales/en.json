@@ -43,7 +43,8 @@
     "join": "Join",
     "joinCode": "Code: {{code}}",
     "students": "Students",
-    "noStudents": "No student has joined this class yet."
+    "noStudents": "No student has joined this class yet.",
+    "open": "Open"
   },
   "errors": {
     "invalid_credentials": "Wrong email or password.",
@@ -55,6 +56,64 @@
     "invalid_join_code": "No class matches this code.",
     "validation_error": "Some fields are invalid.",
     "network_error": "The server cannot be reached.",
-    "generic": "Something went wrong."
+    "generic": "Something went wrong.",
+    "invalid_template": "The exercise is invalid:"
+  },
+  "sessions": {
+    "title": "Sessions",
+    "empty": "No sessions yet.",
+    "createTitle": "New session",
+    "titleLabel": "Title",
+    "languageLabel": "Exercise language",
+    "create": "Create session",
+    "exerciseCount_one": "{{count}} exercise",
+    "exerciseCount_other": "{{count}} exercises",
+    "published": "Published",
+    "draft": "Draft",
+    "edit": "Edit",
+    "start": "Start"
+  },
+  "editor": {
+    "backToClass": "Back to class",
+    "publish": "Publish",
+    "unpublish": "Unpublish",
+    "exercises": "Exercises",
+    "empty": "No exercises. Add one with the editor.",
+    "type": {
+      "numeric": "Numeric",
+      "mcq": "Multiple choice"
+    },
+    "difficulty": "Difficulty {{level}}/5",
+    "needsReview": "Needs review",
+    "preview": "Preview",
+    "hidePreview": "Hide preview",
+    "redraw": "Draw again",
+    "expected": "Expected answer:",
+    "delete": "Delete",
+    "addTitle": "Add exercises",
+    "jsonLabel": "Exercise template (JSON). Values in {braces} are drawn at random for each student.",
+    "add": "Add",
+    "importFile": "Import a .json file",
+    "fileError": {
+      "invalid_json": "This is not valid JSON.",
+      "no_templates": "No exercise found in this JSON."
+    }
+  },
+  "player": {
+    "progress": "{{answered}} of {{total}} exercises done",
+    "position": "Exercise {{current}} of {{total}}",
+    "chooseOption": "Choose an answer",
+    "yourAnswer": "Your answer",
+    "numericHint": "You can type 0.75 or 3/4.",
+    "check": "Check",
+    "hints": "Hints",
+    "showHint": "Show a hint",
+    "correct": "Well done, that's right!",
+    "incorrect": "Not quite.",
+    "expected": "The right answer was: {{expected}}",
+    "next": "Continue",
+    "doneTitle": "Session complete!",
+    "score": "{{correct}} of {{total}} correct",
+    "backToClasses": "Back to my classes"
   }
 }

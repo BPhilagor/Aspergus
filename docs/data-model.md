@@ -42,8 +42,48 @@ enforced (`PRAGMA foreign_keys=ON`) and cascade on delete. Times are stored in U
 | student_id | FK → user | cascade; unique with `class_id` |
 | joined_at | datetime | |
 
+### `exercisesession`
+| Column | Type | Notes |
+|---|---|---|
+| id | int PK | |
+| class_id | FK → classroom | cascade |
+| title | str ≤ 120 | |
+| description | str ≤ 2000 | |
+| language | `fr` \| `de` \| `it` \| `en` | |
+| published | bool | Students only see published sessions |
+| created_at | datetime | |
+
+### `exercise`
+| Column | Type | Notes |
+|---|---|---|
+| id | int PK | |
+| session_id | FK → exercisesession | cascade |
+| position | int | Order in the session, from 0 |
+| template | JSON | Validated template (`exercise-format.md`) |
+| skill | str, indexed | Copy of `template.skill`, for statistics |
+| origin | `teacher` \| `llm` | |
+| validated | bool | `false` for LLM output until the teacher reviews it (GEN-04) |
+| created_at | datetime | |
+
+### `attempt`
+One row per instance served to a student (SOLVE-04).
+
+| Column | Type | Notes |
+|---|---|---|
+| id | int PK | |
+| student_id | FK → user | cascade |
+| exercise_id | FK → exercise | cascade |
+| session_id | FK → exercisesession | cascade |
+| skill | str, indexed | Copy of the exercise skill at serving time |
+| seed | int | Rebuilds the exact instance (values and option order) |
+| values | JSON | Drawn values, for statistics and the tutor |
+| answer | str ≤ 100, nullable | `null` while pending |
+| correct | bool, nullable | |
+| misconception | str, nullable | Tag of the chosen wrong MCQ option |
+| hints_used | int | |
+| served_at, answered_at | datetime | Duration = `answered_at − served_at` |
+
 ## Planned tables
 
-`document`, `doc_chunk`, `exercise_session`, `exercise`, `attempt`,
-`chat_message` and `feedback` will be added with DOC, SES, SOLVE, TUT and FB.
-See `PLAN.md` section 6 for the draft.
+`document`, `doc_chunk`, `chat_message` and `feedback` will be added with DOC,
+TUT and FB. See `PLAN.md` section 6 for the draft.

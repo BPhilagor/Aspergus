@@ -2,21 +2,20 @@ import { motion, useReducedMotion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import type { Classroom } from '../../api/types';
 import { ErrorMessage } from '../../components/ErrorMessage';
-import { JOIN_CODE_LENGTH } from '../../lib/constants';
+import { Link } from 'react-router';
+import { classPath, JOIN_CODE_LENGTH } from '../../lib/constants';
 import { useAuth } from '../auth/authContext';
 import { SingleFieldForm } from './SingleFieldForm';
-import { StudentList } from './StudentList';
 import { useClasses } from './useClasses';
 
 const CARD_ENTER_OFFSET_PX = 8;
 
 /**
- * One class card. Teachers see the join code and the student list.
+ * One class card with a link to the class page. Only its teacher sees the join code.
  *
  * @param props.classroom - Class to show.
- * @param props.isTeacher - Whether the viewer is the teacher.
  */
-function ClassCard({ classroom, isTeacher }: { classroom: Classroom; isTeacher: boolean }) {
+function ClassCard({ classroom }: { classroom: Classroom }) {
   const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
   return (
@@ -33,12 +32,9 @@ function ClassCard({ classroom, isTeacher }: { classroom: Classroom; isTeacher: 
           </span>
         )}
       </div>
-      {isTeacher && (
-        <section>
-          <h3 className="mb-2 text-sm font-medium text-slate-600">{t('classes.students')}</h3>
-          <StudentList classId={classroom.id} />
-        </section>
-      )}
+      <Link to={classPath(classroom.id)} className="self-start text-sm text-accent underline">
+        {t('classes.open')}
+      </Link>
     </motion.li>
   );
 }
@@ -59,7 +55,7 @@ export function ClassesPage() {
         {!loading && classes.length === 0 && <p className="text-slate-500">{t('classes.empty')}</p>}
         <ul className="flex flex-col gap-4">
           {classes.map((classroom) => (
-            <ClassCard key={classroom.id} classroom={classroom} isTeacher={isTeacher} />
+            <ClassCard key={classroom.id} classroom={classroom} />
           ))}
         </ul>
       </section>

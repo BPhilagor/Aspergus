@@ -62,3 +62,105 @@ export interface ErrorBody {
   message: string;
   details: FieldError[];
 }
+
+/** Exercise types (`ExerciseType`). */
+export type ExerciseType = 'numeric' | 'mcq';
+
+/** Exercise template as stored by the backend; see `docs/exercise-format.md`. */
+export interface ExerciseTemplate {
+  type: ExerciseType;
+  skill: string;
+  difficulty: number;
+  language: Language;
+  prompt: string;
+  [field: string]: unknown;
+}
+
+/** An exercise session (`SessionOut`). */
+export interface ExerciseSession {
+  id: number;
+  class_id: number;
+  title: string;
+  description: string;
+  language: Language;
+  published: boolean;
+  exercise_count: number;
+}
+
+/** Payload of `POST /api/classes/{id}/sessions`. */
+export interface SessionCreatePayload {
+  title: string;
+  description?: string;
+  language: Language;
+}
+
+/** Payload of `PATCH /api/sessions/{id}`. */
+export type SessionUpdatePayload = Partial<
+  Pick<ExerciseSession, 'title' | 'description' | 'language' | 'published'>
+>;
+
+/** An exercise as seen by its teacher (`ExerciseOut`). */
+export interface Exercise {
+  id: number;
+  session_id: number;
+  position: number;
+  origin: 'teacher' | 'llm';
+  validated: boolean;
+  template: ExerciseTemplate;
+}
+
+/** An MCQ option shown to students (`PublicOption`). */
+export interface PublicOption {
+  id: string;
+  text: string;
+}
+
+/** A concrete exercise without its solution (`PublicExercise`). */
+export interface PublicExercise {
+  type: ExerciseType;
+  skill: string;
+  difficulty: number;
+  language: Language;
+  prompt: string;
+  values: Record<string, number>;
+  options: PublicOption[];
+  unit: string | null;
+  widget: { kind: string; bind: string[] } | null;
+  hint_count: number;
+}
+
+/** Sample instance shown to the teacher (`ExercisePreview`). */
+export interface ExercisePreview {
+  exercise: PublicExercise;
+  hints: string[];
+  explanation: string;
+  expected: string;
+}
+
+/** Response of `POST /api/sessions/{id}/next` (`NextExerciseOut`). */
+export interface NextExercise {
+  done: boolean;
+  total: number;
+  answered: number;
+  correct: number;
+  attempt_id: number | null;
+  position: number | null;
+  hints_used: number;
+  revealed_hints: string[];
+  exercise: PublicExercise | null;
+}
+
+/** Feedback after an answer (`AnswerResult`). */
+export interface AnswerResult {
+  correct: boolean;
+  expected: string;
+  explanation: string;
+  misconception: string | null;
+}
+
+/** A revealed hint (`HintOut`). */
+export interface Hint {
+  hint: string;
+  hints_used: number;
+  remaining: number;
+}

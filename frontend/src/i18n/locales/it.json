@@ -43,7 +43,8 @@
     "join": "Unisciti",
     "joinCode": "Codice: {{code}}",
     "students": "Allievi",
-    "noStudents": "Nessun allievo in questa classe."
+    "noStudents": "Nessun allievo in questa classe.",
+    "open": "Apri"
   },
   "errors": {
     "invalid_credentials": "E-mail o password errati.",
@@ -55,6 +56,64 @@
     "invalid_join_code": "Nessuna classe con questo codice.",
     "validation_error": "Alcuni campi non sono validi.",
     "network_error": "Il server non è raggiungibile.",
-    "generic": "Si è verificato un errore."
+    "generic": "Si è verificato un errore.",
+    "invalid_template": "L'esercizio non è valido:"
+  },
+  "sessions": {
+    "title": "Sessioni",
+    "empty": "Ancora nessuna sessione.",
+    "createTitle": "Nuova sessione",
+    "titleLabel": "Titolo",
+    "languageLabel": "Lingua degli esercizi",
+    "create": "Crea la sessione",
+    "exerciseCount_one": "{{count}} esercizio",
+    "exerciseCount_other": "{{count}} esercizi",
+    "published": "Pubblicata",
+    "draft": "Bozza",
+    "edit": "Modifica",
+    "start": "Inizia"
+  },
+  "editor": {
+    "backToClass": "Torna alla classe",
+    "publish": "Pubblica",
+    "unpublish": "Ritira",
+    "exercises": "Esercizi",
+    "empty": "Nessun esercizio. Aggiungine uno con l'editor.",
+    "type": {
+      "numeric": "Numerico",
+      "mcq": "Scelta multipla"
+    },
+    "difficulty": "Difficoltà {{level}}/5",
+    "needsReview": "Da validare",
+    "preview": "Anteprima",
+    "hidePreview": "Nascondi anteprima",
+    "redraw": "Altri valori",
+    "expected": "Risposta attesa:",
+    "delete": "Elimina",
+    "addTitle": "Aggiungi esercizi",
+    "jsonLabel": "Modello di esercizio (JSON). I valori tra {graffe} sono estratti a caso per ogni allievo.",
+    "add": "Aggiungi",
+    "importFile": "Importa un file .json",
+    "fileError": {
+      "invalid_json": "Non è un JSON valido.",
+      "no_templates": "Nessun esercizio trovato in questo JSON."
+    }
+  },
+  "player": {
+    "progress": "{{answered}} esercizi fatti su {{total}}",
+    "position": "Esercizio {{current}} di {{total}}",
+    "chooseOption": "Scegli una risposta",
+    "yourAnswer": "La tua risposta",
+    "numericHint": "Puoi scrivere 0,75 o 3/4.",
+    "check": "Verifica",
+    "hints": "Suggerimenti",
+    "showHint": "Mostra un suggerimento",
+    "correct": "Bravo, è giusto!",
+    "incorrect": "Non proprio.",
+    "expected": "La risposta giusta era: {{expected}}",
+    "next": "Continua",
+    "doneTitle": "Sessione completata!",
+    "score": "{{correct}} risposte giuste su {{total}}",
+    "backToClasses": "Torna alle mie classi"
   }
 }

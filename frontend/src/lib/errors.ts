@@ -11,6 +11,7 @@ export const TRANSLATED_ERROR_CODES = [
   'invalid_join_code',
   'validation_error',
   'network_error',
+  'invalid_template',
 ] as const;
 
 /**

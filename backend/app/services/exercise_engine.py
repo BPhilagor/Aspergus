@@ -81,6 +81,36 @@ def parse_template(raw: object) -> ExerciseTemplate:
     return template
 
 
+def load_template(raw: object) -> ExerciseTemplate:
+    """Load a template already verified when it was stored, without a dry run.
+
+    Args:
+        raw: Template JSON read from the database.
+
+    Returns:
+        The template.
+
+    Raises:
+        TemplateError: If the stored data no longer matches the schema.
+    """
+    try:
+        return _template_adapter.validate_python(raw)
+    except ValidationError as error:
+        raise TemplateError("Stored exercise template is invalid") from error
+
+
+def dump_template(template: ExerciseTemplate) -> dict[str, object]:
+    """Serialize a template for JSON storage.
+
+    Args:
+        template: Validated template.
+
+    Returns:
+        A JSON-compatible dictionary.
+    """
+    return template.model_dump(mode="json")
+
+
 def verify_template(template: ExerciseTemplate, rng: random.Random) -> None:
     """Instantiate a template several times to prove it is computable.
 
@@ -305,6 +335,23 @@ def _is_close(actual: float, expected: float, tolerance: float) -> bool:
     return math.isclose(actual, expected, abs_tol=max(tolerance, INTEGER_EPSILON))
 
 
+def expected_answer(instance: ExerciseInstance) -> str:
+    """Format the correct answer of an instance for display.
+
+    Args:
+        instance: Instance with its computed solution.
+
+    Returns:
+        The formatted number (numeric) or the text of the correct option (MCQ).
+    """
+    template = instance.template
+    if isinstance(template, NumericTemplate):
+        if instance.numeric_answer is None:
+            raise ValueError("Numeric instance without a computed answer")
+        return format_number(instance.numeric_answer, template.language)
+    return next(o.text for o in instance.options if o.correct)
+
+
 def check_answer(instance: ExerciseInstance, answer: str) -> AnswerCheck:
     """Check a student's answer against the solution computed by code.
 
@@ -321,18 +368,16 @@ def check_answer(instance: ExerciseInstance, answer: str) -> AnswerCheck:
             id is unknown.
     """
     template = instance.template
+    expected = expected_answer(instance)
     if isinstance(template, NumericTemplate):
         if instance.numeric_answer is None:
             raise ValueError("Numeric instance without a computed answer")
-        expected = instance.numeric_answer
-        correct = _is_close(parse_numeric_answer(answer), expected, template.solution.tolerance)
-        return AnswerCheck(correct=correct, expected=format_number(expected, template.language))
+        tolerance = template.solution.tolerance
+        correct = _is_close(parse_numeric_answer(answer), instance.numeric_answer, tolerance)
+        return AnswerCheck(correct=correct, expected=expected)
     chosen = next((o for o in instance.options if o.id == answer), None)
     if chosen is None:
         raise InvalidInputError(f"Unknown option '{answer}'")
-    expected_option = next(o for o in instance.options if o.correct)
     return AnswerCheck(
-        correct=chosen.correct,
-        expected=expected_option.text,
-        misconception=chosen.misconception,
+        correct=chosen.correct, expected=expected, misconception=chosen.misconception
     )

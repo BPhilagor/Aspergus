@@ -43,3 +43,14 @@ export function joinClass(joinCode: string): Promise<Classroom> {
 export function fetchStudents(classId: number): Promise<Student[]> {
   return apiRequest<Student[]>(`/classes/${classId}/students`);
 }
+
+/**
+ * Fetches one class visible to the current user.
+ *
+ * @param classId - Class identifier.
+ * @returns The class.
+ * @throws {ApiError} With status 404 when the class is not visible.
+ */
+export function fetchClass(classId: number): Promise<Classroom> {
+  return apiRequest<Classroom>(`/classes/${classId}`);
+}
