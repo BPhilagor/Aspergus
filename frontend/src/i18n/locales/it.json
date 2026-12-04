@@ -78,7 +78,9 @@
     "start": "Inizia",
     "progress": "{{answered}}/{{total}} fatti",
     "continue": "Continua",
-    "results": "Vedi i miei risultati"
+    "results": "Vedi i miei risultati",
+    "round": "round {{number}}",
+    "bestScore": "miglior risultato {{correct}}/{{total}}"
   },
   "editor": {
     "backToClass": "Torna alla classe",
@@ -161,10 +163,25 @@
     "doneTitle": "Sessione completata!",
     "score": "{{correct}} risposte giuste su {{total}}",
     "backToClasses": "Torna alle mie classi",
-    "previousRounds": "I tuoi tentativi precedenti",
-    "roundScore": "Tentativo {{number}}: {{correct}} su {{answered}}",
+    "previousRounds": "I tuoi round precedenti",
+    "roundScore": "Round {{number}}: {{correct}} su {{answered}}",
     "restart": "Ricomincia la sessione",
-    "noExercise": "Questa sessione non ha ancora esercizi da risolvere. Torna più tardi."
+    "noExercise": "Questa sessione non ha ancora esercizi da risolvere. Torna più tardi.",
+    "round": "Round {{number}}",
+    "exerciseChip": "Esercizio {{number}}: {{status}}",
+    "status": {
+      "correct": "giusto",
+      "wrong": "sbagliato",
+      "todo": "da fare"
+    },
+    "reviewTitle": "Esercizio {{number}} · la tua risposta",
+    "expectedLabel": "La risposta giusta",
+    "hintsUsed_one": "{{count}} suggerimento usato",
+    "hintsUsed_other": "{{count}} suggerimenti usati",
+    "reviewBack": "Torna all’esercizio",
+    "restartQuestion": "Ricominciare questa sessione? Le risposte del round corrente restano nelle statistiche.",
+    "restartConfirm": "Conferma",
+    "restartCancel": "Annulla"
   },
   "documents": {
     "title": "Documenti del corso",
@@ -254,7 +271,10 @@
       "helped": "giusto con aiuti",
       "wrong": "sbagliato"
     },
-    "historyLegend": "Barre: ultimi 12 tentativi sulla competenza, in tutte le sessioni (verde giusto, ambra con aiuti, rosso sbagliato). Percentuale: padronanza = media degli ultimi 5 tentativi."
+    "historyLegend": "Barre: ultimi 12 tentativi sulla competenza nella sessione selezionata (verde giusto, ambra con aiuti, rosso sbagliato). Percentuale: padronanza = media degli ultimi 5 tentativi.",
+    "scopeLabel": "Sessione",
+    "scopeLatest": "Ultima sessione",
+    "scopeOf": "Dati della sessione «{{title}}»."
   },
   "diagnosis": {
     "title": "Sintesi IA della classe",

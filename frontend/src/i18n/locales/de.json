@@ -78,7 +78,9 @@
     "start": "Starten",
     "progress": "{{answered}}/{{total}} gelöst",
     "continue": "Weitermachen",
-    "results": "Meine Ergebnisse"
+    "results": "Meine Ergebnisse",
+    "round": "Durchgang {{number}}",
+    "bestScore": "bestes Ergebnis {{correct}}/{{total}}"
   },
   "editor": {
     "backToClass": "Zurück zur Klasse",
@@ -164,7 +166,22 @@
     "previousRounds": "Deine früheren Durchgänge",
     "roundScore": "Durchgang {{number}}: {{correct}} von {{answered}}",
     "restart": "Sitzung neu beginnen",
-    "noExercise": "Diese Sitzung hat noch keine Aufgabe zum Lösen. Schau später wieder vorbei."
+    "noExercise": "Diese Sitzung hat noch keine Aufgabe zum Lösen. Schau später wieder vorbei.",
+    "round": "Durchgang {{number}}",
+    "exerciseChip": "Übung {{number}}: {{status}}",
+    "status": {
+      "correct": "richtig",
+      "wrong": "falsch",
+      "todo": "noch nicht gelöst"
+    },
+    "reviewTitle": "Übung {{number}} · deine Antwort",
+    "expectedLabel": "Die richtige Antwort",
+    "hintsUsed_one": "{{count}} Hinweis verwendet",
+    "hintsUsed_other": "{{count}} Hinweise verwendet",
+    "reviewBack": "Zurück zur Übung",
+    "restartQuestion": "Diese Lektion neu beginnen? Die Antworten des laufenden Durchgangs bleiben in der Statistik.",
+    "restartConfirm": "Bestätigen",
+    "restartCancel": "Abbrechen"
   },
   "documents": {
     "title": "Kursunterlagen",
@@ -254,7 +271,10 @@
       "helped": "richtig mit Hinweisen",
       "wrong": "falsch"
     },
-    "historyLegend": "Balken: die letzten 12 Versuche zur Kompetenz, über alle Sitzungen (grün richtig, gelb mit Hinweisen, rot falsch). Prozent: Beherrschung = Mittel der letzten 5 Versuche."
+    "historyLegend": "Balken: die letzten 12 Versuche zur Kompetenz in der gewählten Lektion (grün richtig, gelb mit Hinweisen, rot falsch). Prozent: Beherrschung = Mittel der letzten 5 Versuche.",
+    "scopeLabel": "Lektion",
+    "scopeLatest": "Letzte Lektion",
+    "scopeOf": "Zahlen aus der Lektion «{{title}}»."
   },
   "diagnosis": {
     "title": "KI-Zusammenfassung der Klasse",

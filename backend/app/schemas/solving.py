@@ -33,6 +33,35 @@ class NextExerciseOut(BaseModel):
     exercise: PublicExercise | None = None
 
 
+class ExerciseStatus(BaseModel):
+    """One exercise of the current round, as seen in the student's overview.
+
+    Answered exercises carry the student's answer, the expected answer and the
+    explanation, so they can be re-read; unanswered ones stay empty.
+    """
+
+    position: int
+    answered: bool
+    correct: bool | None = None
+    attempt_id: int | None = None
+    prompt: str | None = None
+    answer: str | None = None
+    expected: str | None = None
+    explanation: str | None = None
+    hints_used: int = 0
+
+
+class SessionOverviewOut(BaseModel):
+    """Every exercise of the current round, with the answers already given (SOLVE-05)."""
+
+    total: int
+    answered: int
+    correct: int
+    round_number: int
+    previous_rounds: list[RoundScore] = Field(default_factory=list)
+    items: list[ExerciseStatus] = Field(default_factory=list)
+
+
 class AnswerRequest(BaseModel):
     """A student's answer: a number for numeric exercises, an option id for MCQs."""
 

@@ -78,7 +78,9 @@
     "start": "Start",
     "progress": "{{answered}}/{{total}} done",
     "continue": "Continue",
-    "results": "See my results"
+    "results": "See my results",
+    "round": "round {{number}}",
+    "bestScore": "best score {{correct}}/{{total}}"
   },
   "editor": {
     "backToClass": "Back to class",
@@ -164,7 +166,22 @@
     "previousRounds": "Your previous rounds",
     "roundScore": "Round {{number}}: {{correct}} of {{answered}}",
     "restart": "Restart the session",
-    "noExercise": "This session has no exercise to solve yet. Come back later."
+    "noExercise": "This session has no exercise to solve yet. Come back later.",
+    "round": "Round {{number}}",
+    "exerciseChip": "Exercise {{number}}: {{status}}",
+    "status": {
+      "correct": "correct",
+      "wrong": "wrong",
+      "todo": "not answered yet"
+    },
+    "reviewTitle": "Exercise {{number}} · your answer",
+    "expectedLabel": "The right answer",
+    "hintsUsed_one": "{{count}} hint used",
+    "hintsUsed_other": "{{count}} hints used",
+    "reviewBack": "Back to the exercise",
+    "restartQuestion": "Restart this session? The answers of the current round stay in the statistics.",
+    "restartConfirm": "Confirm",
+    "restartCancel": "Cancel"
   },
   "documents": {
     "title": "Course documents",
@@ -254,7 +271,10 @@
       "helped": "correct with hints",
       "wrong": "wrong"
     },
-    "historyLegend": "Bars: last 12 attempts on the skill, across all sessions (green correct, amber with hints, red wrong). Percentage: mastery = mean of the last 5 attempts."
+    "historyLegend": "Bars: last 12 attempts on the skill in the selected session (green correct, amber with hints, red wrong). Percentage: mastery = mean of the last 5 attempts.",
+    "scopeLabel": "Session",
+    "scopeLatest": "Latest session",
+    "scopeOf": "Numbers from the session “{{title}}”."
   },
   "diagnosis": {
     "title": "AI summary of the class",

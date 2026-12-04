@@ -4,16 +4,18 @@ import pytest
 from sqlmodel import Session
 
 from app.models.classroom import Classroom
+from app.models.remediation import Remediation
 from app.models.session import Attempt
 from app.models.user import Language, User, UserRole
 from app.schemas.session import SessionCreateRequest
 from app.schemas.stats import MasteryLevel, SkillStat, StudentStats
-from app.services.classes import join_class
+from app.services.classes import create_class, join_class
 from app.services.exceptions import NotFoundError, PermissionDeniedError
 from app.services.sessions import add_exercises, create_session, parse_templates
 from app.services.stats import (
     HISTORY_LENGTH,
     MIN_CORRECT_SCORE,
+    StatsScope,
     attempt_score,
     class_skill_stats,
     class_stats,
@@ -119,14 +121,22 @@ def setup_class(db: Session) -> tuple[User, User, Classroom, list[int]]:
     return teacher, student, classroom, ids
 
 
-def add_attempt(db: Session, student: User, exercise_id: int, skill: str, **values: object) -> None:
+def add_attempt(
+    db: Session,
+    student: User,
+    exercise_id: int,
+    skill: str,
+    *,
+    session_id: int = 1,
+    **values: object,
+) -> None:
     assert student.id is not None
     minutes = values.pop("minutes", 0)
     db.add(
         Attempt(
             student_id=student.id,
             exercise_id=exercise_id,
-            session_id=1,
+            session_id=session_id,
             skill=skill,
             seed=0,
             values={},
@@ -208,3 +218,128 @@ def test_stats_respect_class_access(db: Session) -> None:
         my_stats(db, outsider, classroom.id)
     with pytest.raises(PermissionDeniedError):
         my_stats(db, teacher, classroom.id)
+
+
+def second_session(db: Session, teacher: User, classroom: Classroom) -> tuple[int, int]:
+    """A second session of the class with one numeric exercise."""
+    assert classroom.id is not None
+    session = create_session(
+        db, teacher, classroom.id, SessionCreateRequest(title="S2", language=Language.FR)
+    )
+    assert session.id is not None
+    (numeric,) = add_exercises(db, teacher, session.id, parse_templates([numeric_raw()]))
+    assert numeric.id is not None
+    return session.id, numeric.id
+
+
+def test_class_stats_default_to_the_session_answered_last(db: Session) -> None:
+    teacher, student, classroom, ids = setup_class(db)
+    later_id, numeric_id = second_session(db, teacher, classroom)
+    add_attempt(db, student, ids[0], "fractions.addition", answer="1", correct=True)
+    add_attempt(
+        db,
+        student,
+        numeric_id,
+        "fractions.addition",
+        answer="2",
+        correct=False,
+        session_id=later_id,
+        minutes=10,
+    )
+    assert classroom.id is not None
+    stats = class_stats(db, teacher, classroom.id)
+    assert (stats.session_id, stats.answered) == (later_id, 1)
+    assert stats.students[0].answered == 1
+
+
+def test_class_stats_can_be_scoped_to_one_session_or_to_all(db: Session) -> None:
+    teacher, student, classroom, ids = setup_class(db)
+    later_id, numeric_id = second_session(db, teacher, classroom)
+    add_attempt(db, student, ids[0], "fractions.addition", answer="1", correct=True)
+    add_attempt(
+        db,
+        student,
+        numeric_id,
+        "fractions.addition",
+        answer="2",
+        correct=False,
+        session_id=later_id,
+        minutes=10,
+    )
+    assert classroom.id is not None
+    first = class_stats(db, teacher, classroom.id, scope=ids[0])
+    assert (first.session_id, first.answered) == (1, 1)
+    everything = class_stats(db, teacher, classroom.id, scope=StatsScope.ALL)
+    assert (everything.session_id, everything.answered) == (None, 2)
+
+
+def test_class_stats_of_a_session_of_another_class_is_not_found(db: Session) -> None:
+    teacher, _, classroom, _ = setup_class(db)
+    other_teacher = make_user(db, "other@x.ch", UserRole.TEACHER)
+    other_class = create_class(db, other_teacher, "6B")
+    other_session = create_session(
+        db,
+        other_teacher,
+        other_class.id or 0,
+        SessionCreateRequest(title="S", language=Language.FR),
+    )
+    assert classroom.id is not None and other_session.id is not None
+    with pytest.raises(NotFoundError):
+        class_stats(db, teacher, classroom.id, scope=other_session.id)
+
+
+def test_class_stats_are_empty_before_any_answer(db: Session) -> None:
+    teacher, _, classroom, _ = setup_class(db)
+    assert classroom.id is not None
+    stats = class_stats(db, teacher, classroom.id)
+    assert (stats.session_id, stats.answered, stats.skills) == (None, 0, [])
+
+
+def test_my_stats_reports_the_session_it_is_scoped_to(db: Session) -> None:
+    teacher, student, classroom, ids = setup_class(db)
+    later_id, numeric_id = second_session(db, teacher, classroom)
+    add_attempt(db, student, ids[0], "fractions.addition", answer="1", correct=True)
+    add_attempt(
+        db,
+        student,
+        numeric_id,
+        "fractions.addition",
+        answer="2",
+        correct=False,
+        session_id=later_id,
+        minutes=5,
+    )
+    assert classroom.id is not None
+    mine = my_stats(db, student, classroom.id)
+    assert (mine.session_id, mine.answered) == (later_id, 1)
+    assert my_stats(db, student, classroom.id, scope=StatsScope.ALL).answered == 2
+
+
+def test_class_stats_default_ignores_private_review_sessions(db: Session) -> None:
+    teacher, student, classroom, ids = setup_class(db)
+    review_id, numeric_id = second_session(db, teacher, classroom)
+    add_attempt(db, student, ids[0], "fractions.addition", answer="1", correct=True)
+    add_attempt(
+        db,
+        student,
+        numeric_id,
+        "fractions.addition",
+        answer="2",
+        correct=False,
+        session_id=review_id,
+        minutes=10,
+    )
+    assert classroom.id is not None and student.id is not None
+    db.add(
+        Remediation(
+            class_id=classroom.id,
+            student_id=student.id,
+            session_id=review_id,
+            skills=["fractions.addition"],
+            citations=[],
+        )
+    )
+    db.commit()
+    assert classroom.id is not None
+    assert (class_stats(db, teacher, classroom.id).session_id,) == (1,)
+    assert my_stats(db, student, classroom.id).session_id == review_id

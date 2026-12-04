@@ -40,7 +40,7 @@ from app.services.exceptions import (
     NotFoundError,
 )
 from app.services.privacy import class_pseudonymizer
-from app.services.stats import my_stats
+from app.services.stats import StatsScope, my_stats
 
 logger = logging.getLogger(__name__)
 
@@ -285,7 +285,7 @@ def start_remediation(
     Raises:
         InvalidInputError: If no skill needs review or no exercise exists for it.
     """
-    stats = my_stats(db, student, class_id)
+    stats = my_stats(db, student, class_id, scope=StatsScope.ALL)
     if student.id is None:
         raise ValueError("Student must be persisted")
     skills = target_skills(stats.skills)

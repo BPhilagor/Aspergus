@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as solvingApi from '../../api/solving';
 import * as tutorApi from '../../api/tutor';
-import type { NextExercise } from '../../api/types';
+import type { NextExercise, SessionOverview } from '../../api/types';
 import i18n from '../../i18n';
 import { PlayerPage } from './PlayerPage';
 
@@ -38,6 +38,46 @@ const PENDING: NextExercise = {
   },
 };
 
+const START: SessionOverview = {
+  total: 1,
+  answered: 0,
+  correct: 0,
+  round_number: 1,
+  previous_rounds: [],
+  items: [
+    {
+      position: 0,
+      answered: false,
+      correct: null,
+      attempt_id: 7,
+      prompt: null,
+      answer: null,
+      expected: null,
+      explanation: null,
+      hints_used: 0,
+    },
+  ],
+};
+
+const ANSWERED: SessionOverview = {
+  ...START,
+  answered: 1,
+  correct: 0,
+  items: [
+    {
+      position: 0,
+      answered: true,
+      correct: false,
+      attempt_id: 7,
+      prompt: 'Which is bigger?',
+      answer: '1/3',
+      expected: '1/2',
+      explanation: 'Smaller denominators mean bigger parts.',
+      hints_used: 1,
+    },
+  ],
+};
+
 function renderPlayer() {
   render(
     <MemoryRouter initialEntries={['/sessions/3/play']}>
@@ -52,6 +92,8 @@ describe('PlayerPage', () => {
   beforeEach(async () => {
     vi.resetAllMocks();
     vi.mocked(tutorApi.fetchTutorMessages).mockResolvedValue([]);
+    vi.mocked(solvingApi.fetchNextExercise).mockResolvedValue(PENDING);
+    vi.mocked(solvingApi.fetchSessionOverview).mockResolvedValue(START);
     await i18n.changeLanguage('en');
   });
 
@@ -87,6 +129,30 @@ describe('PlayerPage', () => {
     expect(await screen.findByText('Session complete!')).toBeInTheDocument();
   });
 
+  it('lists the round and re-reads an answered exercise', async () => {
+    vi.mocked(solvingApi.fetchSessionOverview).mockResolvedValue(ANSWERED);
+    renderPlayer();
+
+    expect(await screen.findByRole('button', { name: 'Exercise 1: wrong' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Exercise 1: wrong' }));
+    expect(await screen.findByText('Your answer')).toBeInTheDocument();
+    expect(screen.getByText('1/3')).toBeInTheDocument();
+    expect(screen.getByText('1/2')).toBeInTheDocument();
+    expect(screen.getByText('1 hint used')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Back to the exercise' }));
+    expect(await screen.findByRole('button', { name: 'Show a hint' })).toBeInTheDocument();
+  });
+
+  it('restarts mid-round after a confirmation', async () => {
+    renderPlayer();
+    expect(await screen.findByText('Which is bigger?')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Restart the session' }));
+    expect(solvingApi.restartSession).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    expect(solvingApi.restartSession).toHaveBeenCalledWith(3);
+  });
+
   it('restarts a finished session and lists the earlier rounds', async () => {
     vi.mocked(solvingApi.fetchNextExercise).mockResolvedValue({
       ...PENDING,
@@ -101,6 +167,7 @@ describe('PlayerPage', () => {
 
     expect(await screen.findByText('Round 1: 0 of 1')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Restart the session' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
     expect(solvingApi.restartSession).toHaveBeenCalledWith(3);
     expect(await screen.findByText('Which is bigger?')).toBeInTheDocument();
   });
@@ -112,6 +179,11 @@ describe('PlayerPage', () => {
       total: 0,
       attempt_id: null,
       exercise: null,
+    });
+    vi.mocked(solvingApi.fetchSessionOverview).mockResolvedValue({
+      ...START,
+      total: 0,
+      items: [],
     });
     renderPlayer();
     expect(await screen.findByText(/no exercise to solve yet/)).toBeInTheDocument();

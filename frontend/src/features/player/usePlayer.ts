@@ -1,10 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
-import { fetchNextExercise, restartSession, revealHint, submitAnswer } from '../../api/solving';
-import type { AnswerResult, NextExercise } from '../../api/types';
+import {
+  fetchNextExercise,
+  fetchSessionOverview,
+  restartSession,
+  revealHint,
+  submitAnswer,
+} from '../../api/solving';
+import type { AnswerResult, NextExercise, SessionOverview } from '../../api/types';
 
 /** State and actions of the exercise player. */
 export interface PlayerState {
   next: NextExercise | null;
+  /** Every exercise of the current round, with the answers already given. */
+  overview: SessionOverview | null;
   result: AnswerResult | null;
   hints: string[];
   error: unknown;
@@ -18,14 +26,15 @@ export interface PlayerState {
 
 /**
  * Drives a student through a session: load the next exercise, reveal hints,
- * submit an answer, show feedback, then move on (SOLVE-01..05), and restart
- * the session for a new round (SOLVE-07).
+ * submit an answer, show feedback, then move on (SOLVE-01..05), restart the
+ * session for a new round (SOLVE-07) and keep the overview of the round fresh.
  *
  * @param sessionId - Session being solved.
  * @returns The current state and actions.
  */
 export function usePlayer(sessionId: number): PlayerState {
   const [next, setNext] = useState<NextExercise | null>(null);
+  const [overview, setOverview] = useState<SessionOverview | null>(null);
   const [result, setResult] = useState<AnswerResult | null>(null);
   const [hints, setHints] = useState<string[]>([]);
   const [error, setError] = useState<unknown>(null);
@@ -43,11 +52,15 @@ export function usePlayer(sessionId: number): PlayerState {
     }
   }, []);
 
-  const show = useCallback((loaded: NextExercise) => {
-    setNext(loaded);
-    setHints(loaded.revealed_hints);
-    setResult(null);
-  }, []);
+  const show = useCallback(
+    async (loaded: NextExercise) => {
+      setNext(loaded);
+      setHints(loaded.revealed_hints);
+      setResult(null);
+      setOverview(await fetchSessionOverview(sessionId));
+    },
+    [sessionId],
+  );
 
   const load = useCallback(async () => show(await fetchNextExercise(sessionId)), [sessionId, show]);
   const restart = useCallback(async () => show(await restartSession(sessionId)), [sessionId, show]);
@@ -55,12 +68,12 @@ export function usePlayer(sessionId: number): PlayerState {
   useEffect(() => {
     let active = true;
     fetchNextExercise(sessionId)
-      .then((loaded) => active && (setNext(loaded), setHints(loaded.revealed_hints)))
+      .then((loaded) => active && show(loaded))
       .catch((caught: unknown) => active && setError(caught));
     return () => {
       active = false;
     };
-  }, [sessionId]);
+  }, [sessionId, show]);
 
   const answer = (value: string) =>
     run(async () => {
@@ -72,6 +85,7 @@ export function usePlayer(sessionId: number): PlayerState {
         answered: next.answered + 1,
         correct: next.correct + (checked.correct ? 1 : 0),
       });
+      setOverview(await fetchSessionOverview(sessionId));
     });
 
   const hint = () =>
@@ -83,6 +97,7 @@ export function usePlayer(sessionId: number): PlayerState {
 
   return {
     next,
+    overview,
     result,
     hints,
     error,

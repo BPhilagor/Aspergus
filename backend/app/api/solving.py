@@ -3,7 +3,13 @@
 from fastapi import APIRouter
 
 from app.api.deps import CurrentStudent, DbSession
-from app.schemas.solving import AnswerRequest, AnswerResult, HintOut, NextExerciseOut
+from app.schemas.solving import (
+    AnswerRequest,
+    AnswerResult,
+    HintOut,
+    NextExerciseOut,
+    SessionOverviewOut,
+)
 from app.services import solving as solving_service
 
 router = APIRouter(tags=["solving"])
@@ -13,6 +19,12 @@ router = APIRouter(tags=["solving"])
 def next_exercise(session_id: int, db: DbSession, student: CurrentStudent) -> NextExerciseOut:
     """Serve the next unanswered exercise, or report that the session is done."""
     return solving_service.next_exercise(db, student, session_id)
+
+
+@router.get("/sessions/{session_id}/overview")
+def session_overview(session_id: int, db: DbSession, student: CurrentStudent) -> SessionOverviewOut:
+    """List the exercises of the current round, with the answers already given."""
+    return solving_service.session_overview(db, student, session_id)
 
 
 @router.post("/sessions/{session_id}/restart")

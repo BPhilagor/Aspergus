@@ -1,5 +1,5 @@
 import { apiRequest } from './client';
-import type { AnswerResult, Hint, NextExercise } from './types';
+import type { AnswerResult, Hint, NextExercise, SessionOverview } from './types';
 
 /**
  * Gets the next unanswered exercise of a session, resuming a pending one.
@@ -10,6 +10,18 @@ import type { AnswerResult, Hint, NextExercise } from './types';
  */
 export function fetchNextExercise(sessionId: number): Promise<NextExercise> {
   return apiRequest<NextExercise>(`/sessions/${sessionId}/next`, { method: 'POST' });
+}
+
+/**
+ * Lists every exercise of the current round, with the answer and the correction
+ * of the exercises already answered (SOLVE-05).
+ *
+ * @param sessionId - Session identifier.
+ * @returns Progress of the round and one status per exercise, in order.
+ * @throws {ApiError} When the session is not published or not visible.
+ */
+export function fetchSessionOverview(sessionId: number): Promise<SessionOverview> {
+  return apiRequest<SessionOverview>(`/sessions/${sessionId}/overview`);
 }
 
 /**

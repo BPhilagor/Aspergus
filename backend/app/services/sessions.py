@@ -31,7 +31,12 @@ from app.services.exercise_engine import (
     parse_template,
     to_public,
 )
-from app.services.rounds import current_round_floor
+from app.services.rounds import (
+    all_round_scores,
+    best_correct,
+    round_floors,
+    round_number,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -124,7 +129,7 @@ def list_sessions(db: Session, user: User, class_id: int) -> list[ExerciseSessio
         class_id: Class identifier.
 
     Returns:
-        The sessions, oldest first.
+        The sessions, newest first.
     """
     get_class_for_user(db, user, class_id)
     statement = select(ExerciseSession).where(
@@ -136,7 +141,7 @@ def list_sessions(db: Session, user: User, class_id: int) -> list[ExerciseSessio
         statement = statement.where(
             col(ExerciseSession.published).is_(True), col(ExerciseSession.id).in_(playable)
         )
-    return list(db.exec(statement.order_by(col(ExerciseSession.id))).all())
+    return list(db.exec(statement.order_by(col(ExerciseSession.id).desc())).all())
 
 
 def update_session(
@@ -205,14 +210,36 @@ def to_session_out(db: Session, session: ExerciseSession, viewer: User) -> Sessi
     if is_student:
         if viewer.id is None:
             raise ValueError("Viewer must be persisted")
-        answered = select(func.count()).where(
-            Attempt.session_id == session.id,
-            Attempt.student_id == viewer.id,
-            col(Attempt.answered_at).is_not(None),
-            col(Attempt.id) > current_round_floor(db, viewer.id, session.id),
+        out.answered, out.round_number, out.best_correct = _student_round_summary(
+            db, viewer.id, session.id
         )
-        out.answered = db.exec(answered).one()
     return out
+
+
+def _student_round_summary(db: Session, student_id: int, session_id: int) -> tuple[int, int, int]:
+    """Progress of a student in a session: current round, round number, best score.
+
+    Args:
+        db: Database session.
+        student_id: Student identifier.
+        session_id: Session identifier.
+
+    Returns:
+        Exercises answered in the current round, the round number starting at 1,
+        and the best number of correct answers across all rounds.
+    """
+    attempts = list(
+        db.exec(
+            select(Attempt).where(
+                Attempt.student_id == student_id, Attempt.session_id == session_id
+            )
+        ).all()
+    )
+    floors = round_floors(db, student_id, session_id)
+    answered_now = sum(
+        1 for a in attempts if a.id is not None and a.id > floors[-1] and a.answered_at is not None
+    )
+    return answered_now, round_number(floors), best_correct(all_round_scores(attempts, floors))
 
 
 def parse_templates(raw_templates: list[object]) -> list[ExerciseTemplate]:

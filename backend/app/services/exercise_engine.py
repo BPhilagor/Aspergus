@@ -364,6 +364,26 @@ def expected_answer(instance: ExerciseInstance) -> str:
     return next(o.text for o in instance.options if o.correct)
 
 
+def answer_label(template: ExerciseTemplate, answer: str) -> str:
+    """Show a stored answer in a readable way.
+
+    A multiple-choice answer is stored as an option id; it is displayed as the
+    text of that option. Other answers are displayed as the student typed them.
+
+    Args:
+        template: Template of the answered exercise.
+        answer: Stored answer.
+
+    Returns:
+        Text readable by a teacher or a student.
+    """
+    if isinstance(template, McqTemplate):
+        for option in template.options:
+            if option.id == answer:
+                return option.text
+    return answer
+
+
 def check_answer(instance: ExerciseInstance, answer: str) -> AnswerCheck:
     """Check a student's answer against the solution computed by code.
 

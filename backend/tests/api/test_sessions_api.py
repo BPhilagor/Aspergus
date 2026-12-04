@@ -64,3 +64,23 @@ def test_student_cannot_author(client: TestClient) -> None:
         f"/api/classes/{class_id}/sessions", json={"title": "S", "language": "fr"}
     )
     assert response.status_code == 403
+
+
+def test_student_overview_lists_the_round_with_corrections(client: TestClient) -> None:
+    student, class_id = setup_class(client)
+    sid = client.post(
+        f"/api/classes/{class_id}/sessions", json={"title": "S", "language": "de"}
+    ).json()["id"]
+    client.post(f"/api/sessions/{sid}/exercises", json={"templates": [mcq_raw(), mcq_raw()]})
+    client.patch(f"/api/sessions/{sid}", json={"published": True})
+    served = student.post(f"/api/sessions/{sid}/next").json()
+    student.post(f"/api/attempts/{served['attempt_id']}/answer", json={"answer": "b"})
+
+    overview = student.get(f"/api/sessions/{sid}/overview")
+    assert overview.status_code == 200, overview.text
+    body = overview.json()
+    assert (body["total"], body["answered"], body["correct"], body["round_number"]) == (2, 1, 0, 1)
+    assert body["items"][0]["answer"] == "1/3"
+    assert body["items"][0]["expected"] == "1/2"
+    assert body["items"][1]["expected"] is None
+    assert client.get(f"/api/sessions/{sid}/overview").status_code == 403

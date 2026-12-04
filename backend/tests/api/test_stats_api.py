@@ -26,3 +26,43 @@ def test_stats_endpoints_follow_the_solving_flow(client: TestClient) -> None:
     assert dashboard["misconceptions"][0]["misconception"] == "fractions.bigger_denominator"
     assert student.get(f"/api/classes/{classroom['id']}/stats").status_code == 403
     assert client.get(f"/api/classes/{classroom['id']}/stats/me").status_code == 403
+
+
+def solved_session(client: TestClient, class_id: int, email: str, answer: str) -> int:
+    """A published session with one MCQ, answered once by a newly joined student."""
+    student = TestClient(client.app)
+    register(student, email, "student", "Léa")
+    classroom = client.get(f"/api/classes/{class_id}").json()
+    student.post("/api/classes/join", json={"join_code": classroom["join_code"]})
+    sid = client.post(
+        f"/api/classes/{class_id}/sessions", json={"title": "S", "language": "de"}
+    ).json()["id"]
+    client.post(f"/api/sessions/{sid}/exercises", json={"templates": [mcq_raw()]})
+    client.patch(f"/api/sessions/{sid}", json={"published": True})
+    attempt_id = student.post(f"/api/sessions/{sid}/next").json()["attempt_id"]
+    student.post(f"/api/attempts/{attempt_id}/answer", json={"answer": answer})
+    return sid
+
+
+def test_stats_default_to_the_session_answered_last(client: TestClient) -> None:
+    register(client, "t@x.ch", "teacher")
+    class_id = client.post("/api/classes", json={"name": "5A"}).json()["id"]
+    first = solved_session(client, class_id, "a1@x.ch", "a")
+    second = solved_session(client, class_id, "a2@x.ch", "b")
+
+    dashboard = client.get(f"/api/classes/{class_id}/stats").json()
+    assert (dashboard["session_id"], dashboard["answered"]) == (second, 1)
+    scoped = client.get(f"/api/classes/{class_id}/stats?session_id={first}").json()
+    assert (scoped["session_id"], scoped["answered"]) == (first, 1)
+    assert client.get(f"/api/classes/{class_id}/stats?session_id=999").status_code == 404
+
+
+def test_my_stats_of_a_student_without_answers_are_empty(client: TestClient) -> None:
+    register(client, "t@x.ch", "teacher")
+    classroom = client.post("/api/classes", json={"name": "5A"}).json()
+    solved_session(client, classroom["id"], "a1@x.ch", "b")
+    student = TestClient(client.app)
+    register(student, "quiet@x.ch", "student", "Noah")
+    student.post("/api/classes/join", json={"join_code": classroom["join_code"]})
+    mine = student.get(f"/api/classes/{classroom['id']}/stats/me").json()
+    assert (mine["session_id"], mine["answered"]) == (None, 0)

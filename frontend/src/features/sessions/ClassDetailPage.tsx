@@ -59,6 +59,14 @@ function SessionRow({ session, isTeacher }: { session: ExerciseSession; isTeache
                 answered: session.answered,
                 total: session.exercise_count,
               })}
+              {session.round_number !== null &&
+                ` · ${t('sessions.round', { number: session.round_number })}`}
+              {session.best_correct !== null &&
+                session.best_correct > 0 &&
+                ` · ${t('sessions.bestScore', {
+                  correct: session.best_correct,
+                  total: session.exercise_count,
+                })}`}
             </span>
           )}
           {isTeacher && (

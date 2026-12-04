@@ -87,6 +87,10 @@ export interface ExerciseSession {
   exercise_count: number;
   /** Exercises answered by the viewing student; `null` for teachers (UI-06). */
   answered: number | null;
+  /** Round the viewing student is in, starting at 1; `null` for teachers (SOLVE-07). */
+  round_number: number | null;
+  /** Best number of correct answers in a single round; `null` for teachers (SOLVE-07). */
+  best_correct: number | null;
 }
 
 /** Payload of `POST /api/classes/{id}/sessions`. */
@@ -184,6 +188,30 @@ export interface Hint {
   hint: string;
   hints_used: number;
   remaining: number;
+}
+
+/** One exercise of the current round, in the student's overview (`ExerciseStatus`). */
+export interface ExerciseStatus {
+  position: number;
+  answered: boolean;
+  correct: boolean | null;
+  attempt_id: number | null;
+  /** Prompt of an answered exercise, so it can be re-read; `null` before answering. */
+  prompt: string | null;
+  answer: string | null;
+  expected: string | null;
+  explanation: string | null;
+  hints_used: number;
+}
+
+/** Response of `GET /api/sessions/{id}/overview` (`SessionOverviewOut`). */
+export interface SessionOverview {
+  total: number;
+  answered: number;
+  correct: number;
+  round_number: number;
+  previous_rounds: RoundScore[];
+  items: ExerciseStatus[];
 }
 
 /** Accepted document formats. */
@@ -312,12 +340,20 @@ export interface WrongAnswerStat {
 /** Dashboard data of a class (`ClassStats`). */
 export interface ClassStats {
   class_id: number;
+  /** Session the numbers come from; `null` when nothing was answered yet. */
+  session_id: number | null;
   answered: number;
   skills: SkillStat[];
   students: StudentStats[];
   weak_skills: string[];
   misconceptions: MisconceptionStat[];
   wrong_answers: WrongAnswerStat[];
+}
+
+/** Response of `GET /api/classes/{id}/stats/me` (`MyStatsOut`). */
+export interface MyProgress extends StudentStats {
+  /** Session the numbers come from; `null` when nothing was answered yet. */
+  session_id: number | null;
 }
 
 /** Summary of class gaps by the diagnosis agent (`DiagnosisOut`). */

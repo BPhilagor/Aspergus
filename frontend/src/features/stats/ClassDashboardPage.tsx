@@ -1,8 +1,10 @@
-import { useCallback, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { fetchClass } from '../../api/classes';
+import { fetchSessions } from '../../api/sessions';
 import { fetchClassStats } from '../../api/stats';
+import type { ExerciseSession } from '../../api/types';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { classPath } from '../../lib/constants';
 import { useAsync } from '../../lib/useAsync';
@@ -11,6 +13,7 @@ import { TutorRepliesCard } from '../feedback/TutorRepliesCard';
 import { DiagnosisCard } from './DiagnosisCard';
 import { Heatmap } from './Heatmap';
 import { MasteryBars } from './MasteryBars';
+import { SessionSelect, type ScopeOption } from './SessionSelect';
 
 /**
  * A titled dashboard card.
@@ -27,13 +30,26 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+/** Title of a session by id, or `null` when it is unknown. */
+function titleOf(sessions: ExerciseSession[], id: number | null): string | null {
+  return sessions.find((session) => session.id === id)?.title ?? null;
+}
+
+/** Selector options: the sessions of the class (review sessions are private). */
+function scopeOptions(sessions: ExerciseSession[]): ScopeOption[] {
+  return sessions.map((session) => ({ id: session.id, label: session.title }));
+}
+
 /** Teacher's class dashboard: heatmap, skills, gaps and frequent mistakes (UI-02). */
 export function ClassDashboardPage() {
   const { t } = useTranslation();
   const classId = useNumericParam('classId');
+  const [sessionId, setSessionId] = useState<number | null>(null);
   const loadClass = useCallback(() => fetchClass(classId), [classId]);
-  const loadStats = useCallback(() => fetchClassStats(classId), [classId]);
+  const loadSessions = useCallback(() => fetchSessions(classId), [classId]);
+  const loadStats = useCallback(() => fetchClassStats(classId, sessionId), [classId, sessionId]);
   const classroom = useAsync(loadClass);
+  const sessions = useAsync(loadSessions);
   const stats = useAsync(loadStats);
   const data = stats.data;
 
@@ -46,7 +62,17 @@ export function ClassDashboardPage() {
         <h1 className="text-2xl font-bold">
           {t('stats.dashboardTitle', { name: classroom.data?.name ?? '' })}
         </h1>
+        <SessionSelect
+          options={scopeOptions(sessions.data ?? [])}
+          value={sessionId}
+          onChange={setSessionId}
+        />
         {data && <p className="text-slate-500">{t('stats.answered', { count: data.answered })}</p>}
+        {data?.session_id !== null && (
+          <p className="text-sm text-slate-500">
+            {t('stats.scopeOf', { title: titleOf(sessions.data ?? [], data.session_id) ?? '' })}
+          </p>
+        )}
       </header>
       <ErrorMessage error={classroom.error ?? stats.error} />
       {data?.answered === 0 && <p className="text-slate-500">{t('stats.empty')}</p>}

@@ -2,6 +2,29 @@
 
 Notable changes, newest first.
 
+## 2026-12-04: Rounds made visible, statistics per session
+- **Sessions (SOLVE-05, SOLVE-07, UI-06):** the class list shows the round number and the
+  best score of a round; "Restart" is available **during** a round behind a confirmation
+  instead of only on the results screen; one word for a round everywhere (`manche`,
+  `Durchgang`, `round`) instead of mixing "trial" and "attempt".
+- **Player:** `GET /api/sessions/{id}/overview` lists every exercise of the current round;
+  answered ones open a read-only panel with the prompt, the answer given, the expected
+  answer and the explanation (D-55).
+- **Statistics (STAT-01, STAT-04, UI-02, UI-08):** both dashboards are scoped to one
+  session, by default the one answered most recently, with a session selector; the
+  response carries the `session_id` used. The diagnosis and the remediation keep the full
+  history, so mastery stays comparable across lessons (D-56). The heatmap legend and the
+  mastery note now describe the actual scope.
+- **Review sessions (D-57):** the student's selector now lists their own gap-review sessions
+  (they are private, so the class list never shows them), and "Ma progression" says which
+  session the numbers come from. The teacher's default scope ignores those private sessions
+  instead of silently reporting one student's review.
+- **Session list:** newest session first, for teachers and students; the statistics selector
+  no longer overflows its panel (long session titles are truncated).
+- **API:** `Session` gains `round_number` and `best_correct`; `ClassStats` gains
+  `session_id`; `GET /api/classes/{id}/stats/me` returns `MyStatsOut`; both statistics
+  endpoints accept `?session_id=` (`404` for a session of another class).
+
 ## 2026-12-04: Restart sessions
 - **SOLVE-07:** students can restart any session, including review sessions, whatever their
   score: "Restart the session" on the results screen, which also lists the earlier rounds'

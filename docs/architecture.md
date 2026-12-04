@@ -92,6 +92,11 @@ Student answers
                           └──► [Remediation]: theory reminder + targeted exercises
 ```
 
+Attempts are grouped per **round** (D-54): the player serves one exercise per round, lists
+them with their status, and lets the student re-read the answered ones (D-55). Dashboards
+read a single session, the one answered last by default (D-56); the diagnosis and the
+remediation read the whole history.
+
 Every LLM call goes through a single client wrapper (`app/llm/client.py`, details in
 [`llm.md`](llm.md)). The wrapper applies the
 privacy layer, handles timeouts and retries, logs the model ID and latency, and
@@ -104,10 +109,11 @@ students and 111 answers, 20 requests each):
 
 | Endpoint | Median (ms) | p95 (ms) |
 |---|---|---|
-| `GET /classes/{id}/stats` (heaviest: every student × skill) | 3.4 | 5.0 |
+| `GET /classes/{id}/stats` (one session, every student × skill) | 1.9 | 2.3 |
 | `GET /sessions/{id}/exercises` | 2.0 | 2.4 |
 | `POST /sessions/{id}/next` | 1.6 | 1.8 |
-| `GET /classes/{id}/stats/me`, `/tutor-replies`, `/feedback/export`, `/preview` | ≤ 1.4 | ≤ 3.8 |
+| `GET /sessions/{id}/overview` (rebuilds each answered instance) | 4.6 | 5.2 |
+| `GET /classes/{id}/stats/me`, `/tutor-replies`, `/feedback/export`, `/preview` | ≤ 4.1 | ≤ 4.7 |
 
 All far below the 300 ms target. The tutor's time to first token is logged
 (`first_token_ms`) and still has to be measured with the real API.

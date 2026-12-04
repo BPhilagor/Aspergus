@@ -47,6 +47,13 @@ class SessionOut(BaseModel):
     answered: int | None = Field(
         default=None, description="Exercises the viewing student has answered (UI-06)"
     )
+    round_number: int | None = Field(
+        default=None, description="Round the viewing student is in, starting at 1 (SOLVE-07)"
+    )
+    best_correct: int | None = Field(
+        default=None,
+        description="Best number of correct answers in a single round of this student (SOLVE-07)",
+    )
 
 
 class ExercisesCreateRequest(BaseModel):

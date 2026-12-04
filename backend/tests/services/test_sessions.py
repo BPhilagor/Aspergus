@@ -22,7 +22,7 @@ from app.services.sessions import (
     to_session_out,
     update_session,
 )
-from app.services.solving import next_exercise, submit_answer
+from app.services.solving import next_exercise, restart_session, submit_answer
 from tests.factories import make_class, make_user, mcq_raw, numeric_raw
 
 
@@ -126,3 +126,34 @@ def test_students_see_their_progress_in_a_session(db: Session) -> None:
     session = get_visible_session(db, student, session_id)
     assert to_session_out(db, session, student).answered == 1
     assert to_session_out(db, session, teacher).answered is None
+
+
+def test_session_out_shows_the_round_and_the_best_score(db: Session) -> None:
+    teacher, student, classroom = make_class(db)
+    session_id = new_session(db, teacher, classroom)
+    add_exercises(db, teacher, session_id, parse_templates([mcq_raw(), mcq_raw()]))
+    update_session(db, teacher, session_id, SessionUpdateRequest(published=True))
+    served = next_exercise(db, student, session_id)
+    assert served.attempt_id is not None
+    submit_answer(db, student, served.attempt_id, "a")
+    out = to_session_out(db, get_visible_session(db, student, session_id), student)
+    assert (out.answered, out.round_number, out.best_correct) == (1, 1, 1)
+    restart_session(db, student, session_id)
+    again = to_session_out(db, get_visible_session(db, student, session_id), student)
+    assert (again.answered, again.round_number, again.best_correct) == (0, 2, 1)
+    assert (
+        to_session_out(db, get_visible_session(db, teacher, session_id), teacher).round_number
+        is None
+    )
+
+
+def test_sessions_are_listed_newest_first(db: Session) -> None:
+    teacher, student, classroom = make_class(db)
+    assert classroom.id is not None
+    first = new_session(db, teacher, classroom)
+    second = new_session(db, teacher, classroom)
+    for session_id in (first, second):
+        add_exercises(db, teacher, session_id, parse_templates([numeric_raw()]))
+        update_session(db, teacher, session_id, SessionUpdateRequest(published=True))
+    assert [s.id for s in list_sessions(db, teacher, classroom.id)] == [second, first]
+    assert [s.id for s in list_sessions(db, student, classroom.id)] == [second, first]

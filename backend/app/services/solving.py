@@ -17,10 +17,23 @@ from app.core.clock import Clock, utc_now
 from app.models.session import Attempt, Exercise
 from app.models.user import User
 from app.schemas.exercise import ExerciseInstance
-from app.schemas.solving import AnswerResult, HintOut, NextExerciseOut
+from app.schemas.solving import (
+    AnswerResult,
+    ExerciseStatus,
+    HintOut,
+    NextExerciseOut,
+    SessionOverviewOut,
+)
 from app.services.exceptions import ConflictError, NotFoundError
-from app.services.exercise_engine import check_answer, instantiate, load_template, to_public
-from app.services.rounds import round_floors, round_scores, start_round
+from app.services.exercise_engine import (
+    answer_label,
+    check_answer,
+    expected_answer,
+    instantiate,
+    load_template,
+    to_public,
+)
+from app.services.rounds import round_floors, round_number, round_scores, start_round
 from app.services.sessions import get_visible_session
 
 logger = logging.getLogger(__name__)
@@ -165,6 +178,94 @@ def restart_session(
         raise ValueError("Student must be persisted")
     start_round(db, student.id, session_id)
     return next_exercise(db, student, session_id, seed_source, clock)
+
+
+def _answers_by_exercise(attempts: list[Attempt]) -> dict[int, Attempt]:
+    """Keep one attempt per exercise, preferring the one that was answered.
+
+    Args:
+        attempts: Attempts of the current round, oldest first.
+
+    Returns:
+        Attempts by exercise identifier.
+    """
+    kept: dict[int, Attempt] = {}
+    for attempt in attempts:
+        existing = kept.get(attempt.exercise_id)
+        if existing is None or existing.answered_at is None:
+            kept[attempt.exercise_id] = attempt
+    return kept
+
+
+def _status_of(position: int, exercise: Exercise, attempt: Attempt | None) -> ExerciseStatus:
+    """Status of one exercise of the round, with its correction once answered.
+
+    Args:
+        position: Order of the exercise in the session, starting at 0.
+        exercise: The exercise.
+        attempt: The student's attempt in the current round, if any.
+
+    Returns:
+        The status; unanswered exercises expose no solution.
+    """
+    if attempt is None:
+        return ExerciseStatus(position=position, answered=False)
+    if attempt.answered_at is None:
+        return ExerciseStatus(
+            position=position,
+            answered=False,
+            attempt_id=attempt.id,
+            hints_used=attempt.hints_used,
+        )
+    instance = rebuild_instance(attempt, exercise)
+    return ExerciseStatus(
+        position=position,
+        answered=True,
+        correct=bool(attempt.correct),
+        attempt_id=attempt.id,
+        prompt=instance.prompt,
+        answer=answer_label(instance.template, attempt.answer or ""),
+        expected=expected_answer(instance),
+        explanation=instance.explanation,
+        hints_used=attempt.hints_used,
+    )
+
+
+def session_overview(db: Session, student: User, session_id: int) -> SessionOverviewOut:
+    """List every exercise of the current round with what the student answered (SOLVE-05).
+
+    Answered exercises carry their prompt, the student's answer, the expected
+    answer and the explanation, so they can be re-read without being solved again.
+
+    Args:
+        db: Database session.
+        student: Current user; must see the published session.
+        session_id: Session identifier.
+
+    Returns:
+        Progress of the round, the statuses in exercise order and the earlier rounds.
+    """
+    get_visible_session(db, student, session_id)
+    if student.id is None:
+        raise ValueError("Student must be persisted")
+    exercises = _student_exercises(db, session_id)
+    every_attempt = _session_attempts(db, student.id, session_id)
+    floors = round_floors(db, student.id, session_id)
+    current = [a for a in every_attempt if a.id is not None and a.id > floors[-1]]
+    by_exercise = _answers_by_exercise(current)
+    items = [
+        _status_of(position, exercise, by_exercise.get(exercise.id))
+        for position, exercise in enumerate(exercises)
+        if exercise.id is not None
+    ]
+    return SessionOverviewOut(
+        total=len(exercises),
+        answered=sum(1 for item in items if item.answered),
+        correct=sum(1 for item in items if item.correct),
+        round_number=round_number(floors),
+        previous_rounds=round_scores(every_attempt, floors),
+        items=items,
+    )
 
 
 def _serve_once(

@@ -78,7 +78,9 @@
     "start": "Commencer",
     "progress": "{{answered}}/{{total}} faits",
     "continue": "Continuer",
-    "results": "Voir mes résultats"
+    "results": "Voir mes résultats",
+    "round": "manche {{number}}",
+    "bestScore": "meilleur score {{correct}}/{{total}}"
   },
   "editor": {
     "backToClass": "Retour à la classe",
@@ -161,10 +163,25 @@
     "doneTitle": "Séance terminée !",
     "score": "{{correct}} bonnes réponses sur {{total}}",
     "backToClasses": "Retour à mes classes",
-    "previousRounds": "Tes essais précédents",
-    "roundScore": "Essai {{number}} : {{correct}} sur {{answered}}",
+    "previousRounds": "Tes manches précédentes",
+    "roundScore": "Manche {{number}} : {{correct}} sur {{answered}}",
     "restart": "Recommencer la séance",
-    "noExercise": "Cette séance n’a pas encore d’exercice à résoudre. Reviens plus tard."
+    "noExercise": "Cette séance n’a pas encore d’exercice à résoudre. Reviens plus tard.",
+    "round": "Manche {{number}}",
+    "exerciseChip": "Exercice {{number}} : {{status}}",
+    "status": {
+      "correct": "juste",
+      "wrong": "faux",
+      "todo": "à faire"
+    },
+    "reviewTitle": "Exercice {{number}} · ta réponse",
+    "expectedLabel": "La bonne réponse",
+    "hintsUsed_one": "{{count}} indice utilisé",
+    "hintsUsed_other": "{{count}} indices utilisés",
+    "reviewBack": "Revenir à l'exercice",
+    "restartQuestion": "Recommencer cette séance ? Les réponses de la manche en cours restent dans les statistiques.",
+    "restartConfirm": "Confirmer",
+    "restartCancel": "Annuler"
   },
   "documents": {
     "title": "Documents du cours",
@@ -254,7 +271,10 @@
       "helped": "juste avec indices",
       "wrong": "faux"
     },
-    "historyLegend": "Barres : 12 derniers essais sur la compétence, toutes séances confondues (vert juste, ambre avec indices, rouge faux). Pourcentage : maîtrise = moyenne des 5 derniers essais."
+    "historyLegend": "Barres : 12 derniers essais de la compétence dans la session sélectionnée (vert juste, ambre avec indices, rouge faux). Pourcentage : maîtrise = moyenne des 5 derniers essais.",
+    "scopeLabel": "Session",
+    "scopeLatest": "Dernière session",
+    "scopeOf": "Chiffres de la session « {{title}} »."
   },
   "diagnosis": {
     "title": "Synthèse IA de la classe",

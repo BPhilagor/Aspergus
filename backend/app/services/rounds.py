@@ -4,7 +4,6 @@ A round is delimited by attempt ids (`SessionRound.after_attempt_id`), not by
 time, so ordering is exact. Every attempt of every round stays in the statistics.
 """
 
-from itertools import pairwise
 from typing import Final
 
 from sqlmodel import Session, col, func, select
@@ -70,6 +69,42 @@ def _answered_between(attempts: list[Attempt], low: int, high: int | None) -> li
     ]
 
 
+def _segments(attempts: list[Attempt], floors: list[int]) -> list[list[Attempt]]:
+    """Split attempts into the segments delimited by the round floors.
+
+    Args:
+        attempts: Attempts of a student in a session, oldest first.
+        floors: Start of each round, as returned by `round_floors`.
+
+    Returns:
+        One list per round, including the round in progress.
+    """
+    upper_bounds = [*floors[1:], None]
+    return [
+        _answered_between(attempts, low, high)
+        for low, high in zip(floors, upper_bounds, strict=True)
+    ]
+
+
+def _score_segments(segments: list[list[Attempt]]) -> list[RoundScore]:
+    """Number and score the rounds in which the student answered at least once.
+
+    Args:
+        segments: Attempts of each round, oldest first.
+
+    Returns:
+        One score per round with answers, numbered from 1, oldest first.
+    """
+    return [
+        RoundScore(
+            number=number,
+            answered=len(answered),
+            correct=sum(bool(a.correct) for a in answered),
+        )
+        for number, answered in enumerate((segment for segment in segments if segment), start=1)
+    ]
+
+
 def round_scores(attempts: list[Attempt], floors: list[int]) -> list[RoundScore]:
     """Score the earlier rounds in which the student answered at least once.
 
@@ -80,15 +115,44 @@ def round_scores(attempts: list[Attempt], floors: list[int]) -> list[RoundScore]
     Returns:
         One score per earlier round with answers, numbered from 1, oldest first.
     """
-    rounds = [_answered_between(attempts, low, high) for low, high in pairwise(floors)]
-    return [
-        RoundScore(
-            number=number,
-            answered=len(answered),
-            correct=sum(bool(a.correct) for a in answered),
-        )
-        for number, answered in enumerate((r for r in rounds if r), start=1)
-    ]
+    return _score_segments(_segments(attempts, floors)[:-1])
+
+
+def all_round_scores(attempts: list[Attempt], floors: list[int]) -> list[RoundScore]:
+    """Score every round of the student, including the one in progress.
+
+    Args:
+        attempts: Every attempt of the student in the session.
+        floors: Start of each round, as returned by `round_floors`.
+
+    Returns:
+        One score per round with answers, numbered from 1, oldest first.
+    """
+    return _score_segments(_segments(attempts, floors))
+
+
+def round_number(floors: list[int]) -> int:
+    """Which round the student is currently in.
+
+    Args:
+        floors: Start of each round, as returned by `round_floors`.
+
+    Returns:
+        The round number, starting at 1.
+    """
+    return len(floors)
+
+
+def best_correct(scores: list[RoundScore]) -> int:
+    """Highest number of correct answers achieved in a single round.
+
+    Args:
+        scores: Scores of the rounds, as returned by `all_round_scores`.
+
+    Returns:
+        The best number of correct answers, or 0 without any round.
+    """
+    return max((score.correct for score in scores), default=0)
 
 
 def start_round(db: Session, student_id: int, session_id: int) -> None:

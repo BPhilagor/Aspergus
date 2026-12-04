@@ -41,7 +41,7 @@ prefix, for container healthchecks. FastAPI serves an OpenAPI explorer at `/docs
 | GET | `/classes/{id}` | owner or member | | `Class` (`404` if not visible) |
 | GET | `/classes/{id}/students` | owner teacher | | `Student[]`, sorted by name |
 | POST | `/classes/{id}/sessions` | owner teacher | `{title, description?, language}` | `201 Session` (unpublished) |
-| GET | `/classes/{id}/sessions` | owner or member | | `Session[]`: all for the teacher; for students, published ones with at least one validated exercise |
+| GET | `/classes/{id}/sessions` | owner or member | | `Session[]`, newest first: all for the teacher; for students, published ones with at least one validated exercise |
 | GET | `/sessions/{id}` | owner, or member if published | | `Session` |
 | PATCH | `/sessions/{id}` | owner teacher | `{title?, description?, language?, published?}` | `Session`; publishing needs ≥ 1 validated exercise (`422`) |
 | GET | `/sessions/{id}/exercises` | owner teacher | | `Exercise[]` in order |
@@ -51,6 +51,7 @@ prefix, for container healthchecks. FastAPI serves an OpenAPI explorer at `/docs
 | DELETE | `/exercises/{id}` | owner teacher | | `204` |
 | GET | `/exercises/{id}/preview` | owner teacher | | `ExercisePreview`: a fresh random instance with its solution |
 | POST | `/sessions/{id}/next` | member student, published | | `NextExercise`: resumes the pending attempt or serves the next unanswered exercise |
+| GET | `/sessions/{id}/overview` | member student, published | | `SessionOverview`: every exercise of the current round, with the answer and the correction of answered ones (SOLVE-05) |
 | POST | `/sessions/{id}/restart` | member student, published | | `NextExercise` of a new round, from the first exercise (SOLVE-07); does nothing if the current round has no answer |
 | POST | `/attempts/{id}/hint` | attempt owner | | `Hint`; `409` when no hint is left |
 | POST | `/attempts/{id}/answer` | attempt owner | `{answer}` (number or option id, ≤ 100 chars) | `AnswerResult`; `409` if already answered, `422` if not a number |
@@ -59,9 +60,9 @@ prefix, for container healthchecks. FastAPI serves an OpenAPI explorer at `/docs
 | GET | `/documents/{id}/file` | owner or member | | The original file, inline, `X-Content-Type-Options: nosniff` |
 | GET | `/documents/{id}/chunks` | owner or member | | `Chunk[]` with their citation labels |
 | DELETE | `/documents/{id}` | owner teacher | | `204`, file removed |
-| GET | `/classes/{id}/stats` | owner teacher | | `ClassStats` (STAT-01, 02) |
+| GET | `/classes/{id}/stats` | owner teacher | `session_id?` (else the session answered most recently) | `ClassStats` (STAT-01, 02); `404` when that session is not in the class |
 | POST | `/classes/{id}/diagnosis` | owner teacher | | `Diagnosis`; `422` if the class has no answers (no model call), `503` if the model fails (STAT-03) |
-| GET | `/classes/{id}/stats/me` | member student | | `StudentStats`: own mastery per skill (STAT-04) |
+| GET | `/classes/{id}/stats/me` | member student | `session_id?` (else the session they answered last) | `MyStatsOut`: own mastery per skill plus the session it is scoped to (STAT-04) |
 | POST | `/classes/{id}/remediation` | member student | | `201 Remediation` with `sent_to_model`; `422 nothing_to_review` if every skill is mastered, `422 no_practice_exercise` if no validated class exercise practises the weak skills (REM-01, 02) |
 | GET | `/classes/{id}/remediations` | member student | | `Remediation[]`, own reviews, newest first |
 | GET | `/remediations/{id}` | owning student | | `Remediation` (`sent_to_model` empty) |
@@ -81,10 +82,12 @@ prefix, for container healthchecks. FastAPI serves an OpenAPI explorer at `/docs
 User    = { id, email, display_name, role: "teacher" | "student", language: "fr" | "de" | "it" | "en" }
 Class   = { id, name, teacher_id, join_code: string | null }   // join_code only for the owner
 Student = { id, display_name }
-Session = { id, class_id, title, description, language, published, exercise_count, answered }
+Session = { id, class_id, title, description, language, published, exercise_count, answered,
+            round_number, best_correct }
           // exercise_count counts only validated exercises for students;
-          // answered = exercises the viewing student answered in their current round
-          // (null for teachers, UI-06)
+          // answered = exercises the viewing student answered in their current round,
+          // round_number = which round they are in (1-based), best_correct = their best
+          // number of correct answers in a single round (null for teachers, UI-06, SOLVE-07)
 Exercise = { id, session_id, position, origin: "teacher" | "llm", validated, template }
 PublicExercise = { type, skill, difficulty, language, prompt, values, options: {id, text}[],
                    unit, widget, hint_count }   // no solution, no correctness, no misconceptions
@@ -95,6 +98,11 @@ NextExercise = { done, total, answered, correct,               // current round 
                  exercise: PublicExercise | null }
 AnswerResult = { correct, expected, explanation, misconception }
 Hint = { hint, hints_used, remaining }
+SessionOverview = { total, answered, correct, round_number,
+                    previous_rounds: { number, answered, correct }[],
+                    items: { position, answered, correct, attempt_id, prompt, answer, expected,
+                             explanation, hints_used }[] }
+                    // prompt/answer/expected/explanation stay null until the exercise is answered
 Document = { id, class_id, title, filename, kind: "pdf" | "md" | "txt", size_bytes, created_at, chunk_count }
 Chunk = { id, document_id, index, text, citation }          // citation: "doc:<document_id>#<index>"
 TutorMessage = { id, role: "student" | "tutor", content, citations: string[], model, created_at }
@@ -103,7 +111,8 @@ Citation = { citation, document_id, document_title, index, text }
 SkillStat = { skill, attempts, correct, success_rate, mastery, level: "weak" | "developing" | "mastered",
               history: number[] }   // scores of the last 12 attempts, oldest first; [] at class level
 StudentStats = { student_id, display_name, answered, skills: SkillStat[] }
-ClassStats = { class_id, answered, skills: SkillStat[],      // class level, mastery = mean of students
+MyStatsOut = StudentStats & { session_id: number | null }   // the session the numbers come from
+ClassStats = { class_id, session_id, answered, skills: SkillStat[],      // class level, mastery = mean of students
                students: StudentStats[],                    // every member, even without answers
                weak_skills: string[],                       // ≤ 3 not mastered, weakest first
                misconceptions: { misconception, skill, count, students }[],   // top 5
@@ -137,14 +146,27 @@ GenerationOut = { id, model, prompt_version, exercises: Exercise[],   // origin 
    `done: true` with the score at the end.
 4. `POST /sessions/{id}/restart` starts a new round (D-54). Earlier rounds keep their
    scores (`previous_rounds`) and their attempts still count in the statistics. Two
-   concurrent `next` calls keep a single pending attempt.
+   concurrent `next` calls keep a single pending attempt. The player offers the restart
+   at any point in the round, after a confirmation (D-55).
+5. `GET /sessions/{id}/overview` lists the exercises of the current round in order with
+   their status; answered ones carry the prompt, the answer, the expected answer and the
+   explanation, so a student can re-read them without solving them again (D-55).
 
 Emails are stored lower-cased. A class that exists but is not visible to the
 caller returns `404`, so its existence is not leaked (CLS-04).
 
 ### Mastery (`services/stats.py`)
 
-- Only **answered** attempts of the class's sessions count.
+- Dashboards (teacher and student) are **scoped to one session**: by default the session
+  containing the most recent answered attempt, or the `session_id` requested (D-56). The
+  scope selects the attempts everything is computed from; `session_id` in the response says
+  which session was used (`null` when nothing was answered).
+- The teacher's default scope ignores the students' **private remediation sessions** (D-44,
+  D-57), which their session list never shows; a student's default scope includes their own
+  review session, and the UI selector lists them (D-57).
+- Diagnosis and remediation pass the **`all` scope**: they analyse the full history, so the
+  mastery window stays comparable across lessons.
+- Only **answered** attempts inside the scope count.
 - Attempt score: `0` if wrong; if correct, `1 − 0.15 × hints used`, at least `0.5`.
 - **Mastery** of a student on a skill = mean score of their **last 5** attempts on it, so it
   rises after remediation (REM-03). **Success rate** = correct / all attempts.

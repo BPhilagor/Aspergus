@@ -12,6 +12,7 @@ from app.services.exercise_engine import parse_template
 from app.services.sessions import (
     add_exercises,
     create_session,
+    delete_exercise,
     parse_templates,
     to_session_out,
     update_exercise,
@@ -21,8 +22,10 @@ from app.services.solving import (
     _serve,
     _serve_once,
     next_exercise,
+    rebuild_instance,
     restart_session,
     reveal_hint,
+    session_overview,
     submit_answer,
 )
 from tests.factories import make_class, make_user, mcq_raw, numeric_raw
@@ -233,3 +236,75 @@ def test_restart_of_a_never_answered_session_does_nothing(db: Session) -> None:
     restarted = restart_session(db, student, session_id)
     assert (restarted.answered, restarted.previous_rounds) == (0, [])
     assert db.exec(select(SessionRound)).all() == []
+
+
+def test_session_overview_lists_the_exercises_of_the_round(db: Session) -> None:
+    _, student, session_id = published_session(db)
+    first = next_exercise(db, student, session_id)
+    assert first.attempt_id is not None and first.exercise is not None
+    submit_answer(db, student, first.attempt_id, correct_numeric_answer(db, first.attempt_id))
+    overview = session_overview(db, student, session_id)
+    assert (overview.total, overview.answered, overview.correct) == (2, 1, 1)
+    assert overview.round_number == 1
+    answered, pending = overview.items
+    assert (answered.answered, answered.correct, answered.prompt) == (
+        True,
+        True,
+        first.exercise.prompt,
+    )
+    assert (answered.answer, answered.expected, answered.explanation) != (None, None, None)
+    assert (pending.answered, pending.prompt, pending.expected) == (False, None, None)
+
+
+def test_session_overview_marks_the_pending_attempt(db: Session) -> None:
+    _, student, session_id = published_session(db)
+    served = next_exercise(db, student, session_id)
+    overview = session_overview(db, student, session_id)
+    assert [item.attempt_id for item in overview.items] == [served.attempt_id, None]
+    assert [item.hints_used for item in overview.items] == [0, 0]
+
+
+def test_session_overview_shows_an_mcq_answer_as_its_option_text(db: Session) -> None:
+    _, student, session_id = published_session(db)
+    first = next_exercise(db, student, session_id)
+    assert first.attempt_id is not None
+    submit_answer(db, student, first.attempt_id, correct_numeric_answer(db, first.attempt_id))
+    second = next_exercise(db, student, session_id)
+    assert second.attempt_id is not None
+    attempt = db.get(Attempt, second.attempt_id)
+    assert attempt is not None
+    exercise = db.get(Exercise, attempt.exercise_id)
+    assert exercise is not None
+    instance = rebuild_instance(attempt, exercise)
+    chosen = next(o for o in instance.options if o.id != instance.correct_option_id)
+    submit_answer(db, student, second.attempt_id, chosen.id)
+    items = session_overview(db, student, session_id).items
+    (mcq,) = [item for item in items if item.position == 1]
+    assert (mcq.answer, mcq.correct) == (chosen.text, False)
+
+
+def test_session_overview_resets_after_a_restart(db: Session) -> None:
+    _, student, session_id = published_session(db)
+    first = next_exercise(db, student, session_id)
+    assert first.attempt_id is not None
+    submit_answer(db, student, first.attempt_id, correct_numeric_answer(db, first.attempt_id))
+    restart_session(db, student, session_id)
+    overview = session_overview(db, student, session_id)
+    assert (overview.round_number, overview.answered, overview.correct) == (2, 0, 0)
+    assert [(r.number, r.correct) for r in overview.previous_rounds] == [(1, 1)]
+    assert [item.answered for item in overview.items] == [False, False]
+
+
+def test_session_overview_is_empty_without_validated_exercises(db: Session) -> None:
+    teacher, student, classroom = make_class(db)
+    assert classroom.id is not None
+    created = create_session(
+        db, teacher, classroom.id, SessionCreateRequest(title="S", language=Language.FR)
+    )
+    assert created.id is not None
+    (exercise,) = add_exercises(db, teacher, created.id, parse_templates([numeric_raw()]))
+    update_session(db, teacher, created.id, SessionUpdateRequest(published=True))
+    assert exercise.id is not None
+    delete_exercise(db, teacher, exercise.id)
+    overview = session_overview(db, student, created.id)
+    assert (overview.total, overview.items) == (0, [])

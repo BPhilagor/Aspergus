@@ -19,7 +19,7 @@ from app.schemas.diagnosis import DiagnosisOut
 from app.schemas.stats import ClassStats, MasteryLevel
 from app.services.exceptions import InvalidInputError
 from app.services.privacy import class_pseudonymizer
-from app.services.stats import class_stats
+from app.services.stats import StatsScope, class_stats
 
 logger = logging.getLogger(__name__)
 
@@ -98,7 +98,7 @@ def diagnose_class(
     Raises:
         InvalidInputError: If the class has no answers yet (no model call).
     """
-    stats = class_stats(db, teacher, class_id)
+    stats = class_stats(db, teacher, class_id, scope=StatsScope.ALL)
     if stats.answered == 0:
         raise InvalidInputError("The class has no answers to analyse yet")
     system = load_prompt(SYSTEM_PROMPT).render(language=LANGUAGE_NAMES[teacher.language])

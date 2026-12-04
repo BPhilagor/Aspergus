@@ -30,7 +30,7 @@ from app.services.sessions import (
     update_session,
 )
 from app.services.solving import next_exercise, submit_answer
-from app.services.stats import my_stats
+from app.services.stats import StatsScope, my_stats
 from tests.factories import make_class, make_user, mcq_raw, numeric_raw
 from tests.llm.fakes import TransientLLMError, fake_client
 
@@ -109,7 +109,7 @@ def test_remediation_attempts_update_mastery(db: Session, tmp_path: Path) -> Non
         served = next_exercise(db, student, review.session_id)
         assert served.attempt_id is not None
         submit_answer(db, student, served.attempt_id, "a")
-    (skill,) = my_stats(db, student, class_id).skills
+    (skill,) = my_stats(db, student, class_id, scope=StatsScope.ALL).skills
     assert skill.attempts == 1 + EXERCISES_PER_SKILL
     assert skill.mastery == pytest.approx(0.75)
 

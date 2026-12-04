@@ -14,10 +14,12 @@ are tracked in [`specification.md`](specification.md).
   - AUTH, CLS, FMT (with widgets and short text), SES, SOLVE, DOC, TUT (with streaming), PRIV,
     GEN, STAT, REM, FB, DEMO-01, APX-01/02, every UI page.
   - Exercise form, exercise editing, student progress per session.
+  - Round overview in the player (re-read an answered exercise), restart during a round,
+    round number and best score in the class list, session-scoped dashboards (D-55, D-56).
   - Benchmark script (`python -m app.bench.run`).
 - **Checks:**
-  - Backend: 203 tests; ruff and `mypy --strict` are clean.
-  - Frontend: 80 tests; ESLint, Prettier and `tsc` are clean.
+  - Backend: 218 tests; ruff and `mypy --strict` are clean.
+  - Frontend: 84 tests; ESLint, Prettier and `tsc` are clean.
   - `docker compose config -q` passes.
   - Non-LLM endpoints answer in < 6 ms at p95 (`architecture.md`).
   - Every LLM feature works end to end against a **local OpenAI-compatible model**
@@ -37,8 +39,17 @@ are tracked in [`specification.md`](specification.md).
 - **Notes:**
   - "Apertus Learning" is a placeholder name until Q-02 is settled.
   - In the agent container, use `npx -y npm@10 install` (npm 9 crashes, see `setup.md`).
-  - Git has no identity in the container; commits reuse the author of the setup commit.
-  - Local dev database: demo class seeded (id 3).
+  - Git identity in the container: `git config user.name "Benjamin Philagor"` and
+    `git config user.email "benjamin.philagor@gmail.com"` (set once per container).
+  - Local dev database: re-seeded with `python -m app.demo.seed` (demo class id 1).
+  - **Do not call the local model behind `http://strata:8080/v1` from the agent** (the opencode
+    provider itself uses it, and tests against it destabilise the session). Keep
+    `PUBLICAI_API_KEY` empty: LLM features stay untested until a real Public AI key arrives,
+    and unit tests always mock the client.
+  - The dev servers run in the container on `0.0.0.0`: backend `8000`, Vite `5173`; the
+    local OpenAI-compatible model is on `http://strata:8080/v1`, so `.env` keeps
+    `FRONTEND_PORT=8081` for `docker compose` and the LLM overrides are passed as
+    environment variables when starting uvicorn (`host` port 8080 is taken by the model).
 
 ---
 
@@ -146,3 +157,26 @@ When a question is answered, set its status to `Answered`, and record the answer
 - A published session left without validated exercises let students "restart" it endlessly,
   creating empty rounds: restarts are now idempotent, empty rounds hidden, such sessions hidden
   from students.
+
+### Session 7: 2026-12-04
+- Fresh container: `uv sync`, `npx -y npm@10 install`, `.env` from the example, demo seed
+  re-run, git identity configured (see Notes). All checks green again.
+- Ran the app without Docker (no daemon): uvicorn on `8000` and Vite on `5173` inside the
+  container, with the LLM pointed at the local model (`http://strata:8080/v1`) through
+  environment variables, so `.env` stays ready for Public AI; `FRONTEND_PORT=8081` for a
+  later `docker compose` because port 8080 belongs to the model server on the host.
+- Session UX (D-55): round overview in the player (`GET /sessions/{id}/overview`, read-only
+  review of answered exercises), restart offered during a round behind a confirmation,
+  `round_number` and `best_correct` in the class list, and one word for a round in every
+  language.
+- Statistics (D-56): dashboards scoped to one session, defaulting to the session answered
+  last, with a selector; `session_id` in the responses; diagnosis and remediation keep the
+  `all` scope. Legend and mastery notes updated to the real scope.
+- After review: the statistics selector now includes the student's own review sessions and
+  the teacher's default scope ignores them (D-57); one MCQ test was flaky (random option
+  shuffle) and is now seeded through the attempt.
+- The dev backend runs **without** the local-model overrides: the agent makes no LLM call at
+  all (see Notes), so tutor, generation and diagnosis stay untested until the API key.
+- 15 backend and 4 frontend tests added; measured the new endpoint (`architecture.md`).
+- **Next:** unchanged (API key, `docker compose up --build` on the host, benchmark on
+  Apertus, pitch).

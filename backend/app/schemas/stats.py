@@ -58,9 +58,18 @@ class ClassStats(BaseModel):
     """Dashboard data of a class (STAT-01, STAT-02, UI-02)."""
 
     class_id: int
+    session_id: int | None = None
+    """Session the numbers come from; `None` when every session is included."""
     answered: int
     skills: list[SkillStat]
     students: list[StudentStats]
     weak_skills: list[str]
     misconceptions: list[MisconceptionStat]
     wrong_answers: list[WrongAnswerStat]
+
+
+class MyStatsOut(StudentStats):
+    """The student's own results, with the session they are scoped to (STAT-04)."""
+
+    session_id: int | None = None
+    """Session the numbers come from; `None` when nothing was answered yet."""

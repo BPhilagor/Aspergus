@@ -1,29 +1,36 @@
 """Mastery and class statistics computed from answered attempts (STAT-01, 02, 04).
 
-Mastery is the mean score of the most recent attempts on a skill, so it rises
-again after successful remediation (REM-03). A correct answer scores 1, minus a
-penalty per hint used; a wrong answer scores 0.
+Dashboards are scoped to one session, by default the session in which the
+students answered most recently, so the teacher sees the result of what they
+just assigned. Mastery itself is always the mean score of the most recent
+attempts on a skill, so it rises again after successful remediation (REM-03);
+a correct answer scores 1, minus a penalty per hint used, and a wrong answer 0.
 """
 
 from collections import Counter, defaultdict
 from collections.abc import Iterable
+from enum import StrEnum
 from statistics import fmean
 from typing import Final
 
 from sqlmodel import Session, col, select
 
+from app.models.remediation import Remediation
 from app.models.session import Attempt, Exercise, ExerciseSession
 from app.models.user import User, UserRole
 from app.schemas.stats import (
     ClassStats,
     MasteryLevel,
     MisconceptionStat,
+    MyStatsOut,
     SkillStat,
     StudentStats,
     WrongAnswerStat,
 )
 from app.services.auth import ensure_role
 from app.services.classes import get_class_for_user, get_owned_class, list_students
+from app.services.exceptions import NotFoundError
+from app.services.exercise_engine import answer_label, load_template
 
 HINT_PENALTY: Final[float] = 0.15
 MIN_CORRECT_SCORE: Final[float] = 0.5
@@ -37,6 +44,20 @@ MAX_MISCONCEPTIONS: Final[int] = 5
 MAX_WRONG_ANSWERS: Final[int] = 5
 MIN_REPEATED_WRONG_ANSWERS: Final[int] = 2
 RATIO_DECIMALS: Final[int] = 3
+
+
+class StatsScope(StrEnum):
+    """Which attempts the statistics are computed on."""
+
+    ALL = "all"
+    """Every answered attempt of the class, whatever the session."""
+
+    LATEST = "latest"
+    """The session in which the students answered most recently."""
+
+
+StatsFilter = StatsScope | int
+"""Statistics scope: one of the scopes, or the identifier of a single session."""
 
 
 def attempt_score(attempt: Attempt) -> float:
@@ -189,12 +210,7 @@ def _answer_text(exercise: Exercise, answer: str) -> str:
     Returns:
         Text readable by the teacher.
     """
-    options = exercise.template.get("options")
-    if isinstance(options, list):
-        for option in options:
-            if isinstance(option, dict) and option.get("id") == answer:
-                return str(option.get("text", answer))
-    return answer
+    return answer_label(load_template(exercise.template), answer)
 
 
 def wrong_answer_stats(
@@ -229,13 +245,19 @@ def wrong_answer_stats(
     return result
 
 
-def _class_attempts(db: Session, class_id: int, student_id: int | None = None) -> list[Attempt]:
+def _class_attempts(
+    db: Session,
+    class_id: int,
+    student_id: int | None = None,
+    session_id: int | None = None,
+) -> list[Attempt]:
     """Load the answered attempts of a class, oldest first.
 
     Args:
         db: Database session.
         class_id: Class identifier (authorization is the caller's job).
         student_id: Restrict to one student.
+        session_id: Restrict to one session; `None` keeps every session.
 
     Returns:
         The attempts.
@@ -248,7 +270,115 @@ def _class_attempts(db: Session, class_id: int, student_id: int | None = None) -
     )
     if student_id is not None:
         statement = statement.where(Attempt.student_id == student_id)
+    if session_id is not None:
+        statement = statement.where(Attempt.session_id == session_id)
     return list(db.exec(statement).all())
+
+
+def _latest_answered_session(
+    db: Session, class_id: int, student_id: int | None, *, only_class_sessions: bool = False
+) -> int | None:
+    """Session that holds the most recent answered attempt of the class.
+
+    Args:
+        db: Database session.
+        class_id: Class identifier.
+        student_id: Restrict to one student.
+        only_class_sessions: Ignore the private remediation sessions (D-44).
+
+    Returns:
+        The session identifier, or `None` when nothing was answered yet.
+    """
+    statement = (
+        select(Attempt.session_id)
+        .join(ExerciseSession, col(ExerciseSession.id) == col(Attempt.session_id))
+        .where(ExerciseSession.class_id == class_id, col(Attempt.answered_at).is_not(None))
+        .order_by(col(Attempt.answered_at).desc(), col(Attempt.id).desc())
+        .limit(1)
+    )
+    if student_id is not None:
+        statement = statement.where(Attempt.student_id == student_id)
+    if only_class_sessions:
+        statement = statement.where(col(Attempt.session_id).not_in(select(Remediation.session_id)))
+    return db.exec(statement).first()
+
+
+def _validate_class_session(db: Session, class_id: int, session_id: int) -> int:
+    """Check that a requested session belongs to the class.
+
+    Args:
+        db: Database session.
+        class_id: Class identifier.
+        session_id: Requested session.
+
+    Returns:
+        The session identifier.
+
+    Raises:
+        NotFoundError: If the session does not exist or is in another class.
+    """
+    session = db.get(ExerciseSession, session_id)
+    if session is None or session.class_id != class_id:
+        raise NotFoundError("Session not found in this class")
+    return session_id
+
+
+def _resolve_scope(
+    db: Session,
+    class_id: int,
+    student_id: int | None,
+    scope: StatsFilter,
+    *,
+    only_class_sessions: bool = False,
+) -> int | None:
+    """Session the statistics are scoped to, or `None` when every session counts.
+
+    Args:
+        db: Database session.
+        class_id: Class identifier.
+        student_id: Restrict the latest session to one student.
+        scope: Requested scope.
+        only_class_sessions: The default "latest" ignores private remediation sessions.
+
+    Returns:
+        The session identifier, or `None`.
+    """
+    if scope is StatsScope.ALL:
+        return None
+    if isinstance(scope, int):
+        return _validate_class_session(db, class_id, scope)
+    return _latest_answered_session(
+        db, class_id, student_id, only_class_sessions=only_class_sessions
+    )
+
+
+def _scoped_attempts(
+    db: Session,
+    class_id: int,
+    student_id: int | None,
+    scope: StatsFilter,
+    *,
+    only_class_sessions: bool = False,
+) -> tuple[list[Attempt], int | None]:
+    """Attempts the statistics are computed on, with the session they come from.
+
+    Args:
+        db: Database session.
+        class_id: Class identifier.
+        student_id: Restrict to one student.
+        scope: Requested scope.
+        only_class_sessions: The default "latest" ignores private remediation sessions.
+
+    Returns:
+        The answered attempts, oldest first, and the session they belong to.
+        Both are empty when a session was requested but nothing was answered in it.
+    """
+    session_id = _resolve_scope(
+        db, class_id, student_id, scope, only_class_sessions=only_class_sessions
+    )
+    if scope is not StatsScope.ALL and session_id is None:
+        return [], None
+    return _class_attempts(db, class_id, student_id, session_id), session_id
 
 
 def _student_stats(student: User, attempts: list[Attempt]) -> StudentStats:
@@ -271,19 +401,25 @@ def _student_stats(student: User, attempts: list[Attempt]) -> StudentStats:
     )
 
 
-def class_stats(db: Session, teacher: User, class_id: int) -> ClassStats:
+def class_stats(
+    db: Session, teacher: User, class_id: int, *, scope: StatsFilter = StatsScope.LATEST
+) -> ClassStats:
     """Compute the dashboard of a class (STAT-01, STAT-02).
+
+    The default scope ignores the students' private remediation sessions, which the
+    teacher's session list does not show either (D-44, D-56).
 
     Args:
         db: Database session.
         teacher: Current user; must own the class.
         class_id: Class identifier.
+        scope: Sessions to compute on, by default the class session answered most recently.
 
     Returns:
         Class and per-student results, weak skills, misconceptions and wrong answers.
     """
     get_owned_class(db, teacher, class_id)
-    attempts = _class_attempts(db, class_id)
+    attempts, session_id = _scoped_attempts(db, class_id, None, scope, only_class_sessions=True)
     by_student: dict[int, list[Attempt]] = defaultdict(list)
     for attempt in attempts:
         by_student[attempt.student_id].append(attempt)
@@ -300,6 +436,7 @@ def class_stats(db: Session, teacher: User, class_id: int) -> ClassStats:
     }
     return ClassStats(
         class_id=class_id,
+        session_id=session_id,
         answered=len(attempts),
         skills=skills,
         students=students,
@@ -309,17 +446,27 @@ def class_stats(db: Session, teacher: User, class_id: int) -> ClassStats:
     )
 
 
-def my_stats(db: Session, student: User, class_id: int) -> StudentStats:
+def my_stats(
+    db: Session, student: User, class_id: int, *, scope: StatsFilter = StatsScope.LATEST
+) -> MyStatsOut:
     """Return the student's own mastery per skill in a class (STAT-04).
+
+    The default scope includes the student's private remediation session, so
+    practising a gap changes what they see (REM-03).
 
     Args:
         db: Database session.
         student: Current user; must be a member of the class.
         class_id: Class identifier.
+        scope: Sessions to compute on, by default the session they answered last.
 
     Returns:
-        The student's per-skill results.
+        The student's per-skill results and the session they come from.
     """
     ensure_role(student, UserRole.STUDENT)
     get_class_for_user(db, student, class_id)
-    return _student_stats(student, _class_attempts(db, class_id, student.id))
+    if student.id is None:
+        raise ValueError("Student must be persisted")
+    attempts, session_id = _scoped_attempts(db, class_id, student.id, scope)
+    stats = _student_stats(student, attempts)
+    return MyStatsOut(**stats.model_dump(), session_id=session_id)

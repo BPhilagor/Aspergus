@@ -126,9 +126,9 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | SOLVE-02 | Exercises are shown one at a time. Parametric ones are instantiated per attempt | P0 | DONE |
 | SOLVE-03 | Answers are checked server-side, and the student gets immediate animated feedback with an explanation | P0 | DONE |
 | SOLVE-04 | Each attempt is stored: parameters, answer, correctness, hints used, duration | P0 | DONE |
-| SOLVE-05 | Progress through the session is visible (animated progress bar) | P1 | DONE |
+| SOLVE-05 | Progress through the session is visible (animated progress bar) and every exercise of the round is listed with its status, answered ones re-readable | P1 | DONE |
 | SOLVE-06 | Interactive widgets render and react to the student's input | P1 | DONE |
-| SOLVE-07 | A student can restart any session, whatever the score, as many times as they want; earlier rounds' scores stay visible and every attempt counts in the statistics | P1 | DONE |
+| SOLVE-07 | A student can restart any session at any time, whatever the score, as many times as they want (confirmation step); earlier rounds' scores stay visible and every attempt counts in the statistics | P1 | DONE |
 
 ### 3.8 AI Tutor (TUT)
 | ID | Requirement | Prio | Status |
@@ -143,10 +143,10 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 ### 3.9 Statistics and Diagnosis (STAT)
 | ID | Requirement | Prio | Status |
 |---|---|---|---|
-| STAT-01 | Per class: success rate per skill, and per student × skill (heatmap) | P0 | DONE |
+| STAT-01 | Per class: success rate per skill, and per student × skill (heatmap), scoped to one session (default: the one answered last) | P0 | DONE |
 | STAT-02 | Per class: top weak skills and most frequent wrong answers or misconceptions | P0 | DONE |
 | STAT-03 | **Diagnosis agent:** produces a short natural-language summary of class gaps for the teacher | P1 | DONE |
-| STAT-04 | A student sees their own mastery per skill | P0 | DONE |
+| STAT-04 | A student sees their own mastery per skill, scoped to one session (default: the one they answered last) | P0 | DONE |
 
 ### 3.10 Remediation (REM)
 | ID | Requirement | Prio | Status |
@@ -215,13 +215,13 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | ID | Role | Screen | Content | Prio | Status |
 |---|---|---|---|---|---|
 | UI-01 | All | Login / Register | Role and language selection | P0 | DONE |
-| UI-02 | Teacher | Class dashboard | Heatmap, top gaps, AI summary, student list, join code | P0 | DONE |
+| UI-02 | Teacher | Class dashboard | Session selector, heatmap, top gaps, AI summary, student list, join code | P0 | DONE |
 | UI-03 | Teacher | Session editor | Manual form, JSON import, "Generate with Apertus", preview, publish | P0 | DONE |
 | UI-04 | Teacher | Documents | Upload and list | P0 | DONE |
 | UI-05 | Teacher | Review and feedback | 👍/👎 and corrections, dataset export | P1 | DONE |
-| UI-06 | Student | My sessions | Published sessions with progress | P0 | DONE |
+| UI-06 | Student | My sessions | Published sessions, newest first, with progress, round number and best score | P0 | DONE |
 | UI-07 | Student | Exercise player | One question at a time, widget, animated feedback, tutor chat panel, documents | P0 | DONE |
-| UI-08 | Student | My progress | Mastery per skill, "Review my gaps" (remediation) | P0 | DONE |
+| UI-08 | Student | My progress | Session selector, mastery per skill, "Review my gaps" (remediation) | P0 | DONE |
 
 ---
 
