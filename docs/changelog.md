@@ -2,6 +2,13 @@
 
 Notable changes, newest first.
 
+## 2026-12-04: Streamed tutor replies
+- **TUT-05:** `POST /api/attempts/{id}/tutor/stream` sends the reply as server-sent events;
+  the player shows it as it is written. Redaction and name restoration are exact on every
+  piece (D-48). Model errors arrive as an `error` event.
+- **LLM client:** `LLMClient.stream` (retries before the first token, cache shared with
+  `complete`, logs time to first token); the HTTP transport parses OpenAI-style SSE.
+
 ## 2026-12-04: Exercise form
 - **SES-02:** "Add exercises" opens on a form (type, skill, difficulty, question, answer with
   tolerance and unit or choices with the correct one and misconceptions, hints, explanation)

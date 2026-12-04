@@ -216,6 +216,11 @@ export interface SentMessage {
   content: string;
 }
 
+/** A piece of a streamed tutor reply (`TutorDelta`, TUT-05). */
+export interface TutorDelta {
+  text: string;
+}
+
 /** The tutor's answer (`TutorReply`). */
 export interface TutorReply {
   message: TutorMessage;

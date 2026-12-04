@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { askTutor, fetchTutorMessages } from '../../api/tutor';
+import { fetchTutorMessages, streamTutor } from '../../api/tutor';
 import type { Citation, SentMessage, TutorMessage } from '../../api/types';
 
 /** State and actions of the tutor panel. */
@@ -10,12 +10,15 @@ export interface TutorState {
   /** Exact sanitized messages sent with the last question (PRIV-03). */
   lastSent: SentMessage[] | null;
   pending: boolean;
+  /** Reply being written while it streams, `null` otherwise (TUT-05). */
+  draft: string | null;
   error: unknown;
   ask: (question: string) => Promise<void>;
 }
 
 /**
- * Loads and extends the tutor conversation of one attempt (TUT-01).
+ * Loads and extends the tutor conversation of one attempt (TUT-01); replies
+ * stream into `draft` as they are written (TUT-05).
  * Mount it with `key={attemptId}` so it resets for each exercise.
  *
  * @param attemptId - Attempt the conversation is about.
@@ -26,6 +29,7 @@ export function useTutor(attemptId: number): TutorState {
   const [sources, setSources] = useState<Record<string, Citation>>({});
   const [lastSent, setLastSent] = useState<SentMessage[] | null>(null);
   const [pending, setPending] = useState(false);
+  const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
 
   useEffect(() => {
@@ -51,7 +55,9 @@ export function useTutor(attemptId: number): TutorState {
     setPending(true);
     setError(null);
     try {
-      const reply = await askTutor(attemptId, question);
+      const reply = await streamTutor(attemptId, question, (text) =>
+        setDraft((current) => (current ?? '') + text),
+      );
       setMessages((current) => [...current, reply.message]);
       setSources((current) => ({
         ...current,
@@ -61,9 +67,10 @@ export function useTutor(attemptId: number): TutorState {
     } catch (caught) {
       setError(caught);
     } finally {
+      setDraft(null);
       setPending(false);
     }
   }
 
-  return { messages, sources, lastSent, pending, error, ask };
+  return { messages, sources, lastSent, pending, draft, error, ask };
 }

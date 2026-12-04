@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/Button';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { SentToModelDetails } from '../../components/SentToModelDetails';
+import { stripCitationMarkers } from './citations';
 import { TutorMessageBubble } from './TutorMessageBubble';
 import { useTutor } from './useTutor';
 
@@ -15,7 +16,7 @@ import { useTutor } from './useTutor';
 export function TutorPanel({ attemptId }: { attemptId: number }) {
   const { t } = useTranslation();
   const inputId = useId();
-  const { messages, sources, lastSent, pending, error, ask } = useTutor(attemptId);
+  const { messages, sources, lastSent, pending, draft, error, ask } = useTutor(attemptId);
   const [question, setQuestion] = useState('');
 
   function handleSubmit(event: FormEvent) {
@@ -34,7 +35,15 @@ export function TutorPanel({ attemptId }: { attemptId: number }) {
         {messages.map((message) => (
           <TutorMessageBubble key={message.id} message={message} sources={sources} />
         ))}
-        {pending && <li className="text-sm text-slate-500">{t('tutor.thinking')}</li>}
+        {draft ? (
+          <li className="flex flex-col items-start">
+            <p className="max-w-[90%] rounded-2xl bg-slate-100 px-4 py-2">
+              {stripCitationMarkers(draft)}
+            </p>
+          </li>
+        ) : (
+          pending && <li className="text-sm text-slate-500">{t('tutor.thinking')}</li>
+        )}
       </ul>
       <ErrorMessage error={error} />
       <form onSubmit={handleSubmit} className="flex gap-2">

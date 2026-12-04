@@ -14,7 +14,8 @@
 ├── backend/             # FastAPI + SQLModel + SQLite, managed by uv
 │   ├── app/
 │   │   ├── main.py      # App factory: routers, exception handlers, startup (create tables)
-│   │   ├── api/         # Thin routers, one per feature (auth ... stats, remediation)
+│   │   ├── api/         # Thin routers, one per feature (auth ... stats, remediation),
+│   │   │                #   errors.py (error mapping), sse.py (server-sent events)
 │   │   ├── core/        # config, database, security, clock, logging, safe expressions
 │   │   ├── models/      # Tables: users, classes, sessions, attempts, documents, tutor,
 │   │   │                #   generation runs, remediations

@@ -136,7 +136,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | TUT-02 | The tutor **guides without giving the final answer** (Socratic hints, progressive) | P0 | DONE |
 | TUT-03 | The tutor retrieves relevant teacher document chunks (BM25) and **cites them** by chunk ID | P0 | DONE |
 | TUT-04 | The tutor answers in the student's language, even if documents are in another language | P1 | DONE |
-| TUT-05 | Responses are streamed (SSE) | P1 | TODO |
+| TUT-05 | Responses are streamed (SSE) | P1 | DONE |
 | TUT-06 | The tutor knows the current exercise and the student's previous answer, but not the solution unless the solution is needed to give hints. In that case, it still must not reveal it | P0 | DONE |
 
 ### 3.9 Statistics and Diagnosis (STAT)

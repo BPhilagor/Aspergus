@@ -38,7 +38,7 @@ export function isErrorBody(value: unknown): value is ErrorBody {
  * @param response - Response with a non-2xx status.
  * @returns The error to throw.
  */
-async function toApiError(response: Response): Promise<ApiError> {
+export async function toApiError(response: Response): Promise<ApiError> {
   const body: unknown = await response.json().catch(() => null);
   if (isErrorBody(body)) {
     return new ApiError(response.status, { ...body, details: body.details ?? [] });
@@ -74,6 +74,24 @@ export async function apiRequest<T>(
   path: string,
   init: { method?: string; body?: unknown } = {},
 ): Promise<T> {
+  const response = await apiFetch(path, init);
+  if (response.status === HTTP_NO_CONTENT) return undefined as T;
+  return (await response.json()) as T;
+}
+
+/**
+ * Sends a request and returns the successful response without reading it,
+ * for streamed bodies.
+ *
+ * @param path - Route relative to `API_BASE_URL`.
+ * @param init - Method and optional body (JSON value or `FormData`).
+ * @returns The response, with a 2xx status.
+ * @throws {ApiError} When the request fails or the server returns an error.
+ */
+export async function apiFetch(
+  path: string,
+  init: { method?: string; body?: unknown } = {},
+): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
@@ -82,9 +100,17 @@ export async function apiRequest<T>(
       ...encodeBody(init.body),
     });
   } catch {
-    throw new ApiError(0, { code: NETWORK_ERROR_CODE, message: 'Network error', details: [] });
+    throw networkError();
   }
   if (!response.ok) throw await toApiError(response);
-  if (response.status === HTTP_NO_CONTENT) return undefined as T;
-  return (await response.json()) as T;
+  return response;
+}
+
+/**
+ * Error used when the server cannot be reached or a stream is cut.
+ *
+ * @returns An `ApiError` with status `0` and `NETWORK_ERROR_CODE`.
+ */
+export function networkError(): ApiError {
+  return new ApiError(0, { code: NETWORK_ERROR_CODE, message: 'Network error', details: [] });
 }

@@ -30,7 +30,8 @@ Every call goes through `LLMClient.complete(messages, model, pseudonymizer, ...)
    doubled each try). Other HTTP errors fail at once. A final failure raises
    `ExternalServiceError`, returned as HTTP **503** `llm_unavailable`; the UI
    shows a translated message instead of crashing.
-4. **Logging:** model ID, latency and cache hit, never the message content.
+4. **Logging:** model ID, latency (and time to first token for streams) and cache hit, never
+   the message content.
 5. **Transparency (PRIV-03):** the result carries `sent_messages`, the exact
    sanitized messages, which the tutor UI shows under "What was sent to the model".
 
@@ -96,6 +97,15 @@ stored with every generated output, for the feedback dataset (FB-02).
    sources and the sanitized payload.
 
 Temperature 0.4, at most 300 tokens per reply.
+
+**Streaming (TUT-05).** The player uses `POST /api/attempts/{id}/tutor/stream`, which runs
+the same steps but sends the reply as server-sent events while the model writes it
+(`stream: true` upstream). Text is cut only after a whitespace that follows neither a digit
+nor a slash, so a number (`3 / 4`) or a pseudonym (`Student_12`) is never split: the
+redaction and the name restoration are applied per segment and give exactly the stored
+text (D-48). Transient failures are retried only before the first token; the log records
+`first_token_ms` and `latency_ms` (NFR-05). A cached response is replayed as one delta;
+streamed and plain calls share the cache.
 
 ### Generator and verifier (`services/generator.py`, `services/verifier.py`, GEN-01..05)
 

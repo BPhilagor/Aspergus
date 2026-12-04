@@ -16,32 +16,35 @@ describe('TutorPanel', () => {
   });
 
   it('shows the reply, its cited source, the model and the sanitized payload', async () => {
-    vi.mocked(tutorApi.askTutor).mockResolvedValue({
-      message: {
-        id: 2,
-        role: 'tutor',
-        content: 'What is a common denominator? [doc:4#1]',
-        citations: ['doc:4#1'],
-        model: 'swiss-ai/apertus-v1.5-8b',
-        created_at: '2026-12-04T12:00:00Z',
-      },
-      sources: [
-        {
-          citation: 'doc:4#1',
-          document_id: 4,
-          document_title: 'Fractions',
-          index: 1,
-          text: 'Excerpt',
+    vi.mocked(tutorApi.streamTutor).mockImplementation((_attempt, _question, onDelta) => {
+      onDelta('What is a common ');
+      return Promise.resolve({
+        message: {
+          id: 2,
+          role: 'tutor',
+          content: 'What is a common denominator? [doc:4#1]',
+          citations: ['doc:4#1'],
+          model: 'swiss-ai/apertus-v1.5-8b',
+          created_at: '2026-12-04T12:00:00Z',
         },
-      ],
-      sent_to_model: [{ role: 'user', content: 'I am Student_7' }],
+        sources: [
+          {
+            citation: 'doc:4#1',
+            document_id: 4,
+            document_title: 'Fractions',
+            index: 1,
+            text: 'Excerpt',
+          },
+        ],
+        sent_to_model: [{ role: 'user', content: 'I am Student_7' }],
+      });
     });
     render(<TutorPanel attemptId={9} />);
 
     await userEvent.type(screen.getByLabelText('Your question'), 'I am Lea, help');
     await userEvent.click(screen.getByRole('button', { name: 'Send' }));
 
-    expect(tutorApi.askTutor).toHaveBeenCalledWith(9, 'I am Lea, help');
+    expect(tutorApi.streamTutor).toHaveBeenCalledWith(9, 'I am Lea, help', expect.any(Function));
     expect(await screen.findByText('What is a common denominator?')).toBeInTheDocument();
     expect(screen.getByText(/Source: Fractions, excerpt 2/)).toBeInTheDocument();
     expect(screen.getByText('swiss-ai/apertus-v1.5-8b')).toBeInTheDocument();
@@ -49,7 +52,7 @@ describe('TutorPanel', () => {
   });
 
   it('explains when the model is unavailable', async () => {
-    vi.mocked(tutorApi.askTutor).mockRejectedValue(
+    vi.mocked(tutorApi.streamTutor).mockRejectedValue(
       new ApiError(503, { code: 'llm_unavailable', message: '', details: [] }),
     );
     render(<TutorPanel attemptId={9} />);

@@ -7,20 +7,23 @@ After the answer, it receives both, so it can explain the mistake.
 
 import logging
 import re
+from collections.abc import Iterator
+from dataclasses import dataclass
 from typing import Final
 
 from sqlmodel import Session, col, select
 
 from app.core.config import Settings
-from app.llm.client import ChatMessage, ChatRole, LLMClient
+from app.llm.client import ChatMessage, ChatRole, ChatStream, LLMClient
 from app.llm.constants import LANGUAGE_NAMES
+from app.llm.privacy import Pseudonymizer
 from app.llm.prompts import load_prompt
 from app.llm.retrieval import RetrievedChunk, retrieve, skill_words
 from app.models.session import Attempt, ExerciseSession
 from app.models.tutor import TutorMessage
 from app.models.user import User
 from app.schemas.exercise import ExerciseInstance
-from app.schemas.tutor import TutorMessageOut, TutorReply
+from app.schemas.tutor import TutorDelta, TutorMessageOut, TutorReply
 from app.services.citations import (
     NO_EXCERPT,
     cited_labels,
@@ -42,6 +45,7 @@ TUTOR_MAX_TOKENS: Final[int] = 300
 REDACTED: Final[str] = "[…]"
 NUMBER_PATTERN: Final[re.Pattern[str]] = re.compile(r"-?\d+(?:[.,]\d+)?(?:\s*/\s*\d+)?")
 ANSWER_EPSILON: Final[float] = 1e-6
+SAFE_CUT_PATTERN: Final[re.Pattern[str]] = re.compile(r"(?<=[^\d/\s])\s+")
 
 
 class TutorRole:
@@ -197,6 +201,65 @@ def _build_messages(
     return messages
 
 
+@dataclass(frozen=True)
+class _TutorTurn:
+    """Everything needed to ask the model and store one exchange."""
+
+    attempt_id: int
+    student_id: int
+    question: str
+    messages: list[ChatMessage]
+    retrieved: list[RetrievedChunk]
+    privacy: Pseudonymizer
+    solution: float | None
+    """Numeric solution to redact while the attempt is pending, else None."""
+
+    def display_text(self, model_text: str) -> str:
+        """Turn model text into what the student sees: solution redacted, names restored.
+
+        Args:
+            model_text: Raw model text (a whole reply or a safe segment of it).
+
+        Returns:
+            The text to display.
+        """
+        return self.privacy.reidentify(redact_solution(model_text, self.solution))
+
+
+def _prepare_turn(db: Session, student: User, attempt_id: int, question: str) -> _TutorTurn:
+    """Check access and assemble the context of a tutor question.
+
+    Args:
+        db: Database session.
+        student: Current user; must own the attempt.
+        attempt_id: Attempt the question is about.
+        question: The student's question.
+
+    Returns:
+        The prepared turn.
+
+    Raises:
+        NotFoundError: If the attempt is not the student's.
+    """
+    attempt, exercise = get_own_attempt(db, student, attempt_id)
+    session = db.get(ExerciseSession, attempt.session_id)
+    if session is None or student.id is None:
+        raise NotFoundError("Session not found")
+    instance = rebuild_instance(attempt, exercise)
+    retrieved = retrieve(class_chunks(db, session.class_id), retrieval_query(instance, question))
+    context = _context_message(attempt, instance, retrieved)
+    pending = attempt.answered_at is None
+    return _TutorTurn(
+        attempt_id=attempt_id,
+        student_id=student.id,
+        question=question,
+        messages=_build_messages(student, context, _history(db, attempt_id), question),
+        retrieved=retrieved,
+        privacy=class_pseudonymizer(db, session.class_id),
+        solution=instance.numeric_answer if pending else None,
+    )
+
+
 def ask_tutor(
     db: Session,
     llm: LLMClient,
@@ -219,37 +282,126 @@ def ask_tutor(
     Returns:
         The stored reply, its sources and the sanitized messages sent.
     """
-    attempt, exercise = get_own_attempt(db, student, attempt_id)
-    session = db.get(ExerciseSession, attempt.session_id)
-    if session is None or student.id is None:
-        raise NotFoundError("Session not found")
-    instance = rebuild_instance(attempt, exercise)
-    retrieved = retrieve(class_chunks(db, session.class_id), retrieval_query(instance, question))
-    history = _history(db, attempt_id)
-    messages = _build_messages(
-        student, _context_message(attempt, instance, retrieved), history, question
-    )
-    privacy = class_pseudonymizer(db, session.class_id)
+    turn = _prepare_turn(db, student, attempt_id, question)
     result = llm.complete(
-        messages, settings.llm_model_chat, privacy, TUTOR_TEMPERATURE, TUTOR_MAX_TOKENS
+        turn.messages, settings.llm_model_chat, turn.privacy, TUTOR_TEMPERATURE, TUTOR_MAX_TOKENS
     )
-    pending = attempt.answered_at is None
-    text = redact_solution(result.content, instance.numeric_answer if pending else None)
-    labels = cited_labels(text, retrieved_labels(retrieved))
+    return _finish_turn(db, turn, result.content, result.model, result.sent_messages)
+
+
+def start_tutor_stream(
+    db: Session,
+    llm: LLMClient,
+    settings: Settings,
+    *,
+    student: User,
+    attempt_id: int,
+    question: str,
+) -> Iterator[TutorDelta | TutorReply]:
+    """Answer a student's question as a stream of text deltas (TUT-05).
+
+    Access is checked now, so errors surface before streaming starts. The
+    deltas are cut at safe points (see `split_safe`), so the solution redaction
+    and the name restoration give exactly the same text as `ask_tutor`.
+
+    Args:
+        db: Database session.
+        llm: LLM client.
+        settings: Settings (chat model ID).
+        student: Current user; must own the attempt.
+        attempt_id: Attempt the question is about.
+        question: The student's question.
+
+    Returns:
+        An iterator of `TutorDelta`s ending with the stored `TutorReply`.
+
+    Raises:
+        NotFoundError: If the attempt is not the student's.
+    """
+    turn = _prepare_turn(db, student, attempt_id, question)
+    stream = llm.stream(
+        turn.messages, settings.llm_model_chat, turn.privacy, TUTOR_TEMPERATURE, TUTOR_MAX_TOKENS
+    )
+    return _stream_events(db, turn, stream)
+
+
+def _stream_events(
+    db: Session, turn: _TutorTurn, stream: ChatStream
+) -> Iterator[TutorDelta | TutorReply]:
+    """Relay safe segments of a model stream, then store the exchange.
+
+    Args:
+        db: Database session.
+        turn: Prepared turn.
+        stream: Model stream, not iterated yet.
+
+    Yields:
+        Display-ready deltas, then the stored reply.
+    """
+    pending = ""
+    for delta in stream:
+        safe, pending = split_safe(pending + delta)
+        if safe:
+            yield TutorDelta(text=turn.display_text(safe))
+    if pending:
+        yield TutorDelta(text=turn.display_text(pending))
+    yield _finish_turn(db, turn, stream.content, stream.model, stream.sent_messages)
+
+
+def split_safe(buffer: str) -> tuple[str, str]:
+    """Split streamed text into a part safe to show now and a part kept back.
+
+    The cut is made after the last whitespace that follows neither a digit nor
+    a slash, so a number (``3 / 4``) or a pseudonym (``Student_12``) is never
+    split between two segments.
+
+    Args:
+        buffer: Text received and not shown yet.
+
+    Returns:
+        The safe prefix (possibly empty) and the rest.
+    """
+    cut = 0
+    for match in SAFE_CUT_PATTERN.finditer(buffer):
+        cut = match.end()
+    return buffer[:cut], buffer[cut:]
+
+
+def _finish_turn(
+    db: Session,
+    turn: _TutorTurn,
+    model_text: str,
+    model: str,
+    sent_messages: list[ChatMessage],
+) -> TutorReply:
+    """Store the exchange and build the reply.
+
+    Args:
+        db: Database session.
+        turn: Prepared turn.
+        model_text: Full model reply.
+        model: Model ID used.
+        sent_messages: Sanitized messages sent (PRIV-03).
+
+    Returns:
+        The stored reply, its sources and the sanitized messages sent.
+    """
+    redacted = redact_solution(model_text, turn.solution)
+    labels = cited_labels(redacted, retrieved_labels(turn.retrieved))
     reply = _store_exchange(
         db,
-        attempt_id,
-        student.id,
-        question=question,
-        reply=privacy.reidentify(text),
+        turn.attempt_id,
+        turn.student_id,
+        question=turn.question,
+        reply=turn.privacy.reidentify(redacted),
         labels=labels,
-        model=result.model,
+        model=model,
     )
-    logger.info("Tutor reply attempt_id=%s citations=%d", attempt_id, len(labels))
+    logger.info("Tutor reply attempt_id=%s citations=%d", turn.attempt_id, len(labels))
     return TutorReply(
         message=TutorMessageOut.model_validate(reply),
         sources=sources_for_labels(db, labels),
-        sent_to_model=result.sent_messages,
+        sent_to_model=sent_messages,
     )
 
 

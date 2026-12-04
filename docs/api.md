@@ -70,6 +70,7 @@ prefix, for container healthchecks. FastAPI serves an OpenAPI explorer at `/docs
 | GET | `/classes/{id}/feedback/export` | owner teacher | | `application/x-ndjson` attachment, one anonymized record per rating (FB-03) |
 | GET | `/attempts/{id}/tutor` | attempt owner | | `TutorMessage[]` |
 | POST | `/attempts/{id}/tutor` | attempt owner | `{question}` (≤ 1000 chars) | `TutorReply`; see `llm.md` |
+| POST | `/attempts/{id}/tutor/stream` | attempt owner | `{question}` | `text/event-stream`: `delta` events `{text}`, then `done` with `TutorReply`, or `error` with the error body (TUT-05). Access errors are normal HTTP errors |
 | POST | `/sessions/{id}/generate` | owner teacher | `GenerationRequest` | `201 GenerationOut`; `503 llm_unavailable` or `llm_invalid_output` when the model fails; see `llm.md` |
 
 ## Schemas

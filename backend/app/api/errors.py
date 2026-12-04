@@ -59,6 +59,19 @@ def status_for(error: DomainError) -> int:
     return status.HTTP_400_BAD_REQUEST
 
 
+def error_body(error: DomainError) -> ErrorBody:
+    """Build the common error body of a domain error.
+
+    Args:
+        error: Raised domain error.
+
+    Returns:
+        The body, also sent as the ``error`` event of streams.
+    """
+    details = [FieldError(loc=list(issue.loc), message=issue.message) for issue in error.details]
+    return ErrorBody(code=error.code, message=error.message, details=details)
+
+
 async def _handle_domain_error(_request: Request, error: Exception) -> JSONResponse:
     """Convert a domain error into a JSON error response.
 
@@ -71,9 +84,7 @@ async def _handle_domain_error(_request: Request, error: Exception) -> JSONRespo
     """
     if not isinstance(error, DomainError):
         raise error
-    details = [FieldError(loc=list(issue.loc), message=issue.message) for issue in error.details]
-    body = ErrorBody(code=error.code, message=error.message, details=details)
-    return JSONResponse(status_code=status_for(error), content=body.model_dump())
+    return JSONResponse(status_code=status_for(error), content=error_body(error).model_dump())
 
 
 async def _handle_validation_error(_request: Request, error: Exception) -> JSONResponse:

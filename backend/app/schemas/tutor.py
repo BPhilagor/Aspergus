@@ -43,3 +43,9 @@ class TutorReply(BaseModel):
     message: TutorMessageOut
     sources: list[CitationOut]
     sent_to_model: list[ChatMessage]
+
+
+class TutorDelta(BaseModel):
+    """A piece of a streamed tutor reply, ready to display (TUT-05)."""
+
+    text: str
