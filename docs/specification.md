@@ -186,7 +186,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 ### 3.15 Demo Support (DEMO)
 | ID | Requirement | Prio | Status |
 |---|---|---|---|
-| DEMO-01 | A seed script creates a demo teacher, a class of ~20 students, a session and realistic attempts with clear gaps | P0 | TODO |
+| DEMO-01 | A seed script creates a demo teacher, a class of ~20 students, a session and realistic attempts with clear gaps | P0 | DONE |
 | DEMO-02 | Optional LLM response cache, so the demo scenario works if the API is slow or down | P1 | DONE |
 
 ---

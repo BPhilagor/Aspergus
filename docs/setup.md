@@ -34,6 +34,21 @@ Every variable is documented in [`.env.example`](../.env.example) and maps to a
 field of `backend/app/core/config.py`. Secrets (`PUBLICAI_API_KEY`) live only in
 `.env`, which git ignores.
 
+## Demo data (DEMO-01)
+
+Seed a demo class (a teacher, 20 students, a fractions course, a published session and
+111 answers with clear gaps) on an empty database:
+
+```bash
+docker compose exec -e DEMO_PASSWORD=choose-one backend python -m app.demo.seed
+# local development: cd backend && DEMO_PASSWORD=choose-one uv run python -m app.demo.seed
+```
+
+Without `DEMO_PASSWORD`, a random password is generated. The script prints the logins
+(`teacher@demo.example.org`, `student01@…` to `student20@…`) and the class join code. The
+answers are drawn with a fixed seed, so the class is the same on every run. It refuses to
+run twice; reset with `docker compose down -v` (or delete the SQLite file) to seed again.
+
 ## Demo cache (DEMO-02)
 
 To make the demo independent of the network, run the scenario once with

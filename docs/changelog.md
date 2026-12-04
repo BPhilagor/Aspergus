@@ -2,6 +2,12 @@
 
 Notable changes, newest first.
 
+## 2026-12-04: Demo seed
+- **Demo data (DEMO-01):** `python -m app.demo.seed` creates a French fractions class: teacher,
+  20 students (FR/DE/IT/EN preferences), course document, published session of 6 exercises
+  and 111 simulated answers with clear gaps (adding fractions with different denominators)
+  and misconceptions (D-45). See `setup.md`.
+
 ## 2026-12-04: Remediation
 - **Remediation (REM-01..03):** "Review my gaps" picks the student's weakest skills, writes a
   theory reminder grounded in course excerpts (with citations) and creates a private practice

@@ -14,7 +14,11 @@ cp .env.example .env   # set PUBLICAI_API_KEY
 docker compose up --build
 ```
 
-Then open <http://localhost:8080>.
+Then open <http://localhost:8080>. To fill it with a demo class:
+
+```bash
+docker compose exec -e DEMO_PASSWORD=choose-one backend python -m app.demo.seed
+```
 
 ## Documentation
 
