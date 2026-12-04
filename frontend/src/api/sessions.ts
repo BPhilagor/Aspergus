@@ -119,3 +119,18 @@ export function previewExercise(exerciseId: number): Promise<ExercisePreview> {
 export function approveExercise(exerciseId: number): Promise<Exercise> {
   return apiRequest<Exercise>(`/exercises/${exerciseId}/approve`, { method: 'POST' });
 }
+
+/**
+ * Replaces the template of an exercise; this also validates it (SES-05, FB-01).
+ *
+ * @param exerciseId - Exercise to edit.
+ * @param template - New raw template, validated by the backend.
+ * @returns The updated exercise.
+ * @throws {ApiError} `422 invalid_template` with field-level details.
+ */
+export function updateExercise(exerciseId: number, template: unknown): Promise<Exercise> {
+  return apiRequest<Exercise>(`/exercises/${exerciseId}`, {
+    method: 'PUT',
+    body: { template },
+  });
+}

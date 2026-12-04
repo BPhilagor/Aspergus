@@ -73,7 +73,10 @@
     "published": "Pubblicata",
     "draft": "Bozza",
     "edit": "Modifica",
-    "start": "Inizia"
+    "start": "Inizia",
+    "progress": "{{answered}}/{{total}} fatti",
+    "continue": "Continua",
+    "results": "Vedi i miei risultati"
   },
   "editor": {
     "backToClass": "Torna alla classe",
@@ -101,7 +104,11 @@
       "no_templates": "Nessun esercizio trovato in questo JSON."
     },
     "approve": "Convalida",
-    "generatedBy": "Apertus"
+    "generatedBy": "Apertus",
+    "edit": "Modifica",
+    "editLabel": "Modello dell’esercizio (JSON). Salvare convalida anche l’esercizio.",
+    "save": "Salva",
+    "cancel": "Annulla"
   },
   "player": {
     "progress": "{{answered}} esercizi fatti su {{total}}",

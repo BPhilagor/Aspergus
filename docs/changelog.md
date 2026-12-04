@@ -2,6 +2,14 @@
 
 Notable changes, newest first.
 
+## 2026-12-04: Student progress and exercise editing
+- **UI-06:** sessions show the student's progress (`answered` in `Session`) with
+  Start / Continue / See my results.
+- **Exercise editing:** "Edit" on every exercise opens its JSON; saving validates it, and for a
+  generated exercise the edit becomes the dataset correction (FB-02).
+- Statuses updated after an audit: i18n (no hard-coded UI text), accessibility, reduced
+  motion, privacy and transparency views, model badges.
+
 ## 2026-12-04: Teacher feedback and open dataset
 - **Feedback (FB-01, 02):** teachers rate generated exercises and tutor replies (👍/👎 and a
   comment or correction); each rating stores a pseudonymized snapshot with model and prompt

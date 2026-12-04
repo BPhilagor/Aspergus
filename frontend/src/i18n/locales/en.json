@@ -73,7 +73,10 @@
     "published": "Published",
     "draft": "Draft",
     "edit": "Edit",
-    "start": "Start"
+    "start": "Start",
+    "progress": "{{answered}}/{{total}} done",
+    "continue": "Continue",
+    "results": "See my results"
   },
   "editor": {
     "backToClass": "Back to class",
@@ -101,7 +104,11 @@
       "no_templates": "No exercise found in this JSON."
     },
     "approve": "Approve",
-    "generatedBy": "Apertus"
+    "generatedBy": "Apertus",
+    "edit": "Edit",
+    "editLabel": "Exercise template (JSON). Saving also validates the exercise.",
+    "save": "Save",
+    "cancel": "Cancel"
   },
   "player": {
     "progress": "{{answered}} of {{total}} exercises done",

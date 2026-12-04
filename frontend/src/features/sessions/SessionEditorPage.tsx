@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import {
   addExercises,
   approveExercise,
+  updateExercise,
   deleteExercise,
   fetchExercises,
   fetchSession,
@@ -60,6 +61,11 @@ export function SessionEditorPage() {
   const handleDelete = (exerciseId: number) => runAction(() => deleteExercise(exerciseId));
   const handleApprove = (exerciseId: number) => runAction(() => approveExercise(exerciseId));
 
+  async function handleEdit(exerciseId: number, template: unknown) {
+    await updateExercise(exerciseId, template);
+    await reloadAll();
+  }
+
   async function togglePublished() {
     if (!session.data) return;
     setActionError(null);
@@ -106,6 +112,7 @@ export function SessionEditorPage() {
                 exercise={exercise}
                 onDelete={handleDelete}
                 onApprove={handleApprove}
+                onEdit={handleEdit}
                 feedback={ratings.get(feedbackKey('exercise', exercise.id))}
               />
             ))}

@@ -85,6 +85,8 @@ export interface ExerciseSession {
   language: Language;
   published: boolean;
   exercise_count: number;
+  /** Exercises answered by the viewing student; `null` for teachers (UI-06). */
+  answered: number | null;
 }
 
 /** Payload of `POST /api/classes/{id}/sessions`. */

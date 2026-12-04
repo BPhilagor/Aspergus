@@ -73,7 +73,10 @@
     "published": "Veröffentlicht",
     "draft": "Entwurf",
     "edit": "Bearbeiten",
-    "start": "Starten"
+    "start": "Starten",
+    "progress": "{{answered}}/{{total}} gelöst",
+    "continue": "Weitermachen",
+    "results": "Meine Ergebnisse"
   },
   "editor": {
     "backToClass": "Zurück zur Klasse",
@@ -101,7 +104,11 @@
       "no_templates": "Keine Übung in diesem JSON gefunden."
     },
     "approve": "Freigeben",
-    "generatedBy": "Apertus"
+    "generatedBy": "Apertus",
+    "edit": "Bearbeiten",
+    "editLabel": "Übungsvorlage (JSON). Speichern gibt die Übung auch frei.",
+    "save": "Speichern",
+    "cancel": "Abbrechen"
   },
   "player": {
     "progress": "{{answered}} von {{total}} Übungen erledigt",

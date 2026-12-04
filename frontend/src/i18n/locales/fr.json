@@ -73,7 +73,10 @@
     "published": "Publiée",
     "draft": "Brouillon",
     "edit": "Modifier",
-    "start": "Commencer"
+    "start": "Commencer",
+    "progress": "{{answered}}/{{total}} faits",
+    "continue": "Continuer",
+    "results": "Voir mes résultats"
   },
   "editor": {
     "backToClass": "Retour à la classe",
@@ -101,7 +104,11 @@
       "no_templates": "Aucun exercice trouvé dans ce JSON."
     },
     "approve": "Valider",
-    "generatedBy": "Apertus"
+    "generatedBy": "Apertus",
+    "edit": "Modifier",
+    "editLabel": "Modèle de l’exercice (JSON). Enregistrer valide aussi l’exercice.",
+    "save": "Enregistrer",
+    "cancel": "Annuler"
   },
   "player": {
     "progress": "{{answered}} sur {{total}} exercices faits",

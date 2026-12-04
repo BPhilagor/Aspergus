@@ -44,6 +44,9 @@ class SessionOut(BaseModel):
     language: Language
     published: bool
     exercise_count: int = 0
+    answered: int | None = Field(
+        default=None, description="Exercises the viewing student has answered (UI-06)"
+    )
 
 
 class ExercisesCreateRequest(BaseModel):

@@ -15,6 +15,27 @@ import { MyProgressPanel } from '../stats/MyProgressPanel';
 import { CreateSessionForm } from './CreateSessionForm';
 
 /**
+ * Whether the viewing student answered every exercise of a session.
+ *
+ * @param session - Session with the student's progress.
+ * @returns True when nothing is left to answer.
+ */
+function isDone(session: ExerciseSession): boolean {
+  return session.answered !== null && session.answered >= session.exercise_count;
+}
+
+/**
+ * Label of the student's action on a session: start, continue or see results.
+ *
+ * @param session - Session with the student's progress.
+ * @returns A translation key.
+ */
+function studentActionKey(session: ExerciseSession): string {
+  if (isDone(session)) return 'sessions.results';
+  return session.answered ? 'sessions.continue' : 'sessions.start';
+}
+
+/**
  * One session row: teachers open the editor, students open the player.
  *
  * @param props.session - Session to show.
@@ -30,6 +51,16 @@ function SessionRow({ session, isTeacher }: { session: ExerciseSession; isTeache
         <p className="text-sm text-slate-500">
           {t('sessions.exerciseCount', { count: session.exercise_count })} ·{' '}
           {t(`language.${session.language}`)}
+          {session.answered !== null && (
+            <span className={isDone(session) ? 'text-green-700' : ''}>
+              {' '}
+              ·{' '}
+              {t('sessions.progress', {
+                answered: session.answered,
+                total: session.exercise_count,
+              })}
+            </span>
+          )}
           {isTeacher && (
             <span className={session.published ? 'text-green-700' : 'text-amber-700'}>
               {' '}
@@ -42,7 +73,7 @@ function SessionRow({ session, isTeacher }: { session: ExerciseSession; isTeache
         to={target}
         className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-dark"
       >
-        {t(isTeacher ? 'sessions.edit' : 'sessions.start')}
+        {t(isTeacher ? 'sessions.edit' : studentActionKey(session))}
       </Link>
     </li>
   );

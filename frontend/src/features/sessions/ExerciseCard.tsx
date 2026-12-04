@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Exercise, Feedback } from '../../api/types';
 import { FeedbackControls } from '../feedback/FeedbackControls';
+import { ExerciseEditForm } from './ExerciseEditForm';
 import { ExercisePreviewPanel } from './ExercisePreviewPanel';
 
 /** Props of `ExerciseCard`. */
@@ -9,6 +10,7 @@ export interface ExerciseCardProps {
   exercise: Exercise;
   onDelete: (exerciseId: number) => Promise<void>;
   onApprove: (exerciseId: number) => Promise<void>;
+  onEdit: (exerciseId: number, template: unknown) => Promise<void>;
   /** The teacher's previous rating, for generated exercises (FB-01). */
   feedback?: Feedback;
 }
@@ -19,11 +21,18 @@ export interface ExerciseCardProps {
  *
  * Generated exercises can also be rated (FB-01).
  *
- * @param props - The exercise, the delete and approve handlers and its rating.
+ * @param props - The exercise, its handlers (delete, approve, edit) and its rating.
  */
-export function ExerciseCard({ exercise, onDelete, onApprove, feedback }: ExerciseCardProps) {
+export function ExerciseCard({
+  exercise,
+  onDelete,
+  onApprove,
+  onEdit,
+  feedback,
+}: ExerciseCardProps) {
   const { t } = useTranslation();
   const [previewing, setPreviewing] = useState(false);
+  const [editing, setEditing] = useState(false);
   const { template } = exercise;
   return (
     <li className="flex flex-col gap-2 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
@@ -68,6 +77,14 @@ export function ExerciseCard({ exercise, onDelete, onApprove, feedback }: Exerci
         )}
         <button
           type="button"
+          aria-expanded={editing}
+          onClick={() => setEditing(!editing)}
+          className="text-accent underline"
+        >
+          {t('editor.edit')}
+        </button>
+        <button
+          type="button"
           onClick={() => void onDelete(exercise.id)}
           className="text-slate-500 underline hover:text-red-700"
         >
@@ -75,6 +92,16 @@ export function ExerciseCard({ exercise, onDelete, onApprove, feedback }: Exerci
         </button>
       </div>
       {previewing && <ExercisePreviewPanel exerciseId={exercise.id} />}
+      {editing && (
+        <ExerciseEditForm
+          template={template}
+          onCancel={() => setEditing(false)}
+          onSave={async (edited) => {
+            await onEdit(exercise.id, edited);
+            setEditing(false);
+          }}
+        />
+      )}
       {exercise.origin === 'llm' && (
         <FeedbackControls
           key={feedback?.id ?? 0}

@@ -106,7 +106,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | SES-01 | A teacher can create, edit, publish and unpublish a session in a class | P0 | DONE |
 | SES-02 | A teacher can add exercises manually through a form | P0 | WIP |
 | SES-03 | A teacher can import exercises as a `.json` file | P0 | DONE |
-| SES-04 | A teacher can generate exercises with Apertus (see GEN) and review them before publishing | P0 | TODO |
+| SES-04 | A teacher can generate exercises with Apertus (see GEN) and review them before publishing | P0 | DONE |
 | SES-05 | A teacher can preview an exercise exactly as a student will see it | P1 | DONE |
 | SES-06 | A teacher can configure widgets and their parameters per exercise | P1 | TODO |
 
@@ -135,7 +135,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | TUT-01 | A student can chat with the tutor next to the current exercise | P0 | DONE |
 | TUT-02 | The tutor **guides without giving the final answer** (Socratic hints, progressive) | P0 | DONE |
 | TUT-03 | The tutor retrieves relevant teacher document chunks (BM25) and **cites them** by chunk ID | P0 | DONE |
-| TUT-04 | The tutor answers in the student's language, even if documents are in another language | P1 | WIP |
+| TUT-04 | The tutor answers in the student's language, even if documents are in another language | P1 | DONE |
 | TUT-05 | Responses are streamed (SSE) | P1 | TODO |
 | TUT-06 | The tutor knows the current exercise and the student's previous answer, but not the solution unless the solution is needed to give hints. In that case, it still must not reveal it | P0 | DONE |
 
@@ -159,7 +159,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 |---|---|---|---|
 | PRIV-01 | Every outgoing LLM request passes through a pseudonymization step: student names become pseudonyms, emails and phone numbers are removed | P0 | DONE |
 | PRIV-02 | Pseudonyms are re-identified only in the UI, never in what is sent to the model | P1 | DONE |
-| PRIV-03 | A "What is sent to the model" view shows the exact sanitized payload, for transparency | P1 | WIP |
+| PRIV-03 | A "What is sent to the model" view shows the exact sanitized payload, for transparency | P1 | DONE |
 | PRIV-04 | No student personal data in logs | P0 | DONE |
 
 ### 3.12 Feedback and Open Dataset (FB)
@@ -172,14 +172,14 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 ### 3.13 Internationalization (I18N)
 | ID | Requirement | Prio | Status |
 |---|---|---|---|
-| I18N-01 | The UI is available in FR, DE and IT, and each user picks a language | P1 | WIP |
-| I18N-02 | All UI strings go through i18n, with no hard-coded text | P0 | WIP |
+| I18N-01 | The UI is available in FR, DE and IT, and each user picks a language | P1 | DONE |
+| I18N-02 | All UI strings go through i18n, with no hard-coded text | P0 | DONE |
 | I18N-03 | Romansh or Swiss German support for tutor or exercises | P2 | TODO |
 
 ### 3.14 Apertus Showcase (APX)
 | ID | Requirement | Prio | Status |
 |---|---|---|---|
-| APX-01 | The UI shows the model ID used for each AI feature, plus a "Powered by Apertus · data in Switzerland" badge | P1 | WIP |
+| APX-01 | The UI shows the model ID used for each AI feature, plus a "Powered by Apertus · data in Switzerland" badge | P1 | DONE |
 | APX-02 | A benchmark script compares Apertus with another model on our tasks (generation validity, tutor quality, multilingual) | P1 | TODO |
 | APX-03 | Results and at least **one documented weakness** are written in `docs/llm.md` and reported to the Apertus team | P1 | TODO |
 
@@ -196,16 +196,16 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | ID | Category | Requirement | Prio | Status |
 |---|---|---|---|---|
 | NFR-01 | Reproducibility | `docker compose up --build` starts the full stack after `cp .env.example .env` | P0 | WIP |
-| NFR-02 | Security | Authorization is enforced server-side on every endpoint; uploads are validated; there are no secrets in git | P0 | WIP |
-| NFR-03 | Privacy | Data stays on our infrastructure and the Public AI utility (Switzerland); PRIV rules apply | P0 | TODO |
-| NFR-04 | Correctness | Exercise solutions are always computed by code, never by the LLM | P0 | WIP |
+| NFR-02 | Security | Authorization is enforced server-side on every endpoint; uploads are validated; there are no secrets in git | P0 | DONE |
+| NFR-03 | Privacy | Data stays on our infrastructure and the Public AI utility (Switzerland); PRIV rules apply | P0 | DONE |
+| NFR-04 | Correctness | Exercise solutions are always computed by code, never by the LLM | P0 | DONE |
 | NFR-05 | Performance | Non-LLM endpoints answer in under 300 ms locally; the tutor's first token arrives in under 5 s (to measure) | P1 | TODO |
-| NFR-06 | Robustness | LLM calls have timeouts and retries, and failures show a clear message in the UI instead of a crash | P0 | WIP |
-| NFR-07 | UX | A clean and fluid UI with meaningful animations; `prefers-reduced-motion` is respected | P1 | TODO |
-| NFR-08 | Accessibility | Semantic HTML, labelled inputs, keyboard navigation | P1 | WIP |
-| NFR-09 | Maintainability | Code rules from `agents/INSTRUCTIONS.md`: typed, documented, no magic numbers, tests | P0 | WIP |
-| NFR-10 | Testability | Unit tests for services and helpers; the LLM is mocked; the suite runs offline | P0 | WIP |
-| NFR-11 | Documentation | `docs/` is up to date at every commit | P0 | WIP |
+| NFR-06 | Robustness | LLM calls have timeouts and retries, and failures show a clear message in the UI instead of a crash | P0 | DONE |
+| NFR-07 | UX | A clean and fluid UI with meaningful animations; `prefers-reduced-motion` is respected | P1 | DONE |
+| NFR-08 | Accessibility | Semantic HTML, labelled inputs, keyboard navigation | P1 | DONE |
+| NFR-09 | Maintainability | Code rules from `agents/INSTRUCTIONS.md`: typed, documented, no magic numbers, tests | P0 | DONE |
+| NFR-10 | Testability | Unit tests for services and helpers; the LLM is mocked; the suite runs offline | P0 | DONE |
+| NFR-11 | Documentation | `docs/` is up to date at every commit | P0 | DONE |
 
 ---
 
@@ -218,7 +218,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | UI-03 | Teacher | Session editor | Manual form, JSON import, "Generate with Apertus", preview, publish | P0 | DONE |
 | UI-04 | Teacher | Documents | Upload and list | P0 | DONE |
 | UI-05 | Teacher | Review and feedback | 👍/👎 and corrections, dataset export | P1 | DONE |
-| UI-06 | Student | My sessions | Published sessions with progress | P0 | WIP |
+| UI-06 | Student | My sessions | Published sessions with progress | P0 | DONE |
 | UI-07 | Student | Exercise player | One question at a time, widget, animated feedback, tutor chat panel, documents | P0 | WIP |
 | UI-08 | Student | My progress | Mastery per skill, "Review my gaps" (remediation) | P0 | DONE |
 
@@ -229,7 +229,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | ID | Target | Milestone | Exit criteria | Status |
 |---|---|---|---|---|
 | M0 | Fri 15:30 | Foundations | Repo skeleton, compose config valid, API key tested, model latency measured, exercise format frozen | WIP |
-| M1 | Fri 19:00 | Core loop | AUTH, CLS, FMT, SES-02/03, SOLVE-01..04, DOC-01..04, TUT-01..03 | WIP |
+| M1 | Fri 19:00 | Core loop | AUTH, CLS, FMT, SES-02/03, SOLVE-01..04, DOC-01..04, TUT-01..03 | DONE |
 | M2 | Fri 22:00 | AI pipeline | GEN-01..04, STAT-01/02/04 | DONE |
 | M3 | Sat 10:00 | Personalization | REM-01..03, PRIV-01, teacher dashboard | DONE |
 | M4 | Sat 12:00 | Winning features | P1 items: widgets, feedback/export, i18n, APX, DEMO | TODO |

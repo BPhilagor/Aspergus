@@ -21,6 +21,7 @@ from app.services.sessions import (
     to_session_out,
     update_session,
 )
+from app.services.solving import next_exercise, submit_answer
 from tests.factories import make_class, make_user, mcq_raw, numeric_raw
 
 
@@ -106,3 +107,16 @@ def test_approve_exercise_validates_it_unchanged(db: Session) -> None:
     approved = approve_exercise(db, teacher, exercise.id)
     assert approved.validated
     assert approved.template == before
+
+
+def test_students_see_their_progress_in_a_session(db: Session) -> None:
+    teacher, student, classroom = make_class(db)
+    session_id = new_session(db, teacher, classroom)
+    add_exercises(db, teacher, session_id, parse_templates([mcq_raw(), mcq_raw()]))
+    update_session(db, teacher, session_id, SessionUpdateRequest(published=True))
+    served = next_exercise(db, student, session_id)
+    assert served.attempt_id is not None
+    submit_answer(db, student, served.attempt_id, "a")
+    session = get_visible_session(db, student, session_id)
+    assert to_session_out(db, session, student).answered == 1
+    assert to_session_out(db, session, teacher).answered is None

@@ -184,7 +184,8 @@ def to_session_out(db: Session, session: ExerciseSession, viewer: User) -> Sessi
     Args:
         db: Database session.
         session: Session to expose.
-        viewer: Current user; students only count validated exercises.
+        viewer: Current user; students only count validated exercises and also
+            get their own progress.
 
     Returns:
         The response schema.
@@ -192,9 +193,15 @@ def to_session_out(db: Session, session: ExerciseSession, viewer: User) -> Sessi
     if session.id is None:
         raise ValueError("Session must be persisted")
     out = SessionOut.model_validate(session)
-    out.exercise_count = count_exercises(
-        db, session.id, validated_only=viewer.role == UserRole.STUDENT
-    )
+    is_student = viewer.role == UserRole.STUDENT
+    out.exercise_count = count_exercises(db, session.id, validated_only=is_student)
+    if is_student:
+        answered = select(func.count()).where(
+            Attempt.session_id == session.id,
+            Attempt.student_id == viewer.id,
+            col(Attempt.answered_at).is_not(None),
+        )
+        out.answered = db.exec(answered).one()
     return out
 
 

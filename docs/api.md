@@ -78,8 +78,9 @@ prefix, for container healthchecks. FastAPI serves an OpenAPI explorer at `/docs
 User    = { id, email, display_name, role: "teacher" | "student", language: "fr" | "de" | "it" | "en" }
 Class   = { id, name, teacher_id, join_code: string | null }   // join_code only for the owner
 Student = { id, display_name }
-Session = { id, class_id, title, description, language, published, exercise_count }
-          // exercise_count counts only validated exercises for students
+Session = { id, class_id, title, description, language, published, exercise_count, answered }
+          // exercise_count counts only validated exercises for students;
+          // answered = exercises the viewing student answered (null for teachers, UI-06)
 Exercise = { id, session_id, position, origin: "teacher" | "llm", validated, template }
 PublicExercise = { type, skill, difficulty, language, prompt, values, options: {id, text}[],
                    unit, widget, hint_count }   // no solution, no correctness, no misconceptions
