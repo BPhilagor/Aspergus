@@ -148,6 +148,25 @@ delete an older SQLite database (the `app-data` volume) to recreate the schema.
 | prompt_version | str, nullable | e.g. `remediation_system@1` |
 | created_at | datetime | |
 
-## Planned tables
+### `generatedtemplate`
+| Column | Type | Notes |
+|---|---|---|
+| exercise_id | FK → exercise, PK | cascade |
+| generation_id | FK → generationrun | cascade |
+| template | JSON | Template as accepted from the model, before any teacher edit |
 
-`feedback` will be added with FB.
+### `feedback`
+| Column | Type | Notes |
+|---|---|---|
+| id | int PK | |
+| class_id | FK → classroom | cascade |
+| teacher_id | FK → user | cascade; unique with `kind` and `target_id` |
+| kind | `exercise` \| `tutor_reply` | |
+| target_id | int | Exercise id or tutor message id |
+| rating | `up` \| `down` | |
+| comment | str ≤ 2000 | Teacher's comment or correction (pseudonymized at export) |
+| model, prompt_version | str, nullable | Provenance of the rated output |
+| input | JSON | Pseudonymized model input (generation request, or exercise and question) |
+| output | JSON | Pseudonymized model output (original template, or reply) |
+| correction | JSON, nullable | Teacher-edited template when it differs from the original |
+| created_at, updated_at | datetime | |

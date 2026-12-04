@@ -7,6 +7,7 @@ import { ErrorMessage } from '../../components/ErrorMessage';
 import { classPath } from '../../lib/constants';
 import { useAsync } from '../../lib/useAsync';
 import { useNumericParam } from '../../lib/useNumericParam';
+import { TutorRepliesCard } from '../feedback/TutorRepliesCard';
 import { DiagnosisCard } from './DiagnosisCard';
 import { Heatmap } from './Heatmap';
 import { MasteryBars } from './MasteryBars';
@@ -96,6 +97,7 @@ export function ClassDashboardPage() {
           </div>
         </>
       )}
+      <TutorRepliesCard classId={classId} />
     </div>
   );
 }

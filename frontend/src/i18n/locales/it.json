@@ -213,5 +213,18 @@
     "noReminder": "Il promemoria non è disponibile al momento. Puoi comunque esercitarti.",
     "practise_one": "Fai {{count}} esercizio",
     "practise_other": "Fai {{count}} esercizi"
+  },
+  "feedback": {
+    "rate": "La vostra valutazione:",
+    "up": "Buona",
+    "down": "Non buona",
+    "saved": "Salvato",
+    "comment": "Commento o correzione (facoltativo, confluisce nel dataset aperto)",
+    "saveComment": "Salva il commento",
+    "tutorTitle": "Risposte del tutor da valutare",
+    "tutorIntro": "Valutate le ultime risposte del tutor. Le vostre valutazioni e correzioni formano un dataset aperto e anonimizzato che aiuta a migliorare Apertus.",
+    "noReply": "Ancora nessuna risposta del tutor.",
+    "question": "Domanda:",
+    "export": "Esporta il dataset (JSONL)"
   }
 }

@@ -64,6 +64,10 @@ prefix, for container healthchecks. FastAPI serves an OpenAPI explorer at `/docs
 | POST | `/classes/{id}/remediation` | member student | | `201 Remediation` with `sent_to_model`; `422` if nothing to review or no exercise available (REM-01, 02) |
 | GET | `/classes/{id}/remediations` | member student | | `Remediation[]`, own reviews, newest first |
 | GET | `/remediations/{id}` | owning student | | `Remediation` (`sent_to_model` empty) |
+| PUT | `/feedback` | teacher of the output's class | `{kind: "exercise" \| "tutor_reply", target_id, rating: "up" \| "down", comment?}` | `Feedback`; replaces a previous rating; `422` for teacher-written exercises (FB-01, 02) |
+| GET | `/classes/{id}/feedback` | owner teacher | | `Feedback[]`, own ratings |
+| GET | `/classes/{id}/tutor-replies` | owner teacher | | `TutorReplyReview[]`, 20 newest |
+| GET | `/classes/{id}/feedback/export` | owner teacher | | `application/x-ndjson` attachment, one anonymized record per rating (FB-03) |
 | GET | `/attempts/{id}/tutor` | attempt owner | | `TutorMessage[]` |
 | POST | `/attempts/{id}/tutor` | attempt owner | `{question}` (≤ 1000 chars) | `TutorReply`; see `llm.md` |
 | POST | `/sessions/{id}/generate` | owner teacher | `GenerationRequest` | `201 GenerationOut`; `503 llm_unavailable` or `llm_invalid_output` when the model fails; see `llm.md` |
@@ -99,6 +103,9 @@ ClassStats = { class_id, answered, skills: SkillStat[],      // class level, mas
 Remediation = { id, class_id, session_id, skills: string[], reminder: string | null,
                 sources: Citation[], model, exercise_count, created_at, sent_to_model }
                 // reminder is null when the model was unavailable; practice still works
+Feedback = { id, kind, target_id, rating, comment, updated_at }
+TutorReplyReview = { message_id, student_name, exercise_prompt, question, reply, citations,
+                     model, created_at }
 Diagnosis = { summary, model, prompt_version, sent_to_model: {role, content}[] }  // names restored in summary
 GenerationRequest = { objectives (1–1000 chars), skills?: string[] (≤ 5 dotted tags),
                       count?: 1–10 (default 5), difficulty?: 1–5 (default 2),

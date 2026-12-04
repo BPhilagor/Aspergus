@@ -26,3 +26,15 @@ class GenerationRun(SQLModel, table=True):
     created_count: int
     llm_calls: int
     created_at: datetime = Field(default_factory=utc_now)
+
+
+class GeneratedTemplate(SQLModel, table=True):
+    """The template exactly as accepted from the model, before any teacher edit.
+
+    Kept for the feedback dataset (FB-02): the teacher's edited version is the
+    correction, this one is the model output.
+    """
+
+    exercise_id: int = Field(foreign_key="exercise.id", primary_key=True, ondelete="CASCADE")
+    generation_id: int = Field(foreign_key="generationrun.id", index=True, ondelete="CASCADE")
+    template: dict[str, Any] = Field(sa_column=Column(JSON, nullable=False))

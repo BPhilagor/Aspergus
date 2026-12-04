@@ -20,7 +20,7 @@ from app.llm.privacy import Pseudonymizer
 from app.llm.prompts import load_prompt, load_prompt_asset
 from app.llm.retrieval import RetrievedChunk, retrieve, skill_words
 from app.llm.structured import StructuredResult, complete_structured
-from app.models.generation import GenerationRun
+from app.models.generation import GeneratedTemplate, GenerationRun
 from app.models.session import ExerciseOrigin
 from app.models.user import Language, User
 from app.schemas.exercise import ExerciseTemplate, ExerciseType
@@ -325,6 +325,12 @@ def generate_exercises(
     exercises = add_exercises(
         db, teacher, session_id, outcome.accepted, origin=ExerciseOrigin.LLM, generation_id=run.id
     )
+    db.add_all(
+        GeneratedTemplate(exercise_id=e.id, generation_id=run.id, template=dict(e.template))
+        for e in exercises
+        if e.id is not None
+    )
+    db.commit()
     logger.info(
         "Generated session_id=%s model=%s accepted=%d rejected=%d calls=%d",
         session_id,

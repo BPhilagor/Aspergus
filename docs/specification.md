@@ -165,9 +165,9 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 ### 3.12 Feedback and Open Dataset (FB)
 | ID | Requirement | Prio | Status |
 |---|---|---|---|
-| FB-01 | A teacher can rate (👍/👎) and correct generated exercises and tutor answers | P1 | TODO |
-| FB-02 | Feedback is stored with the model ID, prompt version and sanitized input/output | P1 | TODO |
-| FB-03 | A teacher can export the feedback as an anonymized JSONL dataset | P1 | TODO |
+| FB-01 | A teacher can rate (👍/👎) and correct generated exercises and tutor answers | P1 | DONE |
+| FB-02 | Feedback is stored with the model ID, prompt version and sanitized input/output | P1 | DONE |
+| FB-03 | A teacher can export the feedback as an anonymized JSONL dataset | P1 | DONE |
 
 ### 3.13 Internationalization (I18N)
 | ID | Requirement | Prio | Status |
@@ -217,7 +217,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | UI-02 | Teacher | Class dashboard | Heatmap, top gaps, AI summary, student list, join code | P0 | DONE |
 | UI-03 | Teacher | Session editor | Manual form, JSON import, "Generate with Apertus", preview, publish | P0 | DONE |
 | UI-04 | Teacher | Documents | Upload and list | P0 | DONE |
-| UI-05 | Teacher | Review and feedback | 👍/👎 and corrections, dataset export | P1 | TODO |
+| UI-05 | Teacher | Review and feedback | 👍/👎 and corrections, dataset export | P1 | DONE |
 | UI-06 | Student | My sessions | Published sessions with progress | P0 | WIP |
 | UI-07 | Student | Exercise player | One question at a time, widget, animated feedback, tutor chat panel, documents | P0 | WIP |
 | UI-08 | Student | My progress | Mastery per skill, "Review my gaps" (remediation) | P0 | DONE |

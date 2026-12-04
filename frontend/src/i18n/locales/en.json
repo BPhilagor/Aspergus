@@ -213,5 +213,18 @@
     "noReminder": "The reminder is not available right now. You can still practise.",
     "practise_one": "Practise {{count}} exercise",
     "practise_other": "Practise {{count}} exercises"
+  },
+  "feedback": {
+    "rate": "Your rating:",
+    "up": "Good",
+    "down": "Not good",
+    "saved": "Saved",
+    "comment": "Comment or correction (optional, goes into the open dataset)",
+    "saveComment": "Save the comment",
+    "tutorTitle": "Tutor answers to review",
+    "tutorIntro": "Rate the tutor's latest answers. Your ratings and corrections form an open, anonymized dataset that helps improve Apertus.",
+    "noReply": "No tutor answer yet.",
+    "question": "Question:",
+    "export": "Export the dataset (JSONL)"
   }
 }

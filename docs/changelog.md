@@ -2,6 +2,15 @@
 
 Notable changes, newest first.
 
+## 2026-12-04: Teacher feedback and open dataset
+- **Feedback (FB-01, 02):** teachers rate generated exercises and tutor replies (👍/👎 and a
+  comment or correction); each rating stores a pseudonymized snapshot with model and prompt
+  version. Generated templates are kept unedited (`generatedtemplate`), so edits become
+  corrections (D-46).
+- **Dataset (FB-03):** `GET /api/classes/{id}/feedback/export` downloads anonymized JSONL.
+- **UI:** rating controls on generated exercises; "Tutor answers to review" with export on
+  the dashboard. New tables are created automatically.
+
 ## 2026-12-04: Demo seed
 - **Demo data (DEMO-01):** `python -m app.demo.seed` creates a French fractions class: teacher,
   20 students (FR/DE/IT/EN preferences), course document, published session of 6 exercises

@@ -213,5 +213,18 @@
     "noReminder": "Die Erinnerung ist gerade nicht verfügbar. Du kannst trotzdem üben.",
     "practise_one": "{{count}} Übung lösen",
     "practise_other": "{{count}} Übungen lösen"
+  },
+  "feedback": {
+    "rate": "Ihre Bewertung:",
+    "up": "Gut",
+    "down": "Nicht gut",
+    "saved": "Gespeichert",
+    "comment": "Kommentar oder Korrektur (optional, fliesst in den offenen Datensatz)",
+    "saveComment": "Kommentar speichern",
+    "tutorTitle": "Tutor-Antworten bewerten",
+    "tutorIntro": "Bewerten Sie die letzten Antworten des Tutors. Ihre Bewertungen und Korrekturen bilden einen offenen, anonymisierten Datensatz, der Apertus verbessern hilft.",
+    "noReply": "Noch keine Antwort des Tutors.",
+    "question": "Frage:",
+    "export": "Datensatz exportieren (JSONL)"
   }
 }

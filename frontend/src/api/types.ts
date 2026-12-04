@@ -313,3 +313,39 @@ export interface Remediation {
   created_at: string;
   sent_to_model: SentMessage[];
 }
+
+/** Kinds of AI output a teacher can rate (`FeedbackKind`). */
+export type FeedbackKind = 'exercise' | 'tutor_reply';
+
+/** Thumbs up or down (`Rating`). */
+export type Rating = 'up' | 'down';
+
+/** Payload of `PUT /api/feedback` (`FeedbackRequest`). */
+export interface FeedbackPayload {
+  kind: FeedbackKind;
+  target_id: number;
+  rating: Rating;
+  comment: string;
+}
+
+/** A stored rating (`FeedbackOut`). */
+export interface Feedback {
+  id: number;
+  kind: FeedbackKind;
+  target_id: number;
+  rating: Rating;
+  comment: string;
+  updated_at: string;
+}
+
+/** A tutor reply shown to the teacher for review (`TutorReplyReview`). */
+export interface TutorReplyReview {
+  message_id: number;
+  student_name: string;
+  exercise_prompt: string;
+  question: string;
+  reply: string;
+  citations: string[];
+  model: string | null;
+  created_at: string;
+}

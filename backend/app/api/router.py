@@ -8,6 +8,7 @@ from app.api import (
     auth,
     classes,
     documents,
+    feedback,
     generation,
     health,
     remediation,
@@ -30,3 +31,4 @@ api_router.include_router(tutor.router)
 api_router.include_router(generation.router)
 api_router.include_router(stats.router)
 api_router.include_router(remediation.router)
+api_router.include_router(feedback.router)

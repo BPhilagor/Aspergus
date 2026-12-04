@@ -9,6 +9,7 @@ import {
   fetchSession,
   updateSession,
 } from '../../api/sessions';
+import { feedbackKey, fetchFeedback, indexFeedback } from '../../api/feedback';
 import { Button } from '../../components/Button';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { classPath } from '../../lib/constants';
@@ -26,6 +27,13 @@ export function SessionEditorPage() {
   const loadExercises = useCallback(() => fetchExercises(sessionId), [sessionId]);
   const session = useAsync(loadSession);
   const exercises = useAsync(loadExercises);
+  const classId = session.data?.class_id;
+  const loadFeedback = useCallback(
+    () => (classId === undefined ? Promise.resolve([]) : fetchFeedback(classId)),
+    [classId],
+  );
+  const feedback = useAsync(loadFeedback);
+  const ratings = indexFeedback(feedback.data ?? []);
   const [actionError, setActionError] = useState<unknown>(null);
 
   async function handleAdd(templates: unknown[]) {
@@ -98,6 +106,7 @@ export function SessionEditorPage() {
                 exercise={exercise}
                 onDelete={handleDelete}
                 onApprove={handleApprove}
+                feedback={ratings.get(feedbackKey('exercise', exercise.id))}
               />
             ))}
           </ol>

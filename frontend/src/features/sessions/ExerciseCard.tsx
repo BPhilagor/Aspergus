@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Exercise } from '../../api/types';
+import type { Exercise, Feedback } from '../../api/types';
+import { FeedbackControls } from '../feedback/FeedbackControls';
 import { ExercisePreviewPanel } from './ExercisePreviewPanel';
 
 /** Props of `ExerciseCard`. */
@@ -8,15 +9,19 @@ export interface ExerciseCardProps {
   exercise: Exercise;
   onDelete: (exerciseId: number) => Promise<void>;
   onApprove: (exerciseId: number) => Promise<void>;
+  /** The teacher's previous rating, for generated exercises (FB-01). */
+  feedback?: Feedback;
 }
 
 /**
  * One exercise in the session editor, with preview, approve (generated
  * exercises, GEN-04) and delete actions.
  *
- * @param props - The exercise and the delete and approve handlers.
+ * Generated exercises can also be rated (FB-01).
+ *
+ * @param props - The exercise, the delete and approve handlers and its rating.
  */
-export function ExerciseCard({ exercise, onDelete, onApprove }: ExerciseCardProps) {
+export function ExerciseCard({ exercise, onDelete, onApprove, feedback }: ExerciseCardProps) {
   const { t } = useTranslation();
   const [previewing, setPreviewing] = useState(false);
   const { template } = exercise;
@@ -70,6 +75,14 @@ export function ExerciseCard({ exercise, onDelete, onApprove }: ExerciseCardProp
         </button>
       </div>
       {previewing && <ExercisePreviewPanel exerciseId={exercise.id} />}
+      {exercise.origin === 'llm' && (
+        <FeedbackControls
+          key={feedback?.id ?? 0}
+          kind="exercise"
+          targetId={exercise.id}
+          initial={feedback}
+        />
+      )}
     </li>
   );
 }

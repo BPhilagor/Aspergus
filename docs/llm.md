@@ -153,6 +153,26 @@ the class pseudonymizer and are restored in the summary. Without answers, no cal
 Citation helpers shared by the tutor, generator and remediation live in
 `services/citations.py`.
 
+## Feedback and open dataset (`services/feedback.py`, FB-01..03, D-16)
+
+Teachers rate generated exercises (in the session editor) and tutor replies (on the class
+dashboard) with 👍/👎 and an optional comment or correction. Each rating stores a snapshot:
+
+| Kind | Input | Output | Correction |
+|---|---|---|---|
+| `exercise` | The generation request (already pseudonymized) | Template as accepted from the model (`generatedtemplate`) | The teacher-edited template, if edited |
+| `tutor_reply` | Exercise prompt and student question, pseudonymized | Reply, pseudonymized | — |
+
+The JSONL export adds the model ID, prompt version, rating and date, pseudonymizes the
+comment, and replaces every `Student_<id>` with `Student`, so records cannot be linked to
+accounts. Record format (`dataset_version` 1):
+
+```json
+{"dataset_version": 1, "kind": "tutor_reply", "model": "swiss-ai/apertus-v1.5-8b",
+ "prompt_version": "tutor_system@1", "input": {"exercise": "...", "question": "..."},
+ "output": "...", "rating": "down", "comment": "...", "correction": null, "date": "2026-12-04"}
+```
+
 ## Retrieval (`app/llm/retrieval.py`, D-09)
 
 - Documents are split into chunks of about 200–1200 characters (paragraphs,

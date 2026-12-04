@@ -213,5 +213,18 @@
     "noReminder": "Le rappel n’est pas disponible pour le moment. Tu peux quand même t’entraîner.",
     "practise_one": "Faire {{count}} exercice",
     "practise_other": "Faire {{count}} exercices"
+  },
+  "feedback": {
+    "rate": "Votre avis :",
+    "up": "Bien",
+    "down": "Pas bien",
+    "saved": "Enregistré",
+    "comment": "Commentaire ou correction (facultatif, versé au jeu de données ouvert)",
+    "saveComment": "Enregistrer le commentaire",
+    "tutorTitle": "Réponses du tuteur à évaluer",
+    "tutorIntro": "Évaluez les dernières réponses du tuteur. Vos avis et corrections forment un jeu de données ouvert et anonymisé qui aide à améliorer Apertus.",
+    "noReply": "Pas encore de réponse du tuteur.",
+    "question": "Question :",
+    "export": "Exporter le jeu de données (JSONL)"
   }
 }

@@ -6,7 +6,8 @@ Importing this package registers every table on the shared metadata, which
 
 from app.models.classroom import ClassMembership, Classroom
 from app.models.document import Document, DocumentChunk, DocumentKind
-from app.models.generation import GenerationRun
+from app.models.feedback import Feedback, FeedbackKind, Rating
+from app.models.generation import GeneratedTemplate, GenerationRun
 from app.models.remediation import Remediation
 from app.models.session import Attempt, Exercise, ExerciseOrigin, ExerciseSession
 from app.models.tutor import TutorMessage
@@ -23,8 +24,12 @@ __all__ = [
     "Exercise",
     "ExerciseOrigin",
     "ExerciseSession",
+    "Feedback",
+    "FeedbackKind",
+    "GeneratedTemplate",
     "GenerationRun",
     "Language",
+    "Rating",
     "Remediation",
     "TutorMessage",
     "User",
