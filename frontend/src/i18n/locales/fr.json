@@ -233,5 +233,12 @@
     "noReply": "Pas encore de réponse du tuteur.",
     "question": "Question :",
     "export": "Exporter le jeu de données (JSONL)"
+  },
+  "widgets": {
+    "yourAnswer": "Ta réponse",
+    "fractionBars": "Barres de fractions : {{list}}",
+    "numberLine": "Droite graduée de {{min}} à {{max}}",
+    "functionGraph": "Graphe de y = {{expression}}",
+    "pickHint": "Clique sur la droite ou utilise les flèches pour choisir ta réponse."
   }
 }

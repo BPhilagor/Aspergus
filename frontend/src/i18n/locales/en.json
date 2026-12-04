@@ -233,5 +233,12 @@
     "noReply": "No tutor answer yet.",
     "question": "Question:",
     "export": "Export the dataset (JSONL)"
+  },
+  "widgets": {
+    "yourAnswer": "Your answer",
+    "fractionBars": "Fraction bars: {{list}}",
+    "numberLine": "Number line from {{min}} to {{max}}",
+    "functionGraph": "Graph of y = {{expression}}",
+    "pickHint": "Click on the line or use the arrow keys to choose your answer."
   }
 }

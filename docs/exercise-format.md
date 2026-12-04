@@ -74,7 +74,7 @@ Unknown fields are **rejected**, so typos are caught.
 | `constraints` | list of expressions | no | All must be true; otherwise values are redrawn (max 200 tries) |
 | `hints` | list of text | no | ≤ 5, progressive, may contain placeholders |
 | `explanation` | text | yes | Shown after answering; may contain placeholders |
-| `widget` | `{kind, bind}` | no | `kind` ∈ `fraction_bars`, `number_line`, `function_graph` (FMT-06); `bind` lists variable names |
+| `widget` | `{kind, bind}` | no | Interactive drawing, see *Widgets* (FMT-06) |
 | `source_refs` | list of strings | no | Teacher document references, e.g. `doc:3` |
 
 **Numeric only:** `solution: {expr, tolerance ≥ 0}` (tolerance is absolute,
@@ -95,6 +95,20 @@ placeholders. `shuffle` (default `true`) shuffles options per instance.
 
 Variable names (params and derived) match `^[a-z_][a-z0-9_]*$` and cannot
 reuse a reserved name (functions and constants below).
+
+### Widgets
+
+A closed catalog (D-13). `bind` lists param or derived names, in the order below. Only bound
+values are sent to the student (`PublicExercise.values`), never the other variables.
+
+| Kind | `bind` | Drawing | Reaction to the student |
+|---|---|---|---|
+| `fraction_bars` | 2, 4 or 6 names: numerator/denominator pairs | One bar per fraction, split into equal parts | A "your answer" bar follows the typed number (0 to 3) |
+| `number_line` | `[min, max]` or `[min, max, step]` (default step: a tenth of the range) | Graduated line | Clicking or arrow keys pick the snapped value and fill the answer field |
+| `function_graph` | 1 to 4 polynomial coefficients, highest degree first | Curve on x ∈ [−10, 10] | The point (answer, f(answer)) is marked, for example to check a root |
+
+Teachers configure a widget in the template (JSON editor) and check it in the preview, where it
+is drawn with the expected answer (SES-06). Widgets with missing values are not drawn.
 
 ### Expressions
 

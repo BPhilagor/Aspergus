@@ -2,6 +2,15 @@
 
 Notable changes, newest first.
 
+## 2026-12-04: Interactive widgets
+- **Widgets (FMT-06, SOLVE-06, SES-06):** fraction bars following the typed answer, a number
+  line the student clicks or drives with arrow keys to answer, and a polynomial graph marking
+  the answer; drawn in the player and in the teacher preview (D-47).
+- **Validation:** each widget kind checks how many variables it binds.
+- **Privacy fix:** students only receive the values bound to the widget, not every drawn or
+  derived value (a derived value could be the answer).
+- Demo exercises and the generator's format reference use widgets.
+
 ## 2026-12-04: Student progress and exercise editing
 - **UI-06:** sessions show the student's progress (`answered` in `Session`) with
   Start / Continue / See my results.

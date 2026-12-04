@@ -11,6 +11,10 @@ Common fields of every template:
 - "hints" (optional, at most 5): progressive hints; may contain placeholders
 - "explanation": shown after the answer; may contain placeholders
 - "source_refs" (optional): labels of the course excerpts used, e.g. ["doc:3#2"]
+- "widget" (optional): an interactive drawing bound to param or derived names:
+  {"kind": "fraction_bars", "bind": ["a", "b"]}  numerator/denominator pairs (1 to 3 fractions)
+  {"kind": "number_line", "bind": ["lo", "hi"]}  or ["lo", "hi", "step"]: the student picks the answer
+  {"kind": "function_graph", "bind": ["a", "b", "c"]}  polynomial coefficients, highest degree first
 
 Numeric only:
 - "solution": {"expr": "<expression>", "tolerance": 0}  (tolerance is absolute)
@@ -46,7 +50,8 @@ Example (numeric):
     "Both fractions have the same denominator.",
     "When the denominators are equal, add the numerators."
   ],
-  "explanation": "{a}/{b} + {c}/{b} = ({a} + {c})/{b}: only the numerators are added."
+  "explanation": "{a}/{b} + {c}/{b} = ({a} + {c})/{b}: only the numerators are added.",
+  "widget": {"kind": "fraction_bars", "bind": ["a", "b", "c", "b"]}
 }
 
 Example (multiple choice):

@@ -135,3 +135,21 @@ def test_format_number_uses_language_decimal_separator() -> None:
     assert format_number(0.5, Language.EN) == "0.5"
     assert format_number(3.0, Language.FR) == "3"
     assert format_number(1 / 3, Language.EN) == "0.3333"
+
+
+def test_widget_bind_count_is_checked_per_kind() -> None:
+    good = numeric_raw(widget={"kind": "fraction_bars", "bind": ["a", "b", "c", "d"]})
+    assert parse_template(good).widget is not None
+    with pytest.raises(TemplateError) as caught:
+        parse_template(numeric_raw(widget={"kind": "number_line", "bind": ["a"]}))
+    assert "number_line binds 2, 3 variables, not 1" in str(caught.value.details)
+    with pytest.raises(TemplateError):
+        parse_template(numeric_raw(widget={"kind": "fraction_bars", "bind": ["a", "b", "c"]}))
+
+
+def test_public_view_exposes_only_widget_values() -> None:
+    plain = instantiate(parse_template(numeric_raw()), random.Random(3))
+    assert to_public(plain).values == {}
+    raw = numeric_raw(widget={"kind": "fraction_bars", "bind": ["a", "b"]})
+    shown = to_public(instantiate(parse_template(raw), random.Random(3)))
+    assert set(shown.values) == {"a", "b"}

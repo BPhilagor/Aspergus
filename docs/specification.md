@@ -97,7 +97,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | FMT-03 | Each exercise has a `skill` tag, a `difficulty` and a `language` | P0 | DONE |
 | FMT-04 | Templates can be **parametric**: parameters with ranges, and a solution expression evaluated by code (sympy/simpleeval, never `eval`) | P0 | DONE |
 | FMT-05 | MCQ distractors can carry a `misconception` tag, used by the diagnosis | P1 | DONE |
-| FMT-06 | Exercises can declare an optional interactive `widget` from a closed catalog | P1 | WIP |
+| FMT-06 | Exercises can declare an optional interactive `widget` from a closed catalog | P1 | DONE |
 | FMT-07 | Invalid templates are rejected with clear, field-level error messages | P0 | DONE |
 
 ### 3.5 Exercise Sessions (SES)
@@ -108,7 +108,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | SES-03 | A teacher can import exercises as a `.json` file | P0 | DONE |
 | SES-04 | A teacher can generate exercises with Apertus (see GEN) and review them before publishing | P0 | DONE |
 | SES-05 | A teacher can preview an exercise exactly as a student will see it | P1 | DONE |
-| SES-06 | A teacher can configure widgets and their parameters per exercise | P1 | TODO |
+| SES-06 | A teacher can configure widgets and their parameters per exercise | P1 | DONE |
 
 ### 3.6 AI Exercise Generation (GEN)
 | ID | Requirement | Prio | Status |
@@ -127,7 +127,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | SOLVE-03 | Answers are checked server-side, and the student gets immediate animated feedback with an explanation | P0 | DONE |
 | SOLVE-04 | Each attempt is stored: parameters, answer, correctness, hints used, duration | P0 | DONE |
 | SOLVE-05 | Progress through the session is visible (animated progress bar) | P1 | DONE |
-| SOLVE-06 | Interactive widgets render and react to the student's input | P1 | TODO |
+| SOLVE-06 | Interactive widgets render and react to the student's input | P1 | DONE |
 
 ### 3.8 AI Tutor (TUT)
 | ID | Requirement | Prio | Status |
@@ -219,7 +219,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | UI-04 | Teacher | Documents | Upload and list | P0 | DONE |
 | UI-05 | Teacher | Review and feedback | 👍/👎 and corrections, dataset export | P1 | DONE |
 | UI-06 | Student | My sessions | Published sessions with progress | P0 | DONE |
-| UI-07 | Student | Exercise player | One question at a time, widget, animated feedback, tutor chat panel, documents | P0 | WIP |
+| UI-07 | Student | Exercise player | One question at a time, widget, animated feedback, tutor chat panel, documents | P0 | DONE |
 | UI-08 | Student | My progress | Mastery per skill, "Review my gaps" (remediation) | P0 | DONE |
 
 ---

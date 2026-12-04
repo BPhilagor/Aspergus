@@ -273,6 +273,9 @@ def _render_options(
 def to_public(instance: ExerciseInstance) -> PublicExercise:
     """Strip the solution and correctness data from an instance.
 
+    Only the variables bound to the widget are exposed: a derived value may
+    be the answer itself.
+
     Args:
         instance: Full instance.
 
@@ -280,13 +283,14 @@ def to_public(instance: ExerciseInstance) -> PublicExercise:
         The view that can safely be sent to a student.
     """
     template = instance.template
+    bound = set(template.widget.bind) if template.widget else set()
     return PublicExercise(
         type=template.type,
         skill=template.skill,
         difficulty=template.difficulty,
         language=template.language,
         prompt=instance.prompt,
-        values=instance.values,
+        values={name: value for name, value in instance.values.items() if name in bound},
         options=[PublicOption(id=o.id, text=o.text) for o in instance.options],
         unit=template.unit if isinstance(template, NumericTemplate) else None,
         widget=template.widget,

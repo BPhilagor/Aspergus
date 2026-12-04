@@ -233,5 +233,12 @@
     "noReply": "Ancora nessuna risposta del tutor.",
     "question": "Domanda:",
     "export": "Esporta il dataset (JSONL)"
+  },
+  "widgets": {
+    "yourAnswer": "La tua risposta",
+    "fractionBars": "Barre delle frazioni: {{list}}",
+    "numberLine": "Retta numerica da {{min}} a {{max}}",
+    "functionGraph": "Grafico di y = {{expression}}",
+    "pickHint": "Clicca sulla retta o usa le frecce per scegliere la risposta."
   }
 }

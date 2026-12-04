@@ -2,6 +2,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PublicExercise } from '../../api/types';
 import { Button } from '../../components/Button';
+import { ExerciseWidget } from '../../widgets/ExerciseWidget';
 
 /** Props of `AnswerForm`. */
 export interface AnswerFormProps {
@@ -11,7 +12,8 @@ export interface AnswerFormProps {
 }
 
 /**
- * Answer input: a number field for numeric exercises, radio choices for MCQs.
+ * Answer input: a number field for numeric exercises, radio choices for MCQs,
+ * and the exercise's widget, which follows or sets the answer (SOLVE-06).
  *
  * @param props - Exercise, disabled flag and submit handler.
  */
@@ -27,6 +29,15 @@ export function AnswerForm({ exercise, disabled, onSubmit }: AnswerFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      {exercise.widget && (
+        <ExerciseWidget
+          widget={exercise.widget}
+          values={exercise.values}
+          language={exercise.language}
+          answer={exercise.type === 'numeric' ? value : ''}
+          onAnswer={exercise.type === 'numeric' && !disabled ? setValue : undefined}
+        />
+      )}
       {exercise.type === 'mcq' ? (
         <fieldset className="flex flex-col gap-2" disabled={disabled}>
           <legend className="sr-only">{t('player.chooseOption')}</legend>

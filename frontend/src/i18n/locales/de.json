@@ -233,5 +233,12 @@
     "noReply": "Noch keine Antwort des Tutors.",
     "question": "Frage:",
     "export": "Datensatz exportieren (JSONL)"
+  },
+  "widgets": {
+    "yourAnswer": "Deine Antwort",
+    "fractionBars": "Bruchstreifen: {{list}}",
+    "numberLine": "Zahlenstrahl von {{min}} bis {{max}}",
+    "functionGraph": "Graph von y = {{expression}}",
+    "pickHint": "Klicke auf den Zahlenstrahl oder nutze die Pfeiltasten, um deine Antwort zu wählen."
   }
 }

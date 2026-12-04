@@ -77,11 +77,33 @@ class ChoiceParam(_StrictModel):
 ParamSpec = Annotated[IntParam | ChoiceParam, Field(discriminator="kind")]
 
 
+WIDGET_BIND_COUNTS: Final[dict[WidgetKind, tuple[int, ...]]] = {
+    WidgetKind.FRACTION_BARS: (2, 4, 6),
+    WidgetKind.NUMBER_LINE: (2, 3),
+    WidgetKind.FUNCTION_GRAPH: (1, 2, 3, 4),
+}
+"""Allowed numbers of bound variables per widget (see `docs/exercise-format.md`)."""
+
+
 class Widget(_StrictModel):
-    """Optional interactive widget bound to template variables."""
+    """Optional interactive widget bound to template variables (FMT-06).
+
+    - ``fraction_bars``: numerator/denominator pairs, one bar per fraction.
+    - ``number_line``: ``[min, max]`` or ``[min, max, step]``; the student picks the answer.
+    - ``function_graph``: polynomial coefficients, highest degree first.
+    """
 
     kind: WidgetKind
     bind: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _check_bind_count(self) -> Self:
+        """Ensure the widget binds the number of variables it needs."""
+        allowed = WIDGET_BIND_COUNTS[self.kind]
+        if len(self.bind) not in allowed:
+            counts = ", ".join(str(n) for n in allowed)
+            raise ValueError(f"{self.kind} binds {counts} variables, not {len(self.bind)}")
+        return self
 
 
 class NumericSolution(_StrictModel):

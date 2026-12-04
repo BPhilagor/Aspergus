@@ -111,6 +111,15 @@ export interface Exercise {
   template: ExerciseTemplate;
 }
 
+/** Closed catalog of interactive widgets (`WidgetKind`, FMT-06). */
+export type WidgetKind = 'fraction_bars' | 'number_line' | 'function_graph';
+
+/** A widget and the template variables it binds (`Widget`). */
+export interface Widget {
+  kind: WidgetKind;
+  bind: string[];
+}
+
 /** An MCQ option shown to students (`PublicOption`). */
 export interface PublicOption {
   id: string;
@@ -127,7 +136,7 @@ export interface PublicExercise {
   values: Record<string, number>;
   options: PublicOption[];
   unit: string | null;
-  widget: { kind: string; bind: string[] } | null;
+  widget: Widget | null;
   hint_count: number;
 }
 

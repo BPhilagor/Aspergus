@@ -25,5 +25,6 @@ export function exampleTemplate(language: Language): Record<string, unknown> {
     solution: { expr: 'a/b + c/b', tolerance: 0.01 },
     hints: ['{a} + {c} = ?'],
     explanation: '({a} + {c}) / {b}',
+    widget: { kind: 'fraction_bars', bind: ['a', 'b', 'c', 'b'] },
   };
 }

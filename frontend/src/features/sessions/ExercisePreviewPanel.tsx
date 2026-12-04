@@ -3,9 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { previewExercise } from '../../api/sessions';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { useAsync } from '../../lib/useAsync';
+import { ExerciseWidget } from '../../widgets/ExerciseWidget';
 
 /**
  * Sample instance of an exercise with its solution, for the teacher (SES-05).
+ * The widget is drawn with the expected answer, so its configuration can be checked (SES-06).
  *
  * @param props.exerciseId - Exercise to preview.
  */
@@ -24,6 +26,14 @@ export function ExercisePreviewPanel({ exerciseId }: { exerciseId: number }) {
             <li key={option.id}>{option.text}</li>
           ))}
         </ul>
+      )}
+      {data.exercise.widget && (
+        <ExerciseWidget
+          widget={data.exercise.widget}
+          values={data.exercise.values}
+          language={data.exercise.language}
+          answer={data.exercise.type === 'numeric' ? data.expected : ''}
+        />
       )}
       <p>
         <span className="font-medium">{t('editor.expected')}</span> {data.expected}
