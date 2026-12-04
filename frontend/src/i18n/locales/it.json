@@ -108,7 +108,35 @@
     "edit": "Modifica",
     "editLabel": "Modello dell’esercizio (JSON). Salvare convalida anche l’esercizio.",
     "save": "Salva",
-    "cancel": "Annulla"
+    "cancel": "Annulla",
+    "mode": "Modalità di inserimento",
+    "modes": {
+      "form": "Modulo",
+      "json": "JSON (valori casuali, importazione)"
+    },
+    "form": {
+      "type": "Tipo",
+      "skill": "Competenza",
+      "skillHint": "Etichetta con punti, per esempio fractions.addition",
+      "difficulty": "Difficoltà (1–5)",
+      "prompt": "Domanda",
+      "answer": "Risposta corretta",
+      "tolerance": "Tolleranza (facoltativa)",
+      "unit": "Unità (facoltativa)",
+      "options": "Scelte",
+      "option": "Scelta {{number}}",
+      "correct": "Corretta",
+      "misconception": "Errore tipico (facoltativo)",
+      "addOption": "Aggiungi una scelta",
+      "removeOption": "Rimuovi l’ultima scelta",
+      "hints": "Suggerimenti (uno per riga, facoltativi)",
+      "explanation": "Spiegazione mostrata dopo la risposta",
+      "errors": {
+        "answer_not_number": "La risposta corretta deve essere un numero, per esempio 0,75 o 3/4.",
+        "tolerance_not_number": "La tolleranza deve essere un numero.",
+        "empty_option": "Ogni scelta deve avere un testo."
+      }
+    }
   },
   "player": {
     "progress": "{{answered}} esercizi fatti su {{total}}",

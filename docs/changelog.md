@@ -2,6 +2,11 @@
 
 Notable changes, newest first.
 
+## 2026-12-04: Exercise form
+- **SES-02:** "Add exercises" opens on a form (type, skill, difficulty, question, answer with
+  tolerance and unit or choices with the correct one and misconceptions, hints, explanation)
+  that builds a fixed template; the JSON editor and import stay available for random values.
+
 ## 2026-12-04: Interactive widgets
 - **Widgets (FMT-06, SOLVE-06, SES-06):** fraction bars following the typed answer, a number
   line the student clicks or drives with arrow keys to answer, and a polynomial graph marking

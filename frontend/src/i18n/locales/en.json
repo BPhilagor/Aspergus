@@ -108,7 +108,35 @@
     "edit": "Edit",
     "editLabel": "Exercise template (JSON). Saving also validates the exercise.",
     "save": "Save",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "mode": "How to add",
+    "modes": {
+      "form": "Form",
+      "json": "JSON (random values, import)"
+    },
+    "form": {
+      "type": "Type",
+      "skill": "Skill",
+      "skillHint": "Dotted tag, for example fractions.addition",
+      "difficulty": "Difficulty (1–5)",
+      "prompt": "Question",
+      "answer": "Correct answer",
+      "tolerance": "Tolerance (optional)",
+      "unit": "Unit (optional)",
+      "options": "Choices",
+      "option": "Choice {{number}}",
+      "correct": "Correct",
+      "misconception": "Misconception (optional)",
+      "addOption": "Add a choice",
+      "removeOption": "Remove the last choice",
+      "hints": "Hints (one per line, optional)",
+      "explanation": "Explanation shown after the answer",
+      "errors": {
+        "answer_not_number": "The correct answer must be a number, for example 0.75 or 3/4.",
+        "tolerance_not_number": "The tolerance must be a number.",
+        "empty_option": "Every choice needs a text."
+      }
+    }
   },
   "player": {
     "progress": "{{answered}} of {{total}} exercises done",

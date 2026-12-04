@@ -8,6 +8,10 @@ An exercise is a JSON **template**. A template can be **parametric**: values are
 drawn at random for each attempt, and the solution is **computed by code** from
 an expression, never by the LLM (NFR-04, D-10).
 
+Teachers can also fill in a **form** in the session editor (SES-02). It builds a fixed
+template (no `params`): the typed answer becomes the solution expression (`3/4` → `"0.75"`),
+choices get ids `a`, `b`, … and the misconception tag only on wrong choices.
+
 ## Example: numeric
 
 ```json

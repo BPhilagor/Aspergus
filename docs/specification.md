@@ -104,7 +104,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | ID | Requirement | Prio | Status |
 |---|---|---|---|
 | SES-01 | A teacher can create, edit, publish and unpublish a session in a class | P0 | DONE |
-| SES-02 | A teacher can add exercises manually through a form | P0 | WIP |
+| SES-02 | A teacher can add exercises manually through a form | P0 | DONE |
 | SES-03 | A teacher can import exercises as a `.json` file | P0 | DONE |
 | SES-04 | A teacher can generate exercises with Apertus (see GEN) and review them before publishing | P0 | DONE |
 | SES-05 | A teacher can preview an exercise exactly as a student will see it | P1 | DONE |

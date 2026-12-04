@@ -108,7 +108,35 @@
     "edit": "Bearbeiten",
     "editLabel": "Übungsvorlage (JSON). Speichern gibt die Übung auch frei.",
     "save": "Speichern",
-    "cancel": "Abbrechen"
+    "cancel": "Abbrechen",
+    "mode": "Art der Eingabe",
+    "modes": {
+      "form": "Formular",
+      "json": "JSON (Zufallswerte, Import)"
+    },
+    "form": {
+      "type": "Typ",
+      "skill": "Kompetenz",
+      "skillHint": "Tag mit Punkten, zum Beispiel fractions.addition",
+      "difficulty": "Schwierigkeit (1–5)",
+      "prompt": "Frage",
+      "answer": "Richtige Antwort",
+      "tolerance": "Toleranz (optional)",
+      "unit": "Einheit (optional)",
+      "options": "Auswahl",
+      "option": "Auswahl {{number}}",
+      "correct": "Richtig",
+      "misconception": "Typischer Fehler (optional)",
+      "addOption": "Auswahl hinzufügen",
+      "removeOption": "Letzte Auswahl entfernen",
+      "hints": "Hinweise (einer pro Zeile, optional)",
+      "explanation": "Erklärung nach der Antwort",
+      "errors": {
+        "answer_not_number": "Die richtige Antwort muss eine Zahl sein, zum Beispiel 0,75 oder 3/4.",
+        "tolerance_not_number": "Die Toleranz muss eine Zahl sein.",
+        "empty_option": "Jede Auswahl braucht einen Text."
+      }
+    }
   },
   "player": {
     "progress": "{{answered}} von {{total}} Übungen erledigt",

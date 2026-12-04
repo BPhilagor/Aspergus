@@ -108,7 +108,35 @@
     "edit": "Modifier",
     "editLabel": "Modèle de l’exercice (JSON). Enregistrer valide aussi l’exercice.",
     "save": "Enregistrer",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "mode": "Mode d’ajout",
+    "modes": {
+      "form": "Formulaire",
+      "json": "JSON (valeurs aléatoires, import)"
+    },
+    "form": {
+      "type": "Type",
+      "skill": "Compétence",
+      "skillHint": "Étiquette à points, par exemple fractions.addition",
+      "difficulty": "Difficulté (1–5)",
+      "prompt": "Question",
+      "answer": "Bonne réponse",
+      "tolerance": "Tolérance (facultatif)",
+      "unit": "Unité (facultatif)",
+      "options": "Choix",
+      "option": "Choix {{number}}",
+      "correct": "Correct",
+      "misconception": "Erreur typique (facultatif)",
+      "addOption": "Ajouter un choix",
+      "removeOption": "Retirer le dernier choix",
+      "hints": "Indices (un par ligne, facultatif)",
+      "explanation": "Explication affichée après la réponse",
+      "errors": {
+        "answer_not_number": "La bonne réponse doit être un nombre, par exemple 0,75 ou 3/4.",
+        "tolerance_not_number": "La tolérance doit être un nombre.",
+        "empty_option": "Chaque choix doit avoir un texte."
+      }
+    }
   },
   "player": {
     "progress": "{{answered}} sur {{total}} exercices faits",
