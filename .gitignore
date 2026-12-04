@@ -27,3 +27,9 @@ data/
 .idea/
 .vscode/
 .DS_Store
+
+# Models
+models/ 
+
+# slides
+slides.pdf
