@@ -8,6 +8,7 @@ from sqlmodel import Session
 
 from app.core.config import Settings, get_settings
 from app.core.database import get_db_session
+from app.llm.client import LLMClient, get_llm_client
 from app.models.user import User, UserRole
 from app.services.auth import ensure_role, resolve_session
 
@@ -72,3 +73,6 @@ def get_rng() -> random.Random:
 
 
 Rng = Annotated[random.Random, Depends(get_rng)]
+
+
+LLM = Annotated[LLMClient, Depends(get_llm_client)]

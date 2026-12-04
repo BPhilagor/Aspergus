@@ -19,6 +19,8 @@ class ErrorCode(StrEnum):
     INVALID_JOIN_CODE = "invalid_join_code"
     INVALID_TEMPLATE = "invalid_template"
     VALIDATION_ERROR = "validation_error"
+    LLM_UNAVAILABLE = "llm_unavailable"
+    LLM_INVALID_OUTPUT = "llm_invalid_output"
 
 
 @dataclass(frozen=True)
@@ -92,3 +94,9 @@ class InvalidInputError(DomainError):
     """The input is syntactically valid but semantically wrong."""
 
     default_code = ErrorCode.VALIDATION_ERROR
+
+
+class ExternalServiceError(DomainError):
+    """The language model could not be reached or returned unusable output (NFR-06)."""
+
+    default_code = ErrorCode.LLM_UNAVAILABLE

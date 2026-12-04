@@ -2,6 +2,19 @@
 
 Notable changes, newest first.
 
+## 2026-12-04: LLM layer, documents and tutor
+- **LLM client:** single wrapper with mandatory pseudonymization, retries with backoff,
+  model ID and latency logs, demo file cache (`LLM_CACHE_MODE`), HTTP 503 on failure;
+  structured outputs validated with at most two retries; versioned prompt files.
+- **Privacy (PRIV-01, 02, 04):** students become `Student_<id>`, the teacher `Teacher`;
+  emails and phone numbers are removed; names are restored only in the UI.
+- **Documents (DOC-01..05):** upload PDF, Markdown or text (type checked against content,
+  size-limited, random storage names), text extraction, chunking, listing, inline download.
+- **Tutor (TUT-01..03, 06):** Socratic chat next to each exercise, BM25Plus retrieval with
+  citations, reply in the student's language, solution never sent while pending and redacted
+  from replies; UI shows sources, the model ID and what was sent to the model.
+- Docs: new `llm.md`; decisions D-32..D-36.
+
 ## 2026-12-04: Exercise sessions and solving
 - **Sessions (SES-01, 03, 05):** create, edit, publish and unpublish sessions in a class; add
   exercises from a JSON editor or a `.json` import (all or nothing, errors located by index);

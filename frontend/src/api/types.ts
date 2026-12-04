@@ -164,3 +164,50 @@ export interface Hint {
   hints_used: number;
   remaining: number;
 }
+
+/** Accepted document formats. */
+export type DocumentKind = 'pdf' | 'md' | 'txt';
+
+/** A teacher document (`DocumentOut`). */
+export interface CourseDocument {
+  id: number;
+  class_id: number;
+  title: string;
+  filename: string;
+  kind: DocumentKind;
+  size_bytes: number;
+  created_at: string;
+  chunk_count: number;
+}
+
+/** A course excerpt cited by the tutor (`CitationOut`). */
+export interface Citation {
+  citation: string;
+  document_id: number;
+  document_title: string;
+  index: number;
+  text: string;
+}
+
+/** A message of the tutor conversation (`TutorMessageOut`). */
+export interface TutorMessage {
+  id: number;
+  role: 'student' | 'tutor';
+  content: string;
+  citations: string[];
+  model: string | null;
+  created_at: string;
+}
+
+/** A sanitized message as sent to the model (`ChatMessage`). */
+export interface SentMessage {
+  role: 'system' | 'user' | 'assistant';
+  content: string;
+}
+
+/** The tutor's answer (`TutorReply`). */
+export interface TutorReply {
+  message: TutorMessage;
+  sources: Citation[];
+  sent_to_model: SentMessage[];
+}

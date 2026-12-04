@@ -83,11 +83,11 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 ### 3.3 Teacher Documents (DOC)
 | ID | Requirement | Prio | Status |
 |---|---|---|---|
-| DOC-01 | A teacher can upload documents (PDF, Markdown, TXT) to a class. This is optional | P0 | TODO |
-| DOC-02 | Uploads are validated (type and size limit), and stored in a persistent volume | P0 | TODO |
-| DOC-03 | Text is extracted and split into chunks with stable IDs for retrieval and citation | P0 | TODO |
-| DOC-04 | Students of the class can view the documents | P0 | TODO |
-| DOC-05 | Citations in tutor answers link to the cited chunk or document | P1 | TODO |
+| DOC-01 | A teacher can upload documents (PDF, Markdown, TXT) to a class. This is optional | P0 | DONE |
+| DOC-02 | Uploads are validated (type and size limit), and stored in a persistent volume | P0 | DONE |
+| DOC-03 | Text is extracted and split into chunks with stable IDs for retrieval and citation | P0 | DONE |
+| DOC-04 | Students of the class can view the documents | P0 | DONE |
+| DOC-05 | Citations in tutor answers link to the cited chunk or document | P1 | DONE |
 
 ### 3.4 Exercise Format (FMT)
 | ID | Requirement | Prio | Status |
@@ -115,7 +115,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 |---|---|---|---|
 | GEN-01 | **Generator agent:** from the teacher's objectives, documents and target skills, produce exercise templates in the JSON format | P0 | TODO |
 | GEN-02 | **Verifier agent/step:** instantiate each template, compute the solution by code, check consistency, and reject or repair invalid items | P0 | TODO |
-| GEN-03 | LLM outputs are validated against the schema, with at most 2 retries that feed back the error | P0 | TODO |
+| GEN-03 | LLM outputs are validated against the schema, with at most 2 retries that feed back the error | P0 | WIP |
 | GEN-04 | Generated exercises are marked `origin=llm` and need teacher validation before students see them | P0 | WIP |
 | GEN-05 | Generation can target a requested language (FR/DE/IT) | P1 | TODO |
 
@@ -132,12 +132,12 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 ### 3.8 AI Tutor (TUT)
 | ID | Requirement | Prio | Status |
 |---|---|---|---|
-| TUT-01 | A student can chat with the tutor next to the current exercise | P0 | TODO |
-| TUT-02 | The tutor **guides without giving the final answer** (Socratic hints, progressive) | P0 | TODO |
-| TUT-03 | The tutor retrieves relevant teacher document chunks (BM25) and **cites them** by chunk ID | P0 | TODO |
-| TUT-04 | The tutor answers in the student's language, even if documents are in another language | P1 | TODO |
+| TUT-01 | A student can chat with the tutor next to the current exercise | P0 | DONE |
+| TUT-02 | The tutor **guides without giving the final answer** (Socratic hints, progressive) | P0 | DONE |
+| TUT-03 | The tutor retrieves relevant teacher document chunks (BM25) and **cites them** by chunk ID | P0 | DONE |
+| TUT-04 | The tutor answers in the student's language, even if documents are in another language | P1 | WIP |
 | TUT-05 | Responses are streamed (SSE) | P1 | TODO |
-| TUT-06 | The tutor knows the current exercise and the student's previous answer, but not the solution unless the solution is needed to give hints. In that case, it still must not reveal it | P0 | TODO |
+| TUT-06 | The tutor knows the current exercise and the student's previous answer, but not the solution unless the solution is needed to give hints. In that case, it still must not reveal it | P0 | DONE |
 
 ### 3.9 Statistics and Diagnosis (STAT)
 | ID | Requirement | Prio | Status |
@@ -157,10 +157,10 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 ### 3.11 Privacy Layer (PRIV)
 | ID | Requirement | Prio | Status |
 |---|---|---|---|
-| PRIV-01 | Every outgoing LLM request passes through a pseudonymization step: student names become pseudonyms, emails and phone numbers are removed | P0 | TODO |
-| PRIV-02 | Pseudonyms are re-identified only in the UI, never in what is sent to the model | P1 | TODO |
-| PRIV-03 | A "What is sent to the model" view shows the exact sanitized payload, for transparency | P1 | TODO |
-| PRIV-04 | No student personal data in logs | P0 | TODO |
+| PRIV-01 | Every outgoing LLM request passes through a pseudonymization step: student names become pseudonyms, emails and phone numbers are removed | P0 | DONE |
+| PRIV-02 | Pseudonyms are re-identified only in the UI, never in what is sent to the model | P1 | DONE |
+| PRIV-03 | A "What is sent to the model" view shows the exact sanitized payload, for transparency | P1 | WIP |
+| PRIV-04 | No student personal data in logs | P0 | DONE |
 
 ### 3.12 Feedback and Open Dataset (FB)
 | ID | Requirement | Prio | Status |
@@ -179,7 +179,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 ### 3.14 Apertus Showcase (APX)
 | ID | Requirement | Prio | Status |
 |---|---|---|---|
-| APX-01 | The UI shows the model ID used for each AI feature, plus a "Powered by Apertus · data in Switzerland" badge | P1 | TODO |
+| APX-01 | The UI shows the model ID used for each AI feature, plus a "Powered by Apertus · data in Switzerland" badge | P1 | WIP |
 | APX-02 | A benchmark script compares Apertus with another model on our tasks (generation validity, tutor quality, multilingual) | P1 | TODO |
 | APX-03 | Results and at least **one documented weakness** are written in `docs/llm.md` and reported to the Apertus team | P1 | TODO |
 
@@ -187,7 +187,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | ID | Requirement | Prio | Status |
 |---|---|---|---|
 | DEMO-01 | A seed script creates a demo teacher, a class of ~20 students, a session and realistic attempts with clear gaps | P0 | TODO |
-| DEMO-02 | Optional LLM response cache, so the demo scenario works if the API is slow or down | P1 | TODO |
+| DEMO-02 | Optional LLM response cache, so the demo scenario works if the API is slow or down | P1 | DONE |
 
 ---
 
@@ -200,7 +200,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | NFR-03 | Privacy | Data stays on our infrastructure and the Public AI utility (Switzerland); PRIV rules apply | P0 | TODO |
 | NFR-04 | Correctness | Exercise solutions are always computed by code, never by the LLM | P0 | WIP |
 | NFR-05 | Performance | Non-LLM endpoints answer in under 300 ms locally; the tutor's first token arrives in under 5 s (to measure) | P1 | TODO |
-| NFR-06 | Robustness | LLM calls have timeouts and retries, and failures show a clear message in the UI instead of a crash | P0 | TODO |
+| NFR-06 | Robustness | LLM calls have timeouts and retries, and failures show a clear message in the UI instead of a crash | P0 | WIP |
 | NFR-07 | UX | A clean and fluid UI with meaningful animations; `prefers-reduced-motion` is respected | P1 | TODO |
 | NFR-08 | Accessibility | Semantic HTML, labelled inputs, keyboard navigation | P1 | WIP |
 | NFR-09 | Maintainability | Code rules from `agents/INSTRUCTIONS.md`: typed, documented, no magic numbers, tests | P0 | WIP |
@@ -216,7 +216,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | UI-01 | All | Login / Register | Role and language selection | P0 | DONE |
 | UI-02 | Teacher | Class dashboard | Heatmap, top gaps, AI summary, student list, join code | P0 | TODO |
 | UI-03 | Teacher | Session editor | Manual form, JSON import, "Generate with Apertus", preview, publish | P0 | WIP |
-| UI-04 | Teacher | Documents | Upload and list | P0 | TODO |
+| UI-04 | Teacher | Documents | Upload and list | P0 | DONE |
 | UI-05 | Teacher | Review and feedback | 👍/👎 and corrections, dataset export | P1 | TODO |
 | UI-06 | Student | My sessions | Published sessions with progress | P0 | WIP |
 | UI-07 | Student | Exercise player | One question at a time, widget, animated feedback, tutor chat panel, documents | P0 | WIP |

@@ -13,6 +13,7 @@ from app.services.exceptions import (
     ConflictError,
     DomainError,
     ErrorCode,
+    ExternalServiceError,
     InvalidInputError,
     NotFoundError,
     PermissionDeniedError,
@@ -24,6 +25,7 @@ STATUS_BY_ERROR: Final[dict[type[DomainError], int]] = {
     NotFoundError: status.HTTP_404_NOT_FOUND,
     ConflictError: status.HTTP_409_CONFLICT,
     InvalidInputError: status.HTTP_422_UNPROCESSABLE_CONTENT,
+    ExternalServiceError: status.HTTP_503_SERVICE_UNAVAILABLE,
 }
 
 

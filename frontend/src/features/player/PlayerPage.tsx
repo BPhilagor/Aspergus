@@ -6,6 +6,7 @@ import { ROUTES } from '../../lib/constants';
 import { useNumericParam } from '../../lib/useNumericParam';
 import { AnswerForm } from './AnswerForm';
 import { FeedbackPanel } from './FeedbackPanel';
+import { TutorPanel } from '../tutor/TutorPanel';
 import { ProgressBar } from './ProgressBar';
 import { usePlayer } from './usePlayer';
 
@@ -29,7 +30,7 @@ export function PlayerPage() {
   const exercise = next.exercise;
   const slide = reduceMotion ? {} : { x: SLIDE_OFFSET_PX };
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-6">
+    <div className="mx-auto flex max-w-5xl flex-col gap-6">
       <ProgressBar answered={next.answered} total={next.total} />
       {next.done || !exercise ? (
         <section className="flex flex-col items-center gap-4 rounded-2xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200">
@@ -40,47 +41,56 @@ export function PlayerPage() {
           </Link>
         </section>
       ) : (
-        <AnimatePresence mode="wait">
-          <motion.section
-            key={next.attempt_id}
-            initial={{ opacity: 0, ...slide }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, ...(reduceMotion ? {} : { x: -SLIDE_OFFSET_PX }) }}
-            className="flex flex-col gap-5 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200"
-          >
-            <p className="text-sm text-slate-500">
-              {t('player.position', { current: (next.position ?? 0) + 1, total: next.total })}
-            </p>
-            <h1 className="text-xl font-semibold">{exercise.prompt}</h1>
-            {hints.length > 0 && (
-              <ul className="flex flex-col gap-2" aria-label={t('player.hints')}>
-                {hints.map((text, index) => (
-                  <li key={index} className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900">
-                    💡 {text}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {result ? (
-              <FeedbackPanel result={result} onNext={() => void proceed()} />
-            ) : (
-              <>
-                <AnswerForm exercise={exercise} disabled={busy} onSubmit={(v) => void answer(v)} />
-                {hints.length < exercise.hint_count && (
-                  <button
-                    type="button"
+        <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
+          <AnimatePresence mode="wait">
+            <motion.section
+              key={next.attempt_id}
+              initial={{ opacity: 0, ...slide }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, ...(reduceMotion ? {} : { x: -SLIDE_OFFSET_PX }) }}
+              className="flex flex-col gap-5 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200"
+            >
+              <p className="text-sm text-slate-500">
+                {t('player.position', { current: (next.position ?? 0) + 1, total: next.total })}
+              </p>
+              <h1 className="text-xl font-semibold">{exercise.prompt}</h1>
+              {hints.length > 0 && (
+                <ul className="flex flex-col gap-2" aria-label={t('player.hints')}>
+                  {hints.map((text, index) => (
+                    <li key={index} className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900">
+                      💡 {text}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {result ? (
+                <FeedbackPanel result={result} onNext={() => void proceed()} />
+              ) : (
+                <>
+                  <AnswerForm
+                    exercise={exercise}
                     disabled={busy}
-                    onClick={() => void hint()}
-                    className="self-start text-sm text-accent underline"
-                  >
-                    {t('player.showHint')}
-                  </button>
-                )}
-              </>
-            )}
-            <ErrorMessage error={error} />
-          </motion.section>
-        </AnimatePresence>
+                    onSubmit={(v) => void answer(v)}
+                  />
+                  {hints.length < exercise.hint_count && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void hint()}
+                      className="self-start text-sm text-accent underline"
+                    >
+                      {t('player.showHint')}
+                    </button>
+                  )}
+                </>
+              )}
+              <ErrorMessage error={error} />
+            </motion.section>
+          </AnimatePresence>
+          {next.attempt_id !== null && (
+            <TutorPanel key={next.attempt_id} attemptId={next.attempt_id} />
+          )}
+        </div>
       )}
     </div>
   );

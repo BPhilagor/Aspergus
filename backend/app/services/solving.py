@@ -169,8 +169,8 @@ def _serve(db: Session, student_id: int, exercise: Exercise, seed: int, clock: C
     return attempt
 
 
-def _own_pending_attempt(db: Session, student: User, attempt_id: int) -> tuple[Attempt, Exercise]:
-    """Load an unanswered attempt of the student, in a session still visible to them.
+def get_own_attempt(db: Session, student: User, attempt_id: int) -> tuple[Attempt, Exercise]:
+    """Load an attempt of the student, in a session still visible to them.
 
     Args:
         db: Database session.
@@ -182,7 +182,6 @@ def _own_pending_attempt(db: Session, student: User, attempt_id: int) -> tuple[A
 
     Raises:
         NotFoundError: If the attempt belongs to someone else or is no longer visible.
-        ConflictError: If it was already answered.
     """
     attempt = db.get(Attempt, attempt_id)
     if attempt is None or attempt.student_id != student.id:
@@ -191,6 +190,25 @@ def _own_pending_attempt(db: Session, student: User, attempt_id: int) -> tuple[A
     exercise = db.get(Exercise, attempt.exercise_id)
     if exercise is None:
         raise NotFoundError("Attempt not found")
+    return attempt, exercise
+
+
+def _own_pending_attempt(db: Session, student: User, attempt_id: int) -> tuple[Attempt, Exercise]:
+    """Load an unanswered attempt of the student.
+
+    Args:
+        db: Database session.
+        student: Current user.
+        attempt_id: Attempt identifier.
+
+    Returns:
+        The attempt and its exercise.
+
+    Raises:
+        NotFoundError: If the attempt is not the student's or not visible.
+        ConflictError: If it was already answered.
+    """
+    attempt, exercise = get_own_attempt(db, student, attempt_id)
     if attempt.answered_at is not None:
         raise ConflictError("This exercise was already answered")
     return attempt, exercise

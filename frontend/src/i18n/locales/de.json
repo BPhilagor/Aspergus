@@ -57,7 +57,9 @@
     "validation_error": "Einige Felder sind ungültig.",
     "network_error": "Der Server ist nicht erreichbar.",
     "generic": "Ein Fehler ist aufgetreten.",
-    "invalid_template": "Die Übung ist ungültig:"
+    "invalid_template": "Die Übung ist ungültig:",
+    "llm_unavailable": "Der Tutor ist gerade nicht erreichbar. Versuch es gleich nochmal.",
+    "llm_invalid_output": "Das Modell hat eine unbrauchbare Antwort gegeben. Versuch es nochmal."
   },
   "sessions": {
     "title": "Lektionen",
@@ -115,5 +117,28 @@
     "doneTitle": "Lektion abgeschlossen!",
     "score": "{{correct}} von {{total}} richtig",
     "backToClasses": "Zurück zu meinen Klassen"
+  },
+  "documents": {
+    "title": "Kursunterlagen",
+    "empty": "Keine Unterlagen.",
+    "fileLabel": "Datei (PDF, Markdown oder Text)",
+    "titleLabel": "Titel (optional)",
+    "upload": "Unterlage hochladen",
+    "uploading": "Wird hochgeladen…"
+  },
+  "tutor": {
+    "title": "Tutor",
+    "intro": "Stell eine Frage: Der Tutor hilft dir, selbst auf die Lösung zu kommen, ohne sie zu verraten.",
+    "questionLabel": "Deine Frage",
+    "placeholder": "Ich verstehe nicht…",
+    "send": "Senden",
+    "thinking": "Der Tutor denkt nach…",
+    "source": "Quelle: {{title}}, Abschnitt {{index}}",
+    "openDocument": "Unterlage öffnen",
+    "sentToModel": "Was an das Modell gesendet wurde",
+    "sentExplanation": "Namen werden durch Pseudonyme ersetzt, E-Mails und Telefonnummern vor dem Senden entfernt."
+  },
+  "apertus": {
+    "badge": "Mit Apertus · Daten in der Schweiz verarbeitet"
   }
 }

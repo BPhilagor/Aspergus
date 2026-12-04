@@ -57,7 +57,9 @@
     "validation_error": "Alcuni campi non sono validi.",
     "network_error": "Il server non è raggiungibile.",
     "generic": "Si è verificato un errore.",
-    "invalid_template": "L'esercizio non è valido:"
+    "invalid_template": "L'esercizio non è valido:",
+    "llm_unavailable": "Il tutor non è al momento disponibile. Riprova tra poco.",
+    "llm_invalid_output": "Il modello ha dato una risposta inutilizzabile. Riprova."
   },
   "sessions": {
     "title": "Sessioni",
@@ -115,5 +117,28 @@
     "doneTitle": "Sessione completata!",
     "score": "{{correct}} risposte giuste su {{total}}",
     "backToClasses": "Torna alle mie classi"
+  },
+  "documents": {
+    "title": "Documenti del corso",
+    "empty": "Nessun documento.",
+    "fileLabel": "File (PDF, Markdown o testo)",
+    "titleLabel": "Titolo (facoltativo)",
+    "upload": "Carica il documento",
+    "uploading": "Caricamento…"
+  },
+  "tutor": {
+    "title": "Tutor",
+    "intro": "Fai una domanda: il tutor ti aiuta a trovare da solo, senza dare la risposta.",
+    "questionLabel": "La tua domanda",
+    "placeholder": "Non capisco…",
+    "send": "Invia",
+    "thinking": "Il tutor sta pensando…",
+    "source": "Fonte: {{title}}, passaggio {{index}}",
+    "openDocument": "Apri il documento",
+    "sentToModel": "Cosa è stato inviato al modello",
+    "sentExplanation": "I nomi sono sostituiti da pseudonimi; e-mail e numeri di telefono sono rimossi prima dell'invio."
+  },
+  "apertus": {
+    "badge": "Con Apertus · dati trattati in Svizzera"
   }
 }

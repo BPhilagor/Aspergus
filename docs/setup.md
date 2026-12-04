@@ -34,6 +34,13 @@ Every variable is documented in [`.env.example`](../.env.example) and maps to a
 field of `backend/app/core/config.py`. Secrets (`PUBLICAI_API_KEY`) live only in
 `.env`, which git ignores.
 
+## Demo cache (DEMO-02)
+
+To make the demo independent of the network, run the scenario once with
+`LLM_CACHE_MODE=read_write`, then switch to `LLM_CACHE_MODE=read` for the
+presentation. Identical requests (same sanitized messages, model and parameters)
+are then served from the cache. See [`llm.md`](llm.md).
+
 ## Local development
 
 The backend reads `.env` from `backend/` or from the repository root.

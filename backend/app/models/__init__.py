@@ -5,7 +5,9 @@ Importing this package registers every table on the shared metadata, which
 """
 
 from app.models.classroom import ClassMembership, Classroom
+from app.models.document import Document, DocumentChunk, DocumentKind
 from app.models.session import Attempt, Exercise, ExerciseOrigin, ExerciseSession
+from app.models.tutor import TutorMessage
 from app.models.user import AuthSession, Language, User, UserRole
 
 __all__ = [
@@ -13,10 +15,14 @@ __all__ = [
     "AuthSession",
     "ClassMembership",
     "Classroom",
+    "Document",
+    "DocumentChunk",
+    "DocumentKind",
     "Exercise",
     "ExerciseOrigin",
     "ExerciseSession",
     "Language",
+    "TutorMessage",
     "User",
     "UserRole",
 ]

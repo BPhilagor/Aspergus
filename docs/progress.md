@@ -8,27 +8,24 @@ are tracked in [`specification.md`](specification.md).
 
 ## Current State
 
-- **Phase:** M1 (core loop) in progress. M0 still misses the API key test and latency
-  measurement.
-- **Done:** AUTH-01..05, CLS-01..04, FMT (v1), SES-01/03/05, SOLVE-01..05; UI-01, class page,
-  session editor (UI-03 without generation) and exercise player (UI-07 without tutor/widgets).
-- **Checks:** backend 73 tests, ruff and `mypy --strict` clean; frontend 24 tests, ESLint,
-  Prettier, `tsc` and `vite build` clean; manual end-to-end run through the Vite proxy
-  (author → publish → join → hint → answer → done).
+- **Phase:** M1 done except the API key test; M2 (AI pipeline) next.
+- **Done:** AUTH, CLS, FMT v1, SES-01/03/05, SOLVE-01..05, DOC-01..05, TUT-01..03/06,
+  PRIV-01/02/04, DEMO-02, LLM client and structured outputs; UI: login, classes, class page
+  with documents, session editor, player with tutor panel.
+- **Checks:** backend 108 tests, ruff and `mypy --strict` clean; frontend 28 tests, ESLint,
+  Prettier, `tsc` and `vite build` clean; `docker compose config -q` passes.
+  **The tutor has never talked to the real API** (no key yet).
 - **In progress:** none.
 - **Next steps:**
-  1. **Human:** run `docker compose up --build` on the host (NFR-01), and provide a
-     `PUBLICAI_API_KEY`.
-  2. LLM client wrapper (timeouts, retries, model ID and latency logs, cache) with the privacy
-     layer (PRIV-01); measure 8b vs 70b (Q-04, Q-05, D-08).
-  3. Documents (DOC-01..04): upload, text extraction, chunks, BM25 retrieval.
-  4. Tutor (TUT-01..03, TUT-06) in the player, then generation (GEN-01..04).
-  5. Statistics (STAT-01/02/04) from the `attempt` table, then remediation (REM).
-- **Blockers:** no API key in the agent environment yet (LLM features can be built against a
-  mocked client).
+  1. **Human:** provide `PUBLICAI_API_KEY`, run `docker compose up --build` (NFR-01).
+  2. With the key: check the request format, measure 8b vs 70b (Q-04, Q-05) and try the tutor.
+  3. Generator + verifier (GEN-01..05) with `complete_structured`, and teacher review UI.
+  4. Statistics (STAT-01/02/04) and the teacher dashboard (UI-02), then diagnosis (STAT-03).
+  5. Remediation (REM-01..03), feedback and dataset export (FB), seed script (DEMO-01).
+- **Blockers:** no API key in the agent environment.
 - **Notes:** "Apertus Learning" is a placeholder name until Q-02 is settled. In the agent
   container, use `npx -y npm@10 install` (npm 9 crashes, see `setup.md`). Git has no identity
-  in the container; the previous commit reused the author of the setup commit.
+  in the container; commits reuse the author of the setup commit.
 
 ---
 
@@ -79,4 +76,12 @@ When a question is answered, set its status to `Answered`, and record the answer
   (SOLVE-01..05) with seeded attempts (D-28), one answer per exercise (D-29) and pending
   attempts dropped on edit (D-30).
 - Frontend: class page, session editor and exercise player, with tests.
+- **Next:** see Current State.
+
+### Session 4: 2026-12-04
+- Committed sessions and solving (`3d2e527`).
+- Built the LLM layer: client wrapper, privacy layer, cache, retries, structured outputs,
+  versioned prompts (D-34, D-36).
+- Implemented documents with chunking and BM25Plus retrieval (D-32, D-35) and the Socratic
+  tutor with solution redaction (D-33), backend and UI.
 - **Next:** see Current State.

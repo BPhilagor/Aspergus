@@ -9,6 +9,7 @@ services:
     environment:
       DATABASE_URL: sqlite:////data/app.sqlite3
       UPLOAD_DIR: /data/uploads
+      LLM_CACHE_DIR: /data/llm-cache
     volumes:
       - app-data:/data
     healthcheck:
@@ -38,5 +39,5 @@ services:
     restart: unless-stopped
 
 volumes:
-  # SQLite database and uploaded teacher documents.
+  # SQLite database, uploaded teacher documents and the LLM response cache.
   app-data:

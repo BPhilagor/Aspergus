@@ -83,7 +83,39 @@ One row per instance served to a student (SOLVE-04).
 | hints_used | int | |
 | served_at, answered_at | datetime | Duration = `answered_at − served_at` |
 
+### `document`
+| Column | Type | Notes |
+|---|---|---|
+| id | int PK | |
+| class_id | FK → classroom | cascade |
+| title | str ≤ 200 | Display title |
+| filename | str ≤ 200 | Sanitized base name of the upload, display only |
+| stored_name | str, unique | Random name of the file in `UPLOAD_DIR` (never the uploaded name) |
+| kind | `pdf` \| `md` \| `txt` | |
+| size_bytes | int | |
+| created_at | datetime | |
+
+### `documentchunk`
+| Column | Type | Notes |
+|---|---|---|
+| id | int PK | |
+| document_id | FK → document | cascade |
+| index | int | Order in the document; citation label `doc:<document_id>#<index>` |
+| text | str | About 200–1200 characters |
+
+### `tutormessage`
+| Column | Type | Notes |
+|---|---|---|
+| id | int PK | |
+| attempt_id | FK → attempt | cascade |
+| student_id | FK → user | cascade |
+| role | `student` \| `tutor` | |
+| content | str | As shown to the student (real names; only the sanitized text is sent to the model) |
+| citations | JSON list | Chunk labels cited in a tutor reply |
+| model | str, nullable | Model ID of a tutor reply |
+| prompt_version | str, nullable | e.g. `tutor_system@1` |
+| created_at | datetime | |
+
 ## Planned tables
 
-`document`, `doc_chunk`, `chat_message` and `feedback` will be added with DOC,
-TUT and FB. See `PLAN.md` section 6 for the draft.
+`feedback` will be added with FB.

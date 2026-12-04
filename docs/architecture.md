@@ -14,19 +14,19 @@
 ├── backend/             # FastAPI + SQLModel + SQLite, managed by uv
 │   ├── app/
 │   │   ├── main.py      # App factory: routers, exception handlers, startup (create tables)
-│   │   ├── api/         # Thin routers (auth, classes, sessions, solving, health), deps, errors
+│   │   ├── api/         # Thin routers (auth, classes, sessions, solving, documents, tutor)
 │   │   ├── core/        # config, database, security, clock, logging, safe expressions
-│   │   ├── models/      # SQLModel tables (users, classes, sessions, exercises, attempts)
+│   │   ├── models/      # Tables: users, classes, sessions, attempts, documents, tutor
 │   │   ├── schemas/     # Pydantic I/O schemas and the exercise template format
-│   │   ├── services/    # Logic: auth, classes, sessions, solving, exercise engine, exceptions
-│   │   └── llm/         # LLM client, agents, prompts (empty so far)
+│   │   ├── services/    # Logic: auth, classes, sessions, solving, documents, tutor, privacy
+│   │   └── llm/         # LLM client, privacy layer, prompts/, retrieval, structured outputs
 │   ├── tests/           # pytest, mirrors app/ (api, core, services)
 │   └── Dockerfile
 ├── frontend/            # React 19 + Vite + TypeScript (strict) + Tailwind 4 + Motion
 │   ├── src/
 │   │   ├── api/         # Typed fetch client and endpoint functions (types mirror backend)
 │   │   ├── components/  # Layout, Button, FormField, ErrorMessage, LanguageSwitcher
-│   │   ├── features/    # auth, classes, sessions (class page, editor), player
+│   │   ├── features/    # auth, classes, sessions, player, documents, tutor
 │   │   ├── i18n/        # i18next setup and FR/DE/IT/EN locales
 │   │   ├── lib/         # Constants and pure helpers
 │   │   └── test/        # Vitest setup
@@ -84,6 +84,7 @@ Student answers
                           └──► [Remediation]: theory reminder + targeted exercises
 ```
 
-Every LLM call goes through a single client wrapper. The wrapper applies the
+Every LLM call goes through a single client wrapper (`app/llm/client.py`, details in
+[`llm.md`](llm.md)). The wrapper applies the
 privacy layer, handles timeouts and retries, logs the model ID and latency, and
 can serve responses from a cache for demos.

@@ -57,7 +57,9 @@
     "validation_error": "Some fields are invalid.",
     "network_error": "The server cannot be reached.",
     "generic": "Something went wrong.",
-    "invalid_template": "The exercise is invalid:"
+    "invalid_template": "The exercise is invalid:",
+    "llm_unavailable": "The tutor is unavailable right now. Try again in a moment.",
+    "llm_invalid_output": "The model returned an unusable answer. Try again."
   },
   "sessions": {
     "title": "Sessions",
@@ -115,5 +117,28 @@
     "doneTitle": "Session complete!",
     "score": "{{correct}} of {{total}} correct",
     "backToClasses": "Back to my classes"
+  },
+  "documents": {
+    "title": "Course documents",
+    "empty": "No documents.",
+    "fileLabel": "File (PDF, Markdown or text)",
+    "titleLabel": "Title (optional)",
+    "upload": "Upload document",
+    "uploading": "Uploading…"
+  },
+  "tutor": {
+    "title": "Tutor",
+    "intro": "Ask a question: the tutor helps you find it yourself, without giving the answer.",
+    "questionLabel": "Your question",
+    "placeholder": "I don't understand…",
+    "send": "Send",
+    "thinking": "The tutor is thinking…",
+    "source": "Source: {{title}}, excerpt {{index}}",
+    "openDocument": "Open the document",
+    "sentToModel": "What was sent to the model",
+    "sentExplanation": "Names are replaced by pseudonyms, and emails and phone numbers are removed before sending."
+  },
+  "apertus": {
+    "badge": "Powered by Apertus · data processed in Switzerland"
   }
 }

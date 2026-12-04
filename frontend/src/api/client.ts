@@ -51,10 +51,22 @@ async function toApiError(response: Response): Promise<ApiError> {
 }
 
 /**
- * Sends a JSON request to the backend with the session cookie.
+ * Encodes a request body: `FormData` is sent as multipart, anything else as JSON.
+ *
+ * @param body - Request body, or `undefined` for none.
+ * @returns The `headers` and `body` fields of the fetch options.
+ */
+export function encodeBody(body: unknown): Pick<RequestInit, 'headers' | 'body'> {
+  if (body === undefined) return {};
+  if (body instanceof FormData) return { body };
+  return { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+}
+
+/**
+ * Sends a request to the backend with the session cookie.
  *
  * @param path - Route relative to `API_BASE_URL`, for example `/me`.
- * @param init - Method and optional JSON body.
+ * @param init - Method and optional body (JSON value or `FormData`).
  * @returns The decoded response body (`undefined` for 204 responses).
  * @throws {ApiError} When the request fails or the server returns an error.
  */
@@ -67,8 +79,7 @@ export async function apiRequest<T>(
     response = await fetch(`${API_BASE_URL}${path}`, {
       method: init.method ?? 'GET',
       credentials: 'same-origin',
-      headers: init.body === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      ...encodeBody(init.body),
     });
   } catch {
     throw new ApiError(0, { code: NETWORK_ERROR_CODE, message: 'Network error', details: [] });

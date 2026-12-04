@@ -10,5 +10,5 @@
 | [`api.md`](api.md) | Backend endpoints, error format |
 | [`data-model.md`](data-model.md) | Database tables |
 | [`exercise-format.md`](exercise-format.md) | Exercise JSON template specification (v1) |
-| `llm.md` | *(to write)* Models, agents, prompts, privacy layer, benchmark |
+| [`llm.md`](llm.md) | Models, LLM client, privacy layer, prompts, agents, retrieval |
 | [`changelog.md`](changelog.md) | Notable changes |

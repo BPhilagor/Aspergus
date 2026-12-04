@@ -10,6 +10,7 @@ import { useAsync } from '../../lib/useAsync';
 import { useNumericParam } from '../../lib/useNumericParam';
 import { useAuth } from '../auth/authContext';
 import { StudentList } from '../classes/StudentList';
+import { DocumentsPanel } from '../documents/DocumentsPanel';
 import { CreateSessionForm } from './CreateSessionForm';
 
 /**
@@ -75,15 +76,16 @@ export function ClassDetailPage() {
           ))}
         </ul>
       </section>
-      {isTeacher && (
-        <aside className="flex flex-col gap-6">
-          <CreateSessionForm onCreate={handleCreate} />
+      <aside className="flex flex-col gap-6">
+        {isTeacher && <CreateSessionForm onCreate={handleCreate} />}
+        <DocumentsPanel classId={classId} isTeacher={isTeacher} />
+        {isTeacher && (
           <section className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
             <h2 className="mb-3 text-lg font-semibold">{t('classes.students')}</h2>
             <StudentList classId={classId} />
           </section>
-        </aside>
-      )}
+        )}
+      </aside>
     </div>
   );
 }

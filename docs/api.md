@@ -24,6 +24,7 @@ prefix, for container healthchecks. FastAPI serves an OpenAPI explorer at `/docs
 | 404 | `not_found`, `invalid_join_code` |
 | 409 | `email_taken`, `already_member` |
 | 422 | `validation_error`, `invalid_template` |
+| 503 | `llm_unavailable`, `llm_invalid_output` (model unreachable or unusable output) |
 
 ## Endpoints
 
@@ -51,6 +52,13 @@ prefix, for container healthchecks. FastAPI serves an OpenAPI explorer at `/docs
 | POST | `/sessions/{id}/next` | member student, published | | `NextExercise`: resumes the pending attempt or serves the next unanswered exercise |
 | POST | `/attempts/{id}/hint` | attempt owner | | `Hint`; `409` when no hint is left |
 | POST | `/attempts/{id}/answer` | attempt owner | `{answer}` (number or option id, ≤ 100 chars) | `AnswerResult`; `409` if already answered, `422` if not a number |
+| POST | `/classes/{id}/documents` | owner teacher | multipart: `file` (PDF, `.md`, `.txt`, ≤ `MAX_UPLOAD_BYTES`), `title?` | `201 Document`; type checked against content, text extracted and chunked |
+| GET | `/classes/{id}/documents` | owner or member | | `Document[]` |
+| GET | `/documents/{id}/file` | owner or member | | The original file, inline, `X-Content-Type-Options: nosniff` |
+| GET | `/documents/{id}/chunks` | owner or member | | `Chunk[]` with their citation labels |
+| DELETE | `/documents/{id}` | owner teacher | | `204`, file removed |
+| GET | `/attempts/{id}/tutor` | attempt owner | | `TutorMessage[]` |
+| POST | `/attempts/{id}/tutor` | attempt owner | `{question}` (≤ 1000 chars) | `TutorReply`; see `llm.md` |
 
 ## Schemas
 
@@ -68,6 +76,11 @@ NextExercise = { done, total, answered, correct, attempt_id, position, hints_use
                  revealed_hints: string[], exercise: PublicExercise | null }
 AnswerResult = { correct, expected, explanation, misconception }
 Hint = { hint, hints_used, remaining }
+Document = { id, class_id, title, filename, kind: "pdf" | "md" | "txt", size_bytes, created_at, chunk_count }
+Chunk = { id, document_id, index, text, citation }          // citation: "doc:<document_id>#<index>"
+TutorMessage = { id, role: "student" | "tutor", content, citations: string[], model, created_at }
+TutorReply = { message: TutorMessage, sources: Citation[], sent_to_model: {role, content}[] }
+Citation = { citation, document_id, document_title, index, text }
 ```
 
 ### Solving flow

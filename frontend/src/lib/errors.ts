@@ -12,6 +12,8 @@ export const TRANSLATED_ERROR_CODES = [
   'validation_error',
   'network_error',
   'invalid_template',
+  'llm_unavailable',
+  'llm_invalid_output',
 ] as const;
 
 /**

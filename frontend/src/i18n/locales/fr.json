@@ -57,7 +57,9 @@
     "validation_error": "Certains champs sont invalides.",
     "network_error": "Le serveur est injoignable.",
     "generic": "Une erreur est survenue.",
-    "invalid_template": "L'exercice n'est pas valide :"
+    "invalid_template": "L'exercice n'est pas valide :",
+    "llm_unavailable": "Le tuteur est momentanément indisponible. Réessaie dans un instant.",
+    "llm_invalid_output": "Le modèle a donné une réponse inutilisable. Réessaie."
   },
   "sessions": {
     "title": "Séances",
@@ -115,5 +117,28 @@
     "doneTitle": "Séance terminée !",
     "score": "{{correct}} bonnes réponses sur {{total}}",
     "backToClasses": "Retour à mes classes"
+  },
+  "documents": {
+    "title": "Documents du cours",
+    "empty": "Aucun document.",
+    "fileLabel": "Fichier (PDF, Markdown ou texte)",
+    "titleLabel": "Titre (facultatif)",
+    "upload": "Ajouter le document",
+    "uploading": "Envoi…"
+  },
+  "tutor": {
+    "title": "Tuteur",
+    "intro": "Pose une question : le tuteur t'aide à trouver toi-même, sans donner la réponse.",
+    "questionLabel": "Ta question",
+    "placeholder": "Je ne comprends pas…",
+    "send": "Envoyer",
+    "thinking": "Le tuteur réfléchit…",
+    "source": "Source : {{title}}, passage {{index}}",
+    "openDocument": "Ouvrir le document",
+    "sentToModel": "Ce qui a été envoyé au modèle",
+    "sentExplanation": "Les noms sont remplacés par des pseudonymes, et les e-mails et numéros de téléphone sont retirés avant l'envoi."
+  },
+  "apertus": {
+    "badge": "Propulsé par Apertus · données traitées en Suisse"
   }
 }

@@ -3,11 +3,13 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as solvingApi from '../../api/solving';
+import * as tutorApi from '../../api/tutor';
 import type { NextExercise } from '../../api/types';
 import i18n from '../../i18n';
 import { PlayerPage } from './PlayerPage';
 
 vi.mock('../../api/solving');
+vi.mock('../../api/tutor');
 
 const PENDING: NextExercise = {
   done: false,
@@ -48,6 +50,7 @@ function renderPlayer() {
 describe('PlayerPage', () => {
   beforeEach(async () => {
     vi.resetAllMocks();
+    vi.mocked(tutorApi.fetchTutorMessages).mockResolvedValue([]);
     await i18n.changeLanguage('en');
   });
 
