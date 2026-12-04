@@ -232,7 +232,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | M1 | Fri 19:00 | Core loop | AUTH, CLS, FMT, SES-02/03, SOLVE-01..04, DOC-01..04, TUT-01..03 | DONE |
 | M2 | Fri 22:00 | AI pipeline | GEN-01..04, STAT-01/02/04 | DONE |
 | M3 | Sat 10:00 | Personalization | REM-01..03, PRIV-01, teacher dashboard | DONE |
-| M4 | Sat 12:00 | Winning features | P1 items: widgets, feedback/export, i18n, APX, DEMO | TODO |
+| M4 | Sat 12:00 | Winning features | P1 items: widgets, feedback/export, i18n, APX, DEMO | WIP |
 | M5 | Sat 13:30 | **Feature freeze** | Seed data, cache, README, docs, pitch rehearsal | TODO |
 | M6 | Sat 14:00 | Submission | Repository link sent to jury@swiss-ai-weeks.ch | TODO |
 

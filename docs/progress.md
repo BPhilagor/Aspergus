@@ -8,25 +8,37 @@ are tracked in [`specification.md`](specification.md).
 
 ## Current State
 
-- **Phase:** all P0 features and FB done (except tests with the real API); benchmark and polish next.
-- **Done:** AUTH, CLS, FMT v1, SES-01/03/05, SOLVE-01..05, DOC-01..05, TUT-01..03/06,
-  PRIV-01/02/04, DEMO-02, GEN-01..05, STAT-01..04, REM-01..03, FB-01..03, DEMO-01, LLM client and structured outputs; UI: login, classes,
-  class page with documents, student progress and "Review my gaps", review page, session editor with "Generate with Apertus"
-  and approval, class dashboard with AI summary, tutor reply review and dataset export, player with tutor panel.
-- **Checks:** backend 157 tests, ruff and `mypy --strict` clean; frontend 40 tests, ESLint,
-  Prettier, `tsc` and `vite build` clean; `docker compose config -q` passes.
-  **The tutor, generator, diagnosis and reminder have never talked to the real API** (no key yet).
+- **Phase:** every requirement that can be built without the API key is done. What is left
+  needs the key, Docker on a host, or people (pitch, submission).
+- **Done:** all P0 and P1 features, and FMT-02 (`short_text`, P2):
+  - AUTH, CLS, FMT (with widgets and short text), SES, SOLVE, DOC, TUT (with streaming), PRIV,
+    GEN, STAT, REM, FB, DEMO-01, APX-01/02, every UI page.
+  - Exercise form, exercise editing, student progress per session.
+  - Benchmark script (`python -m app.bench.run`).
+- **Checks:**
+  - Backend: 187 tests; ruff and `mypy --strict` are clean.
+  - Frontend: 75 tests; ESLint, Prettier, `tsc` and `vite build` are clean.
+  - `docker compose config -q` passes.
+  - Non-LLM endpoints answer in < 6 ms at p95 (`architecture.md`).
+  - **No LLM feature has talked to the real API yet** (no key): the tutor (plain and
+    streamed), the generator, the diagnosis and the reminder.
 - **In progress:** none.
-- **Next steps:**
-  1. **Human:** provide `PUBLICAI_API_KEY`, run `docker compose up --build` (NFR-01).
-  2. With the key: check the request format, measure 8b vs 70b (Q-04, Q-05), try the tutor and
-     the generator (how many templates pass the verifier first time? tune `generator_system`).
-  3. Benchmark (APX-02/03) once the key works.
-  4. Polish: widgets (FMT-06), streaming (TUT-05), demo rehearsal with the cache (DEMO-02).
-- **Blockers:** no API key in the agent environment.
-- **Notes:** "Apertus Learning" is a placeholder name until Q-02 is settled. In the agent
-  container, use `npx -y npm@10 install` (npm 9 crashes, see `setup.md`). Git has no identity
-  in the container; commits reuse the author of the setup commit.
+- **Next steps (all blocked on the key or a human):**
+  1. **Human:** provide `PUBLICAI_API_KEY` and run `docker compose up --build` (NFR-01, M0).
+  2. With the key:
+     - Check the request format and the streaming (`stream: true`).
+     - Run `python -m app.bench.run` on Apertus 8b, 70b and a reference model (Q-04..Q-06).
+     - Write the results and at least one weakness in `llm.md` (APX-03).
+     - Measure the tutor's time to first token (NFR-05).
+     - Read the Romansh replies (I18N-03).
+  3. Tune `generator_system` if the verifier pass rate is low; record the demo cache (DEMO-02).
+  4. Pitch rehearsal and submission (M5, M6).
+- **Blockers:** no API key in the agent environment; no Docker daemon (by design).
+- **Notes:**
+  - "Apertus Learning" is a placeholder name until Q-02 is settled.
+  - In the agent container, use `npx -y npm@10 install` (npm 9 crashes, see `setup.md`).
+  - Git has no identity in the container; commits reuse the author of the setup commit.
+  - Local dev database: demo class seeded (id 3).
 
 ---
 
@@ -102,4 +114,14 @@ When a question is answered, set its status to `Answered`, and record the answer
 - Demo seed (DEMO-01) in `app/demo/` (D-45).
 - Committed the demo seed (`40d76f7`) and seeded the local dev database.
 - Teacher feedback and JSONL dataset export (FB-01..03, UI-05, D-46).
-- **Next:** see Current State. The database schema changed: delete old SQLite files.
+- Committed feedback (`af26490`).
+- Student progress per session (UI-06) and the exercise "Edit" button (`feccc3a`).
+- Interactive widgets: fraction bars, number line and function graph (FMT-06, SOLVE-06,
+  SES-06, D-47). Only widget-bound values are sent to students (`708a175`).
+- Exercise form without JSON (SES-02, `bd591cc`).
+- Streamed tutor replies over SSE with safe cut points (TUT-05, D-48, `cf65061`).
+- Benchmark `app/bench/` with an exploratory Romansh case (APX-02, I18N-03, D-49, `5bd3adf`).
+- Measured non-LLM latency (NFR-05, `5b6dcbb`).
+- Short-text exercises checked against accepted answers (FMT-02, D-50, `30c7346`).
+- **Next:** see Current State. No schema change to existing tables this session (new JSON
+  fields only), so the local database stays valid.
