@@ -46,6 +46,22 @@ def test_parse_template_rejects_unknown_names() -> None:
         parse_template(numeric_raw(solution={"expr": "a + unknown"}))
 
 
+def test_parse_template_rejects_expression_inside_placeholder_braces() -> None:
+    with pytest.raises(TemplateError) as info:
+        parse_template(numeric_raw(prompt="Calcule {a + b}."))
+    assert "derived" in info.value.details[0].message
+    raw = mcq_raw()
+    raw["options"][1]["text"] = "{a + c}/{b + d}"
+    raw["params"] = {name: {"kind": "int", "min": 1, "max": 9} for name in "abcd"}
+    with pytest.raises(TemplateError):
+        parse_template(raw)
+
+
+def test_parse_template_accepts_braces_without_variables() -> None:
+    template = parse_template(numeric_raw(prompt="Soit l'ensemble {1, 2, 3}. Calcule {a}."))
+    assert isinstance(template, NumericTemplate)
+
+
 def test_parse_template_rejects_uncomputable_solution() -> None:
     raw = numeric_raw(params={"a": {"kind": "int", "min": 0, "max": 0}}, derived={})
     raw.update(constraints=[], hints=[], prompt="{a}", solution={"expr": "1/a"})

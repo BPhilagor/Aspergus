@@ -2,6 +2,7 @@
 
 import json
 import re
+from collections.abc import Callable
 from typing import Final
 
 from pydantic import BaseModel, ValidationError
@@ -55,6 +56,7 @@ def complete_structured[T: BaseModel](
     *,
     temperature: float = DEFAULT_TEMPERATURE,
     max_tokens: int = DEFAULT_MAX_TOKENS,
+    on_delta: Callable[[str], None] | None = None,
 ) -> StructuredResult[T]:
     """Ask for JSON matching a schema, feeding validation errors back on failure.
 
@@ -66,6 +68,7 @@ def complete_structured[T: BaseModel](
         pseudonymizer: Privacy layer.
         temperature: Sampling temperature.
         max_tokens: Maximum generated tokens per try.
+        on_delta: Receives the text deltas of every try, to show progress.
 
     Returns:
         The validated value, the raw completion and the number of tries.
@@ -75,7 +78,9 @@ def complete_structured[T: BaseModel](
     """
     conversation = list(messages)
     for tries in range(1, MAX_VALIDATION_RETRIES + 2):
-        result = client.complete(conversation, model, pseudonymizer, temperature, max_tokens)
+        result = client.complete(
+            conversation, model, pseudonymizer, temperature, max_tokens, on_delta=on_delta
+        )
         try:
             value = schema.model_validate_json(extract_json(result.content))
             return StructuredResult[T](value=value, raw=result, tries=tries)

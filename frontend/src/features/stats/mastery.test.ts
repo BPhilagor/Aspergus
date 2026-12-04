@@ -14,7 +14,15 @@ describe('mastery helpers', () => {
       display_name: 'Léa',
       answered: 1,
       skills: [
-        { skill: 'a', attempts: 1, correct: 1, success_rate: 1, mastery: 1, level: 'mastered' },
+        {
+          skill: 'a',
+          attempts: 1,
+          correct: 1,
+          success_rate: 1,
+          mastery: 1,
+          level: 'mastered',
+          history: [1],
+        },
       ],
     };
     expect(cellFor(student, 'a')?.mastery).toBe(1);

@@ -12,6 +12,7 @@ from app.services.classes import join_class
 from app.services.exceptions import NotFoundError, PermissionDeniedError
 from app.services.sessions import add_exercises, create_session, parse_templates
 from app.services.stats import (
+    HISTORY_LENGTH,
     MIN_CORRECT_SCORE,
     attempt_score,
     class_skill_stats,
@@ -60,6 +61,22 @@ def test_skill_stats_use_recent_attempts_for_mastery() -> None:
     assert (stat.attempts, stat.correct, stat.success_rate) == (10, 5, 0.5)
     assert stat.mastery == 1.0
     assert stat.level == MasteryLevel.MASTERED
+
+
+def test_skill_stats_keep_recent_scores_oldest_first() -> None:
+    attempts = [attempt("a", correct=False)] * HISTORY_LENGTH + [
+        attempt("a", correct=True, hints=2),
+        attempt("a", correct=True),
+    ]
+    (stat,) = skill_stats(attempts)
+    assert len(stat.history) == HISTORY_LENGTH
+    assert stat.history[-2:] == [pytest.approx(0.7), 1.0]
+    assert (
+        class_skill_stats(
+            [StudentStats(student_id=1, display_name="A", answered=1, skills=[stat])]
+        )[0].history
+        == []
+    )
 
 
 def test_class_skills_and_weak_skills() -> None:

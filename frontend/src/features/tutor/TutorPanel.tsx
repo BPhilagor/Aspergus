@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/Button';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { SentToModelDetails } from '../../components/SentToModelDetails';
+import { useStickToBottom } from '../../lib/useStickToBottom';
 import { stripCitationMarkers } from './citations';
 import { TutorMessageBubble } from './TutorMessageBubble';
 import { useTutor } from './useTutor';
@@ -18,12 +19,18 @@ export function TutorPanel({ attemptId }: { attemptId: number }) {
   const inputId = useId();
   const { messages, sources, lastSent, pending, draft, error, ask } = useTutor(attemptId);
   const [question, setQuestion] = useState('');
+  const {
+    ref: listRef,
+    onScroll,
+    follow,
+  } = useStickToBottom<HTMLUListElement>(`${messages.length}:${draft}:${pending}`);
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const text = question.trim();
     if (!text) return;
     setQuestion('');
+    follow();
     void ask(text);
   }
 
@@ -31,7 +38,13 @@ export function TutorPanel({ attemptId }: { attemptId: number }) {
     <aside className="flex flex-col gap-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
       <h2 className="text-lg font-semibold">{t('tutor.title')}</h2>
       <p className="text-sm text-slate-500">{t('tutor.intro')}</p>
-      <ul className="flex max-h-96 flex-col gap-3 overflow-y-auto" aria-live="polite">
+      {lastSent && <SentToModelDetails messages={lastSent} />}
+      <ul
+        ref={listRef}
+        onScroll={onScroll}
+        className="flex max-h-96 flex-col gap-3 overflow-y-auto"
+        aria-live="polite"
+      >
         {messages.map((message) => (
           <TutorMessageBubble key={message.id} message={message} sources={sources} />
         ))}
@@ -61,7 +74,6 @@ export function TutorPanel({ attemptId }: { attemptId: number }) {
           {t('tutor.send')}
         </Button>
       </form>
-      {lastSent && <SentToModelDetails messages={lastSent} />}
     </aside>
   );
 }

@@ -28,6 +28,8 @@ from app.services.classes import get_class_for_user, get_owned_class, list_stude
 HINT_PENALTY: Final[float] = 0.15
 MIN_CORRECT_SCORE: Final[float] = 0.5
 MASTERY_WINDOW: Final[int] = 5
+HISTORY_LENGTH: Final[int] = 12
+"""Number of recent attempt scores returned per student and skill."""
 WEAK_BELOW: Final[float] = 0.5
 MASTERED_FROM: Final[float] = 0.8
 MAX_WEAK_SKILLS: Final[int] = 3
@@ -86,6 +88,7 @@ def _skill_stat(skill: str, attempts: list[Attempt]) -> SkillStat:
         success_rate=round(correct / len(attempts), RATIO_DECIMALS),
         mastery=round(mastery, RATIO_DECIMALS),
         level=mastery_level(mastery),
+        history=[round(attempt_score(a), RATIO_DECIMALS) for a in attempts[-HISTORY_LENGTH:]],
     )
 
 

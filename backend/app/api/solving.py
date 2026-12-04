@@ -15,6 +15,12 @@ def next_exercise(session_id: int, db: DbSession, student: CurrentStudent) -> Ne
     return solving_service.next_exercise(db, student, session_id)
 
 
+@router.post("/sessions/{session_id}/restart")
+def restart_session(session_id: int, db: DbSession, student: CurrentStudent) -> NextExerciseOut:
+    """Start the session again from its first exercise; earlier answers stay in the statistics."""
+    return solving_service.restart_session(db, student, session_id)
+
+
 @router.post("/attempts/{attempt_id}/answer")
 def submit_answer(
     attempt_id: int, payload: AnswerRequest, db: DbSession, student: CurrentStudent

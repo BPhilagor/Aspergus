@@ -35,6 +35,12 @@ def test_teacher_authors_and_student_solves(client: TestClient) -> None:
     assert result.json()["correct"] is True
     assert student.post(f"/api/sessions/{sid}/next").json()["done"] is True
 
+    restarted = student.post(f"/api/sessions/{sid}/restart").json()
+    assert (restarted["done"], restarted["answered"]) == (False, 0)
+    assert restarted["previous_rounds"] == [{"number": 1, "answered": 1, "correct": 1}]
+    assert student.get(f"/api/sessions/{sid}").json()["answered"] == 0
+    assert client.post(f"/api/sessions/{sid}/restart").status_code == 403
+
 
 def test_invalid_import_returns_indexed_field_errors(client: TestClient) -> None:
     _, class_id = setup_class(client)

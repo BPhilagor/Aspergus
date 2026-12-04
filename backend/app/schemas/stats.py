@@ -2,7 +2,7 @@
 
 from enum import StrEnum
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class MasteryLevel(StrEnum):
@@ -22,6 +22,8 @@ class SkillStat(BaseModel):
     success_rate: float
     mastery: float
     level: MasteryLevel
+    history: list[float] = Field(default_factory=list)
+    """Scores (0 to 1) of the student's most recent attempts, oldest first; empty for the class."""
 
 
 class StudentStats(BaseModel):

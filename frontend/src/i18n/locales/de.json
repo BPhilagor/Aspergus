@@ -59,7 +59,9 @@
     "generic": "Ein Fehler ist aufgetreten.",
     "invalid_template": "Die Übung ist ungültig:",
     "llm_unavailable": "Der Tutor ist gerade nicht erreichbar. Versuch es gleich nochmal.",
-    "llm_invalid_output": "Das Modell hat eine unbrauchbare Antwort gegeben. Versuch es nochmal."
+    "llm_invalid_output": "Das Modell hat eine unbrauchbare Antwort gegeben. Versuch es nochmal.",
+    "nothing_to_review": "Du beherrschst alle geübten Kompetenzen: Im Moment gibt es nichts zu wiederholen.",
+    "no_practice_exercise": "Deine Lehrperson hat für diese Kompetenzen noch keine freigegebene Aufgabe. Die Wiederholung ist möglich, sobald sie welche hinzufügt."
   },
   "sessions": {
     "title": "Lektionen",
@@ -140,7 +142,8 @@
       },
       "accepted": "Akzeptierte Antworten (eine pro Zeile; Gross-/Kleinschreibung, Leerzeichen und Satzzeichen am Ende werden ignoriert)",
       "caseSensitive": "Gross-/Kleinschreibung beachten"
-    }
+    },
+    "randomValues": "Die Werte werden zufällig gezogen: Jede Schülerin und jeder Schüler erhält eigene, und jede Vorschau zeigt neue."
   },
   "player": {
     "progress": "{{answered}} von {{total}} Übungen erledigt",
@@ -157,7 +160,11 @@
     "next": "Weiter",
     "doneTitle": "Lektion abgeschlossen!",
     "score": "{{correct}} von {{total}} richtig",
-    "backToClasses": "Zurück zu meinen Klassen"
+    "backToClasses": "Zurück zu meinen Klassen",
+    "previousRounds": "Deine früheren Durchgänge",
+    "roundScore": "Durchgang {{number}}: {{correct}} von {{answered}}",
+    "restart": "Sitzung neu beginnen",
+    "noExercise": "Diese Sitzung hat noch keine Aufgabe zum Lösen. Schau später wieder vorbei."
   },
   "documents": {
     "title": "Kursunterlagen",
@@ -205,7 +212,13 @@
     "rejected_one": "{{count}} Übung vom Prüfer abgelehnt:",
     "rejected_other": "{{count}} Übungen vom Prüfer abgelehnt:",
     "untitled": "(ohne Aufgabentext)",
-    "sources": "Verwendete Kursauszüge:"
+    "sources": "Verwendete Kursauszüge:",
+    "stage": {
+      "writing": "Apertus schreibt die Aufgaben…",
+      "verifying": "Unser Code prüft jede Aufgabe…",
+      "repairing": "Apertus korrigiert die abgelehnten Aufgaben…",
+      "saving": "Speichern…"
+    }
   },
   "stats": {
     "openDashboard": "Übersicht",
@@ -234,7 +247,14 @@
     "correctOf": "{{correct}}/{{attempts}} richtig",
     "masteryValue": "Beherrschung {{percent}} %",
     "myProgress": "Mein Fortschritt",
-    "myEmpty": "Löse Übungen, um deinen Fortschritt pro Kompetenz zu sehen."
+    "myEmpty": "Löse Übungen, um deinen Fortschritt pro Kompetenz zu sehen.",
+    "historyLabel": "Letzte Versuche, vom ältesten zum neuesten: {{outcomes}}",
+    "outcome": {
+      "correct": "richtig",
+      "helped": "richtig mit Hinweisen",
+      "wrong": "falsch"
+    },
+    "historyLegend": "Balken: die letzten 12 Versuche zur Kompetenz, über alle Sitzungen (grün richtig, gelb mit Hinweisen, rot falsch). Prozent: Beherrschung = Mittel der letzten 5 Versuche."
   },
   "diagnosis": {
     "title": "KI-Zusammenfassung der Klasse",
@@ -272,5 +292,10 @@
     "numberLine": "Zahlenstrahl von {{min}} bis {{max}}",
     "functionGraph": "Graph von y = {{expression}}",
     "pickHint": "Klicke auf den Zahlenstrahl oder nutze die Pfeiltasten, um deine Antwort zu wählen."
+  },
+  "llm": {
+    "tokens_one": "{{count}} Token empfangen",
+    "tokens_other": "{{count}} Tokens empfangen",
+    "elapsed": "{{seconds}} s"
   }
 }

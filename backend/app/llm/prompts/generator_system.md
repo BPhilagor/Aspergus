@@ -1,5 +1,5 @@
 ---
-version: 1
+version: 2
 purpose: System prompt of the exercise generator (GEN-01, GEN-05); the format reference is inserted from exercise_format_reference.txt.
 ---
 You write exercises for school students, aged about 10 to 15, in a strict JSON

@@ -2,9 +2,9 @@ from datetime import UTC, datetime
 from itertools import count
 
 import pytest
-from sqlmodel import Session
+from sqlmodel import Session, col, select
 
-from app.models.session import Attempt
+from app.models.session import Attempt, Exercise, ExerciseSession, SessionRound
 from app.models.user import Language, User, UserRole
 from app.schemas.session import SessionCreateRequest, SessionUpdateRequest
 from app.services.exceptions import ConflictError, InvalidInputError, NotFoundError
@@ -13,10 +13,18 @@ from app.services.sessions import (
     add_exercises,
     create_session,
     parse_templates,
+    to_session_out,
     update_exercise,
     update_session,
 )
-from app.services.solving import next_exercise, reveal_hint, submit_answer
+from app.services.solving import (
+    _serve,
+    _serve_once,
+    next_exercise,
+    restart_session,
+    reveal_hint,
+    submit_answer,
+)
 from tests.factories import make_class, make_user, mcq_raw, numeric_raw
 
 NOW = datetime(2026, 12, 4, 12, 0, tzinfo=UTC)
@@ -164,3 +172,64 @@ def test_short_text_answer_is_checked_and_stored(db: Session) -> None:
     result = submit_answer(db, student, served.attempt_id, " berne ")
     assert result.correct
     assert result.expected == "Berne"
+
+
+def answer_all(db: Session, student: User, session_id: int, mcq_answer: str) -> None:
+    while (current := next_exercise(db, student, session_id)).attempt_id is not None:
+        is_mcq = current.exercise is not None and current.exercise.type == "mcq"
+        answer = mcq_answer if is_mcq else correct_numeric_answer(db, current.attempt_id)
+        submit_answer(db, student, current.attempt_id, answer)
+
+
+def test_restart_starts_a_new_round_and_keeps_earlier_scores(db: Session) -> None:
+    _, student, session_id = published_session(db)
+    answer_all(db, student, session_id, mcq_answer="b")
+    assert next_exercise(db, student, session_id).done
+
+    restarted = restart_session(db, student, session_id)
+    assert (restarted.done, restarted.answered, restarted.position) == (False, 0, 0)
+    assert [(r.number, r.answered, r.correct) for r in restarted.previous_rounds] == [(1, 2, 1)]
+    answer_all(db, student, session_id, mcq_answer="a")
+    done = next_exercise(db, student, session_id)
+    assert (done.done, done.answered, done.correct) == (True, 2, 2)
+    assert [r.correct for r in done.previous_rounds] == [1]
+    answered = db.exec(select(Attempt).where(col(Attempt.answered_at).is_not(None))).all()
+    assert len(answered) == 4
+
+
+def test_restart_resets_the_session_progress_shown_to_the_student(db: Session) -> None:
+    _, student, session_id = published_session(db)
+    answer_all(db, student, session_id, mcq_answer="a")
+    restart_session(db, student, session_id)
+    session = db.get(ExerciseSession, session_id)
+    assert session is not None
+    assert to_session_out(db, session, student).answered == 0
+
+
+def test_racing_next_requests_keep_a_single_pending_attempt(db: Session) -> None:
+    _, student, _session_id = published_session(db)
+    assert student.id is not None
+    exercise = db.exec(select(Exercise).order_by(col(Exercise.position))).first()
+    assert exercise is not None
+    other_request = _serve(db, student.id, exercise, 1, lambda: NOW)
+    kept = _serve_once(db, student.id, exercise, 2, lambda: NOW, floor=0)
+    assert kept.id == other_request.id
+    pending = db.exec(select(Attempt).where(col(Attempt.answered_at).is_(None))).all()
+    assert len(pending) == 1
+
+
+def test_restart_without_any_new_answer_creates_no_empty_round(db: Session) -> None:
+    _, student, session_id = published_session(db)
+    answer_all(db, student, session_id, mcq_answer="a")
+    restart_session(db, student, session_id)
+    restart_session(db, student, session_id)
+    again = restart_session(db, student, session_id)
+    assert [r.number for r in again.previous_rounds] == [1]
+    assert len(db.exec(select(SessionRound)).all()) == 1
+
+
+def test_restart_of_a_never_answered_session_does_nothing(db: Session) -> None:
+    _, student, session_id = published_session(db)
+    restarted = restart_session(db, student, session_id)
+    assert (restarted.answered, restarted.previous_rounds) == (0, [])
+    assert db.exec(select(SessionRound)).all() == []

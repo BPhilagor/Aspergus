@@ -10,8 +10,15 @@ import { ExerciseWidget } from '../../widgets/ExerciseWidget';
  * The widget is drawn with the expected answer, so its configuration can be checked (SES-06).
  *
  * @param props.exerciseId - Exercise to preview.
+ * @param props.parametric - Whether the template draws random values, which change on each preview.
  */
-export function ExercisePreviewPanel({ exerciseId }: { exerciseId: number }) {
+export function ExercisePreviewPanel({
+  exerciseId,
+  parametric,
+}: {
+  exerciseId: number;
+  parametric: boolean;
+}) {
   const { t } = useTranslation();
   const load = useCallback(() => previewExercise(exerciseId), [exerciseId]);
   const { data, error, reload } = useAsync(load);
@@ -19,6 +26,7 @@ export function ExercisePreviewPanel({ exerciseId }: { exerciseId: number }) {
   if (!data) return <p className="text-sm text-slate-500">{t('common.loading')}</p>;
   return (
     <div className="flex flex-col gap-2 rounded-lg bg-slate-50 p-3 text-sm">
+      {parametric && <p className="text-xs text-slate-500">{t('editor.randomValues')}</p>}
       <p className="font-medium">{data.exercise.prompt}</p>
       {data.exercise.options.length > 0 && (
         <ul className="list-disc pl-5">
@@ -44,13 +52,15 @@ export function ExercisePreviewPanel({ exerciseId }: { exerciseId: number }) {
         </p>
       ))}
       <p className="text-slate-600">{data.explanation}</p>
-      <button
-        type="button"
-        onClick={() => void reload()}
-        className="self-start text-accent underline"
-      >
-        {t('editor.redraw')}
-      </button>
+      {parametric && (
+        <button
+          type="button"
+          onClick={() => void reload()}
+          className="self-start text-accent underline"
+        >
+          {t('editor.redraw')}
+        </button>
+      )}
     </div>
   );
 }

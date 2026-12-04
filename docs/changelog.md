@@ -2,6 +2,46 @@
 
 Notable changes, newest first.
 
+## 2026-12-04: Restart sessions
+- **SOLVE-07:** students can restart any session, including review sessions, whatever their
+  score: "Restart the session" on the results screen, which also lists the earlier rounds'
+  scores. `POST /api/sessions/{id}/restart`; new `sessionround` table, created automatically
+  (D-54, replaces D-29). Every round counts in the mastery and its history.
+- Restarting a round without any answer does nothing, rounds without answers are not listed,
+  and students no longer see published sessions that have no validated exercise left (the
+  player explains it instead of showing an empty, restartable session).
+- **Review errors:** "Review my gaps" now explains why it cannot start (`nothing_to_review`,
+  `no_practice_exercise`) instead of a generic "some fields are invalid".
+- **Fix:** two simultaneous "next exercise" requests (for example a double render) created
+  two pending attempts for the same exercise; only one is kept now.
+- The heatmap legend explains that mastery is the mean of the last 5 attempts on the skill,
+  across all sessions (one session's score can differ from it).
+
+## 2026-12-04: Fixes after testing with a real model
+- **Generated exercises (GEN-02):** the verifier rejects templates whose answer depends on
+  values the student never sees (numbers written in the text while the solution uses random
+  parameters), and the format reference tells the model so (D-51). The preview explains that
+  values are drawn at random; "Draw again" only shows for parametric exercises.
+- **Generation progress:** `POST /api/sessions/{id}/generate/stream` sends `progress` events
+  (stage, tokens received); the form shows the current step, tokens and elapsed time (D-52).
+  Diagnosis and review show the same activity bar with elapsed time.
+- **Privacy:** pseudonyms copied by the model during repair are turned back into names, and the
+  dataset export now pseudonymizes exercise outputs and teacher corrections (D-53).
+- **Heatmap (STAT-01):** each cell shows the student's recent attempts as small bars (correct,
+  with hints, wrong) next to the mastery; `SkillStat.history` in the API. Students see their
+  own history in "My progress".
+- **Tutor:** the chat follows new text unless the student scrolled up; "What was sent to the
+  model" moved above the conversation, away from the send button.
+- **My progress:** long skill names wrap instead of overflowing.
+
+## 2026-12-04: First run with a real model
+- Tested tutor (plain and streamed), diagnosis and generator end to end against a local
+  `llama-server` (see `setup.md`, *Local model*). No code change was needed to use it.
+- **Fix (FMT-07):** texts with an expression in braces (`{a + c}`) are rejected; they were
+  shown as is. Braces without variables (`{1, 2, 3}`) stay allowed.
+- **Generator prompt v2:** a numeric answer is one number and a typed fraction is read as its
+  value, so a fraction answer uses the fraction's value, never a numerator alone.
+
 ## 2026-12-04: Short-text exercises
 - **FMT-02:** new `short_text` type: the teacher lists accepted answers (with placeholders,
   optional case sensitivity); answers are normalized and checked by code (D-50). Form,

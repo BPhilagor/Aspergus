@@ -18,6 +18,13 @@ Common fields of every template:
 
 Numeric only:
 - "solution": {"expr": "<expression>", "tolerance": 0}  (tolerance is absolute)
+  The answer is ONE number. Students may type it as 0.75, 0,75 or 3/4: a typed
+  fraction is read as its value. So when the prompt asks for a fraction, the
+  expression is the value of that fraction (e.g. "a/b + c/d", with tolerance 0.01),
+  never its numerator or denominator alone.
+  Every value the answer depends on must be shown in the prompt as a {placeholder}:
+  never write in the text a number that a param replaces, or the student would
+  see one number while the answer is computed from another.
 - "unit" (optional): short unit such as "cm"
 
 Multiple choice only:
@@ -27,7 +34,8 @@ Multiple choice only:
 - "shuffle": true
 
 Names of params and derived values: lowercase letters, digits and underscores,
-starting with a letter. Placeholders {name} may only use these names.
+starting with a letter. Placeholders {name} hold exactly one of these names: never write an expression such as
+{a + c} in a text; define it in "derived" and use its name.
 Expressions use + - * / // % **, comparisons, and, or, not, the functions
 abs, min, max, round, sqrt, floor, ceil, gcd, lcm, and the constants pi and e.
 No other function, no strings, no lists.

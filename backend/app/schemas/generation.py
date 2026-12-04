@@ -1,5 +1,6 @@
 """Request and response schemas of the exercise generator (GEN-01..05)."""
 
+from enum import StrEnum
 from typing import Annotated, Final
 
 from pydantic import BaseModel, Field, field_validator
@@ -74,6 +75,23 @@ class RejectedExercise(BaseModel):
     skill: str | None
     prompt: str | None
     issues: list[IssueOut]
+
+
+class GenerationStage(StrEnum):
+    """Step of a running generation, shown to the teacher while waiting."""
+
+    WRITING = "writing"
+    VERIFYING = "verifying"
+    REPAIRING = "repairing"
+    SAVING = "saving"
+
+
+class GenerationProgress(BaseModel):
+    """Progress of a running generation (``progress`` event of the stream)."""
+
+    stage: GenerationStage
+    tokens: int
+    """Text pieces received from the model so far, about one token each."""
 
 
 class GenerationOut(BaseModel):

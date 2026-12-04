@@ -59,7 +59,9 @@
     "generic": "Something went wrong.",
     "invalid_template": "The exercise is invalid:",
     "llm_unavailable": "The tutor is unavailable right now. Try again in a moment.",
-    "llm_invalid_output": "The model returned an unusable answer. Try again."
+    "llm_invalid_output": "The model returned an unusable answer. Try again.",
+    "nothing_to_review": "You master every skill you practised: nothing to review for now.",
+    "no_practice_exercise": "Your teacher has no validated exercise for these skills yet. The review will be possible once they add some."
   },
   "sessions": {
     "title": "Sessions",
@@ -140,7 +142,8 @@
       },
       "accepted": "Accepted answers (one per line; case, spaces and final punctuation are ignored)",
       "caseSensitive": "Case matters"
-    }
+    },
+    "randomValues": "Values are drawn at random: each student gets their own, and each preview shows new ones."
   },
   "player": {
     "progress": "{{answered}} of {{total}} exercises done",
@@ -157,7 +160,11 @@
     "next": "Continue",
     "doneTitle": "Session complete!",
     "score": "{{correct}} of {{total}} correct",
-    "backToClasses": "Back to my classes"
+    "backToClasses": "Back to my classes",
+    "previousRounds": "Your previous rounds",
+    "roundScore": "Round {{number}}: {{correct}} of {{answered}}",
+    "restart": "Restart the session",
+    "noExercise": "This session has no exercise to solve yet. Come back later."
   },
   "documents": {
     "title": "Course documents",
@@ -205,7 +212,13 @@
     "rejected_one": "{{count}} exercise rejected by the verifier:",
     "rejected_other": "{{count}} exercises rejected by the verifier:",
     "untitled": "(no prompt)",
-    "sources": "Course excerpts used:"
+    "sources": "Course excerpts used:",
+    "stage": {
+      "writing": "Apertus is writing the exercises…",
+      "verifying": "Our code is checking each exercise…",
+      "repairing": "Apertus is fixing the rejected exercises…",
+      "saving": "Saving…"
+    }
   },
   "stats": {
     "openDashboard": "Dashboard",
@@ -234,7 +247,14 @@
     "correctOf": "{{correct}}/{{attempts}} correct",
     "masteryValue": "Mastery {{percent}} %",
     "myProgress": "My progress",
-    "myEmpty": "Solve exercises to see your progress per skill."
+    "myEmpty": "Solve exercises to see your progress per skill.",
+    "historyLabel": "Recent attempts, oldest first: {{outcomes}}",
+    "outcome": {
+      "correct": "correct",
+      "helped": "correct with hints",
+      "wrong": "wrong"
+    },
+    "historyLegend": "Bars: last 12 attempts on the skill, across all sessions (green correct, amber with hints, red wrong). Percentage: mastery = mean of the last 5 attempts."
   },
   "diagnosis": {
     "title": "AI summary of the class",
@@ -272,5 +292,10 @@
     "numberLine": "Number line from {{min}} to {{max}}",
     "functionGraph": "Graph of y = {{expression}}",
     "pickHint": "Click on the line or use the arrow keys to choose your answer."
+  },
+  "llm": {
+    "tokens_one": "{{count}} token received",
+    "tokens_other": "{{count}} tokens received",
+    "elapsed": "{{seconds}} s"
   }
 }

@@ -14,6 +14,8 @@ export const TRANSLATED_ERROR_CODES = [
   'invalid_template',
   'llm_unavailable',
   'llm_invalid_output',
+  'nothing_to_review',
+  'no_practice_exercise',
 ] as const;
 
 /**

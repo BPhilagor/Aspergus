@@ -23,7 +23,7 @@ prefix, for container healthchecks. FastAPI serves an OpenAPI explorer at `/docs
 | 403 | `forbidden` (wrong role) |
 | 404 | `not_found`, `invalid_join_code` |
 | 409 | `email_taken`, `already_member` |
-| 422 | `validation_error`, `invalid_template` |
+| 422 | `validation_error`, `invalid_template`, `nothing_to_review`, `no_practice_exercise` (review requests) |
 | 503 | `llm_unavailable`, `llm_invalid_output` (model unreachable or unusable output) |
 
 ## Endpoints
@@ -41,7 +41,7 @@ prefix, for container healthchecks. FastAPI serves an OpenAPI explorer at `/docs
 | GET | `/classes/{id}` | owner or member | | `Class` (`404` if not visible) |
 | GET | `/classes/{id}/students` | owner teacher | | `Student[]`, sorted by name |
 | POST | `/classes/{id}/sessions` | owner teacher | `{title, description?, language}` | `201 Session` (unpublished) |
-| GET | `/classes/{id}/sessions` | owner or member | | `Session[]`: all for the teacher, published only for students |
+| GET | `/classes/{id}/sessions` | owner or member | | `Session[]`: all for the teacher; for students, published ones with at least one validated exercise |
 | GET | `/sessions/{id}` | owner, or member if published | | `Session` |
 | PATCH | `/sessions/{id}` | owner teacher | `{title?, description?, language?, published?}` | `Session`; publishing needs ≥ 1 validated exercise (`422`) |
 | GET | `/sessions/{id}/exercises` | owner teacher | | `Exercise[]` in order |
@@ -51,6 +51,7 @@ prefix, for container healthchecks. FastAPI serves an OpenAPI explorer at `/docs
 | DELETE | `/exercises/{id}` | owner teacher | | `204` |
 | GET | `/exercises/{id}/preview` | owner teacher | | `ExercisePreview`: a fresh random instance with its solution |
 | POST | `/sessions/{id}/next` | member student, published | | `NextExercise`: resumes the pending attempt or serves the next unanswered exercise |
+| POST | `/sessions/{id}/restart` | member student, published | | `NextExercise` of a new round, from the first exercise (SOLVE-07); does nothing if the current round has no answer |
 | POST | `/attempts/{id}/hint` | attempt owner | | `Hint`; `409` when no hint is left |
 | POST | `/attempts/{id}/answer` | attempt owner | `{answer}` (number or option id, ≤ 100 chars) | `AnswerResult`; `409` if already answered, `422` if not a number |
 | POST | `/classes/{id}/documents` | owner teacher | multipart: `file` (PDF, `.md`, `.txt`, ≤ `MAX_UPLOAD_BYTES`), `title?` | `201 Document`; type checked against content, text extracted and chunked |
@@ -61,7 +62,7 @@ prefix, for container healthchecks. FastAPI serves an OpenAPI explorer at `/docs
 | GET | `/classes/{id}/stats` | owner teacher | | `ClassStats` (STAT-01, 02) |
 | POST | `/classes/{id}/diagnosis` | owner teacher | | `Diagnosis`; `422` if the class has no answers (no model call), `503` if the model fails (STAT-03) |
 | GET | `/classes/{id}/stats/me` | member student | | `StudentStats`: own mastery per skill (STAT-04) |
-| POST | `/classes/{id}/remediation` | member student | | `201 Remediation` with `sent_to_model`; `422` if nothing to review or no exercise available (REM-01, 02) |
+| POST | `/classes/{id}/remediation` | member student | | `201 Remediation` with `sent_to_model`; `422 nothing_to_review` if every skill is mastered, `422 no_practice_exercise` if no validated class exercise practises the weak skills (REM-01, 02) |
 | GET | `/classes/{id}/remediations` | member student | | `Remediation[]`, own reviews, newest first |
 | GET | `/remediations/{id}` | owning student | | `Remediation` (`sent_to_model` empty) |
 | PUT | `/feedback` | teacher of the output's class | `{kind: "exercise" \| "tutor_reply", target_id, rating: "up" \| "down", comment?}` | `Feedback`; replaces a previous rating; `422` for teacher-written exercises (FB-01, 02) |
@@ -72,6 +73,7 @@ prefix, for container healthchecks. FastAPI serves an OpenAPI explorer at `/docs
 | POST | `/attempts/{id}/tutor` | attempt owner | `{question}` (≤ 1000 chars) | `TutorReply`; see `llm.md` |
 | POST | `/attempts/{id}/tutor/stream` | attempt owner | `{question}` | `text/event-stream`: `delta` events `{text}`, then `done` with `TutorReply`, or `error` with the error body (TUT-05). Access errors are normal HTTP errors |
 | POST | `/sessions/{id}/generate` | owner teacher | `GenerationRequest` (`types` only `numeric` and `mcq`) | `201 GenerationOut`; `503 llm_unavailable` or `llm_invalid_output` when the model fails; see `llm.md` |
+| POST | `/sessions/{id}/generate/stream` | owner teacher | `GenerationRequest` | `text/event-stream`: `progress` events `GenerationProgress`, then `done` with `GenerationOut`, or `error` with the error body. Access errors are normal HTTP errors |
 
 ## Schemas
 
@@ -81,13 +83,16 @@ Class   = { id, name, teacher_id, join_code: string | null }   // join_code only
 Student = { id, display_name }
 Session = { id, class_id, title, description, language, published, exercise_count, answered }
           // exercise_count counts only validated exercises for students;
-          // answered = exercises the viewing student answered (null for teachers, UI-06)
+          // answered = exercises the viewing student answered in their current round
+          // (null for teachers, UI-06)
 Exercise = { id, session_id, position, origin: "teacher" | "llm", validated, template }
 PublicExercise = { type, skill, difficulty, language, prompt, values, options: {id, text}[],
                    unit, widget, hint_count }   // no solution, no correctness, no misconceptions
 ExercisePreview = { exercise: PublicExercise, hints: string[], explanation, expected }
-NextExercise = { done, total, answered, correct, attempt_id, position, hints_used,
-                 revealed_hints: string[], exercise: PublicExercise | null }
+NextExercise = { done, total, answered, correct,               // current round only
+                 previous_rounds: { number, answered, correct }[], // earlier rounds with answers
+                 attempt_id, position, hints_used, revealed_hints: string[],
+                 exercise: PublicExercise | null }
 AnswerResult = { correct, expected, explanation, misconception }
 Hint = { hint, hints_used, remaining }
 Document = { id, class_id, title, filename, kind: "pdf" | "md" | "txt", size_bytes, created_at, chunk_count }
@@ -95,7 +100,8 @@ Chunk = { id, document_id, index, text, citation }          // citation: "doc:<d
 TutorMessage = { id, role: "student" | "tutor", content, citations: string[], model, created_at }
 TutorReply = { message: TutorMessage, sources: Citation[], sent_to_model: {role, content}[] }
 Citation = { citation, document_id, document_title, index, text }
-SkillStat = { skill, attempts, correct, success_rate, mastery, level: "weak" | "developing" | "mastered" }
+SkillStat = { skill, attempts, correct, success_rate, mastery, level: "weak" | "developing" | "mastered",
+              history: number[] }   // scores of the last 12 attempts, oldest first; [] at class level
 StudentStats = { student_id, display_name, answered, skills: SkillStat[] }
 ClassStats = { class_id, answered, skills: SkillStat[],      // class level, mastery = mean of students
                students: StudentStats[],                    // every member, even without answers
@@ -114,6 +120,8 @@ GenerationRequest = { objectives (1–1000 chars), skills?: string[] (≤ 5 dott
                       types?: ("numeric" | "mcq")[] (default both),
                       language?: "fr" | "de" | "it" | "en" (default: session language),
                       use_documents?: bool (default true) }
+GenerationProgress = { stage: "writing" | "verifying" | "repairing" | "saving",
+                       tokens }   // text pieces received from the model, about one token each
 GenerationOut = { id, model, prompt_version, exercises: Exercise[],   // origin "llm", validated false
                   rejected: { index, skill, prompt, issues: {loc, message}[] }[],
                   repaired, sources: Citation[], sent_to_model: {role, content}[] }
@@ -125,8 +133,11 @@ GenerationOut = { id, model, prompt_version, exercises: Exercise[],   // origin 
    instance. Calling it again returns the same attempt until it is answered (resume).
 2. `POST /attempts/{id}/hint` reveals hints one by one; they are counted (SOLVE-04).
 3. `POST /attempts/{id}/answer` checks the answer server-side and stores it. Each
-   exercise is answered once per student; then `next` moves on, and returns
+   exercise is answered once per round; then `next` moves on, and returns
    `done: true` with the score at the end.
+4. `POST /sessions/{id}/restart` starts a new round (D-54). Earlier rounds keep their
+   scores (`previous_rounds`) and their attempts still count in the statistics. Two
+   concurrent `next` calls keep a single pending attempt.
 
 Emails are stored lower-cased. A class that exists but is not visible to the
 caller returns `404`, so its existence is not leaked (CLS-04).

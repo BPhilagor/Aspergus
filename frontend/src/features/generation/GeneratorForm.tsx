@@ -1,11 +1,12 @@
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { generateExercises } from '../../api/generation';
-import type { ExerciseType, GenerationResult, Language } from '../../api/types';
+import type { ExerciseType, GenerationProgress, GenerationResult, Language } from '../../api/types';
 import { Button } from '../../components/Button';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { FormField } from '../../components/FormField';
 import { LanguageSelect } from '../../components/LanguageSelect';
+import { LlmActivity } from '../../components/LlmActivity';
 import {
   DEFAULT_GENERATED_DIFFICULTY,
   DEFAULT_GENERATED_EXERCISES,
@@ -49,6 +50,7 @@ export function GeneratorForm({ sessionId, language, onGenerated }: GeneratorFor
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [result, setResult] = useState<GenerationResult | null>(null);
+  const [progress, setProgress] = useState<GenerationProgress | null>(null);
 
   function toggleType(type: ExerciseType) {
     setTypes((current) =>
@@ -61,16 +63,21 @@ export function GeneratorForm({ sessionId, language, onGenerated }: GeneratorFor
     setPending(true);
     setError(null);
     setResult(null);
+    setProgress(null);
     try {
-      const generated = await generateExercises(sessionId, {
-        objectives: objectives.trim(),
-        skills: parseSkills(skills),
-        count,
-        difficulty,
-        types,
-        language: targetLanguage,
-        use_documents: useDocuments,
-      });
+      const generated = await generateExercises(
+        sessionId,
+        {
+          objectives: objectives.trim(),
+          skills: parseSkills(skills),
+          count,
+          difficulty,
+          types,
+          language: targetLanguage,
+          use_documents: useDocuments,
+        },
+        setProgress,
+      );
       setResult(generated);
       await onGenerated();
     } catch (caught) {
@@ -162,9 +169,11 @@ export function GeneratorForm({ sessionId, language, onGenerated }: GeneratorFor
         </Button>
       </form>
       {pending && (
-        <p role="status" className="text-sm text-slate-500">
-          {t('generator.pendingHint')}
-        </p>
+        <LlmActivity
+          label={t(`generator.stage.${progress?.stage ?? 'writing'}`)}
+          tokens={progress?.tokens ?? 0}
+          hint={t('generator.pendingHint')}
+        />
       )}
       <ErrorMessage error={error} />
       {result && <GenerationReport result={result} />}

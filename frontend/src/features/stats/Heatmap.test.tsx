@@ -11,6 +11,7 @@ const stat = (skill: string, mastery: number, level: SkillStat['level']): SkillS
   success_rate: 0.5,
   mastery,
   level,
+  history: [0, 0.7, 1],
 });
 
 const STUDENTS: StudentStats[] = [
@@ -30,5 +31,10 @@ describe('Heatmap', () => {
     const noah = screen.getByRole('row', { name: /Noah/ });
     expect(within(noah).getByText('–')).toBeInTheDocument();
     expect(screen.getByText('To review')).toBeInTheDocument();
+    expect(
+      within(lea).getByRole('img', {
+        name: 'Recent attempts, oldest first: wrong, correct with hints, correct',
+      }),
+    ).toBeInTheDocument();
   });
 });

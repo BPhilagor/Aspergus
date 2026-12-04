@@ -8,6 +8,7 @@ unvalidated LLM exercises that the teacher must approve (GEN-04).
 
 import json
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Final
 
@@ -16,7 +17,7 @@ from sqlmodel import Session
 from app.core.config import Settings
 from app.llm.client import ChatMessage, ChatRole, LLMClient
 from app.llm.constants import LANGUAGE_NAMES
-from app.llm.privacy import Pseudonymizer
+from app.llm.privacy import Pseudonymizer, map_strings
 from app.llm.prompts import load_prompt, load_prompt_asset
 from app.llm.retrieval import RetrievedChunk, retrieve, skill_words
 from app.llm.structured import StructuredResult, complete_structured
@@ -27,7 +28,9 @@ from app.schemas.exercise import ExerciseTemplate, ExerciseType
 from app.schemas.generation import (
     GeneratedBatch,
     GenerationOut,
+    GenerationProgress,
     GenerationRequest,
+    GenerationStage,
     IssueOut,
     RejectedExercise,
 )
@@ -44,6 +47,8 @@ logger = logging.getLogger(__name__)
 GENERATION_TEMPERATURE: Final[float] = 0.7
 GENERATION_MAX_TOKENS: Final[int] = 4000
 GENERATION_TOP_K: Final[int] = 5
+PROGRESS_EVERY_TOKENS: Final[int] = 10
+"""Report progress every this many tokens, so the stream stays light."""
 SYSTEM_PROMPT: Final[str] = "generator_system"
 REQUEST_PROMPT: Final[str] = "generator_request"
 REPAIR_PROMPT: Final[str] = "generator_repair"
@@ -189,6 +194,53 @@ def _repair_message(failures: list[_Failure]) -> ChatMessage:
     return ChatMessage(role=ChatRole.USER, content=content)
 
 
+type ProgressSink = Callable[[GenerationProgress], None]
+"""Receives the progress of a generation."""
+
+
+class _ProgressReporter:
+    """Counts the model's tokens and reports the current stage to a sink."""
+
+    def __init__(self, sink: ProgressSink | None) -> None:
+        """Start at the writing stage.
+
+        Args:
+            sink: Receiver of progress updates; ``None`` reports nothing.
+        """
+        self._sink = sink
+        self._stage = GenerationStage.WRITING
+        self._tokens = 0
+
+    @property
+    def on_delta(self) -> Callable[[str], None] | None:
+        """Delta callback for the client, or ``None`` to call the model without streaming."""
+        return self._count if self._sink else None
+
+    def stage(self, stage: GenerationStage) -> None:
+        """Enter a stage and report it.
+
+        Args:
+            stage: New stage.
+        """
+        self._stage = stage
+        self._emit()
+
+    def _count(self, _delta: str) -> None:
+        """Count one streamed delta, reporting every `PROGRESS_EVERY_TOKENS`.
+
+        Args:
+            _delta: Text delta (only counted).
+        """
+        self._tokens += 1
+        if self._tokens % PROGRESS_EVERY_TOKENS == 0:
+            self._emit()
+
+    def _emit(self) -> None:
+        """Send the current stage and token count to the sink."""
+        if self._sink:
+            self._sink(GenerationProgress(stage=self._stage, tokens=self._tokens))
+
+
 @dataclass(frozen=True)
 class _ModelCall:
     """Everything needed to call the generation model."""
@@ -196,6 +248,7 @@ class _ModelCall:
     llm: LLMClient
     model: str
     privacy: Pseudonymizer
+    progress: _ProgressReporter
 
 
 def _ask(call: _ModelCall, messages: list[ChatMessage]) -> StructuredResult[GeneratedBatch]:
@@ -216,7 +269,29 @@ def _ask(call: _ModelCall, messages: list[ChatMessage]) -> StructuredResult[Gene
         call.privacy,
         temperature=GENERATION_TEMPERATURE,
         max_tokens=GENERATION_MAX_TOKENS,
+        on_delta=call.progress.on_delta,
     )
+
+
+def _restore_names(call: _ModelCall, raws: list[dict[str, object]]) -> list[dict[str, object]]:
+    """Put real names back where the model copied pseudonyms (PRIV-02).
+
+    The model only sees pseudonyms, for example when a rejected template that
+    mentions a student's first name is sent back for repair. Exercises must show
+    what the model meant, never ``Student_7``.
+
+    Args:
+        call: Model call, with the class pseudonymizer.
+        raws: Raw templates from the model.
+
+    Returns:
+        The templates with every pseudonym replaced by the real name.
+    """
+    return [
+        restored
+        for raw in raws
+        if isinstance(restored := map_strings(raw, call.privacy.reidentify), dict)
+    ]
 
 
 def _repair(
@@ -236,6 +311,7 @@ def _repair(
         The number of repaired templates and of model calls made.
     """
     failures, outcome.failures = outcome.failures, []
+    call.progress.stage(GenerationStage.REPAIRING)
     try:
         repair = _ask(call, [*conversation, _repair_message(failures)])
     except ExternalServiceError:
@@ -243,9 +319,11 @@ def _repair(
         outcome.failures = failures
         return 0, 0
     batch = repair.value
+    call.progress.stage(GenerationStage.VERIFYING)
     accepted_before = len(outcome.accepted)
+    corrected = _restore_names(call, batch.exercises)
     verify_batch(
-        [(f.index, raw) for f, raw in zip(failures, batch.exercises, strict=False)], target, outcome
+        [(f.index, raw) for f, raw in zip(failures, corrected, strict=False)], target, outcome
     )
     outcome.failures += failures[len(batch.exercises) :]
     return len(outcome.accepted) - accepted_before, repair.tries
@@ -277,6 +355,7 @@ def generate_exercises(
     teacher: User,
     session_id: int,
     request: GenerationRequest,
+    progress: ProgressSink | None = None,
 ) -> GenerationOut:
     """Generate, verify and store exercises for the teacher's review.
 
@@ -287,6 +366,8 @@ def generate_exercises(
         teacher: Current user; must own the session.
         session_id: Session receiving the exercises.
         request: Objectives, skills, count, difficulty, types and language.
+        progress: Receives the stage and token count while the model writes
+            (the model is then called in streaming mode).
 
     Returns:
         The stored exercises (unvalidated), the rejected templates and the sources.
@@ -300,17 +381,27 @@ def generate_exercises(
         types=request.types,
         allowed_refs=retrieved_labels(retrieved),
     )
-    call = _ModelCall(llm, settings.llm_model_generation, class_pseudonymizer(db, session.class_id))
+    reporter = _ProgressReporter(progress)
+    call = _ModelCall(
+        llm, settings.llm_model_generation, class_pseudonymizer(db, session.class_id), reporter
+    )
     messages = build_generation_messages(request, language, retrieved)
+    reporter.stage(GenerationStage.WRITING)
     first = _ask(call, messages)
     llm_calls = first.tries
+    reporter.stage(GenerationStage.VERIFYING)
     outcome = _Outcome()
-    verify_batch(list(enumerate(first.value.exercises[: request.count])), target, outcome)
+    verify_batch(
+        list(enumerate(_restore_names(call, first.value.exercises[: request.count]))),
+        target,
+        outcome,
+    )
     repaired = 0
     if outcome.failures:
         conversation = [*messages, ChatMessage(role=ChatRole.ASSISTANT, content=first.raw.content)]
         repaired, repair_calls = _repair(call, conversation, target, outcome)
         llm_calls += repair_calls
+    reporter.stage(GenerationStage.SAVING)
     run = _store_run(
         db,
         call=call,

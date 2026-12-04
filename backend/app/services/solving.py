@@ -20,6 +20,7 @@ from app.schemas.exercise import ExerciseInstance
 from app.schemas.solving import AnswerResult, HintOut, NextExerciseOut
 from app.services.exceptions import ConflictError, NotFoundError
 from app.services.exercise_engine import check_answer, instantiate, load_template, to_public
+from app.services.rounds import round_floors, round_scores, start_round
 from app.services.sessions import get_visible_session
 
 logger = logging.getLogger(__name__)
@@ -95,7 +96,7 @@ def next_exercise(
     seed_source: SeedSource = random_seed,
     clock: Clock = utc_now,
 ) -> NextExerciseOut:
-    """Serve the first unanswered exercise, resuming a pending one if any.
+    """Serve the first exercise not answered in the current round, resuming a pending one.
 
     Args:
         db: Database session.
@@ -111,20 +112,23 @@ def next_exercise(
     if student.id is None:
         raise ValueError("Student must be persisted")
     exercises = _student_exercises(db, session_id)
-    attempts = _session_attempts(db, student.id, session_id)
+    every_attempt = _session_attempts(db, student.id, session_id)
+    floors = round_floors(db, student.id, session_id)
+    attempts = [a for a in every_attempt if a.id is not None and a.id > floors[-1]]
     answered = {a.exercise_id: a for a in attempts if a.answered_at is not None}
     progress = NextExerciseOut(
         done=False,
         total=len(exercises),
         answered=len(answered),
         correct=sum(bool(a.correct) for a in answered.values()),
+        previous_rounds=round_scores(every_attempt, floors),
     )
     pending = next((e for e in exercises if e.id not in answered), None)
     if pending is None:
         return progress.model_copy(update={"done": True})
     attempt = next(
         (a for a in attempts if a.exercise_id == pending.id and a.answered_at is None), None
-    ) or _serve(db, student.id, pending, seed_source(), clock)
+    ) or _serve_once(db, student.id, pending, seed_source(), clock, floor=floors[-1])
     instance = rebuild_instance(attempt, pending)
     return progress.model_copy(
         update={
@@ -135,6 +139,70 @@ def next_exercise(
             "exercise": to_public(instance),
         }
     )
+
+
+def restart_session(
+    db: Session,
+    student: User,
+    session_id: int,
+    seed_source: SeedSource = random_seed,
+    clock: Clock = utc_now,
+) -> NextExerciseOut:
+    """Start a new round of a session, whatever the previous score (SOLVE-07).
+
+    Args:
+        db: Database session.
+        student: Current user; must see the published session.
+        session_id: Session identifier.
+        seed_source: Source of instance seeds, injected for tests.
+        clock: Time source, injected for tests.
+
+    Returns:
+        The first exercise of the new round, with the scores of earlier rounds.
+    """
+    get_visible_session(db, student, session_id)
+    if student.id is None:
+        raise ValueError("Student must be persisted")
+    start_round(db, student.id, session_id)
+    return next_exercise(db, student, session_id, seed_source, clock)
+
+
+def _serve_once(
+    db: Session, student_id: int, exercise: Exercise, seed: int, clock: Clock, *, floor: int
+) -> Attempt:
+    """Serve an exercise, keeping a single pending attempt if two requests raced.
+
+    The player may ask for the next exercise twice at once (for example a double
+    render); both requests then create an attempt. The oldest one is kept.
+
+    Args:
+        db: Database session.
+        student_id: Student identifier.
+        exercise: Served exercise.
+        seed: Seed of the instance.
+        clock: Time source.
+        floor: Attempt id after which the current round starts.
+
+    Returns:
+        The pending attempt to use.
+    """
+    served = _serve(db, student_id, exercise, seed, clock)
+    statement = (
+        select(Attempt)
+        .where(
+            Attempt.student_id == student_id,
+            Attempt.exercise_id == exercise.id,
+            col(Attempt.answered_at).is_(None),
+            col(Attempt.id) > floor,
+            col(Attempt.id) <= served.id,
+        )
+        .order_by(col(Attempt.id))
+    )
+    kept, *duplicates = db.exec(statement).all()
+    for duplicate in duplicates:
+        db.delete(duplicate)
+    db.commit()
+    return kept
 
 
 def _serve(db: Session, student_id: int, exercise: Exercise, seed: int, clock: Clock) -> Attempt:

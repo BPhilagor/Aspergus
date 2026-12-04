@@ -5,6 +5,7 @@ import type { Diagnosis } from '../../api/types';
 import { ApertusBadge } from '../../components/ApertusBadge';
 import { Button } from '../../components/Button';
 import { ErrorMessage } from '../../components/ErrorMessage';
+import { LlmActivity } from '../../components/LlmActivity';
 import { SentToModelDetails } from '../../components/SentToModelDetails';
 
 /**
@@ -39,6 +40,7 @@ export function DiagnosisCard({ classId }: { classId: number }) {
         </Button>
       </div>
       {!diagnosis && !pending && <p className="text-sm text-slate-500">{t('diagnosis.intro')}</p>}
+      {pending && <LlmActivity label={t('diagnosis.pending')} />}
       <ErrorMessage error={error} />
       {diagnosis && (
         <div aria-live="polite" className="flex flex-col gap-2">

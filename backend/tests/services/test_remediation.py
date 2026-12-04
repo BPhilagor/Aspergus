@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 
 import pytest
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app.core.config import Settings
 from app.models.classroom import Classroom
@@ -12,7 +12,7 @@ from app.schemas.session import SessionCreateRequest, SessionUpdateRequest
 from app.schemas.stats import MasteryLevel, SkillStat
 from app.services.classes import join_class
 from app.services.documents import UploadedFile, upload_document
-from app.services.exceptions import InvalidInputError, NotFoundError
+from app.services.exceptions import ErrorCode, InvalidInputError, NotFoundError
 from app.services.remediation import (
     EXERCISES_PER_SKILL,
     get_remediation,
@@ -141,6 +141,22 @@ def test_nothing_to_review_when_everything_is_mastered(db: Session, tmp_path: Pa
     _, student, classroom = make_class(db)
     assert classroom.id is not None
     llm, transport = fake_client([])
-    with pytest.raises(InvalidInputError):
+    with pytest.raises(InvalidInputError) as caught:
         start_remediation(db, llm, SETTINGS, student=student, class_id=classroom.id)
+    assert caught.value.code == ErrorCode.NOTHING_TO_REVIEW
+    assert transport.payloads == []
+
+
+def test_no_practice_exercise_when_the_class_has_no_validated_one(
+    db: Session, tmp_path: Path
+) -> None:
+    _, student, class_id, _ = setup(db, tmp_path)
+    for exercise in db.exec(select(Exercise)).all():
+        exercise.validated = False
+        db.add(exercise)
+    db.commit()
+    llm, transport = fake_client([])
+    with pytest.raises(InvalidInputError) as caught:
+        start_remediation(db, llm, SETTINGS, student=student, class_id=class_id)
+    assert caught.value.code == ErrorCode.NO_PRACTICE_EXERCISE
     assert transport.payloads == []

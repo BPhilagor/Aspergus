@@ -6,13 +6,26 @@ from app.models.session import MAX_ANSWER_LENGTH
 from app.schemas.exercise import PublicExercise
 
 
+class RoundScore(BaseModel):
+    """Score of one finished or abandoned round of a session (SOLVE-07)."""
+
+    number: int
+    answered: int
+    correct: int
+
+
 class NextExerciseOut(BaseModel):
-    """The next exercise of a session, or `done` when every exercise is answered."""
+    """The next exercise of the current round, or `done` when every exercise is answered.
+
+    `answered` and `correct` count the current round only; `previous_rounds` lists
+    the scores of the earlier rounds, oldest first.
+    """
 
     done: bool
     total: int
     answered: int
     correct: int
+    previous_rounds: list[RoundScore] = Field(default_factory=list)
     attempt_id: int | None = None
     position: int | None = None
     hints_used: int = 0

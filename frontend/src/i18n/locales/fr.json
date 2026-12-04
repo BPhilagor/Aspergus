@@ -59,7 +59,9 @@
     "generic": "Une erreur est survenue.",
     "invalid_template": "L'exercice n'est pas valide :",
     "llm_unavailable": "Le tuteur est momentanément indisponible. Réessaie dans un instant.",
-    "llm_invalid_output": "Le modèle a donné une réponse inutilisable. Réessaie."
+    "llm_invalid_output": "Le modèle a donné une réponse inutilisable. Réessaie.",
+    "nothing_to_review": "Tu maîtrises toutes les compétences travaillées : rien à revoir pour l’instant.",
+    "no_practice_exercise": "Ton enseignant n’a pas encore d’exercice validé pour ces compétences. La révision sera possible quand il en aura ajouté."
   },
   "sessions": {
     "title": "Séances",
@@ -140,7 +142,8 @@
       },
       "accepted": "Réponses acceptées (une par ligne ; majuscules, espaces et ponctuation finale ignorés)",
       "caseSensitive": "Respecter les majuscules"
-    }
+    },
+    "randomValues": "Les valeurs sont tirées au hasard : chaque élève reçoit les siennes, et chaque aperçu en montre de nouvelles."
   },
   "player": {
     "progress": "{{answered}} sur {{total}} exercices faits",
@@ -157,7 +160,11 @@
     "next": "Continuer",
     "doneTitle": "Séance terminée !",
     "score": "{{correct}} bonnes réponses sur {{total}}",
-    "backToClasses": "Retour à mes classes"
+    "backToClasses": "Retour à mes classes",
+    "previousRounds": "Tes essais précédents",
+    "roundScore": "Essai {{number}} : {{correct}} sur {{answered}}",
+    "restart": "Recommencer la séance",
+    "noExercise": "Cette séance n’a pas encore d’exercice à résoudre. Reviens plus tard."
   },
   "documents": {
     "title": "Documents du cours",
@@ -205,7 +212,13 @@
     "rejected_one": "{{count}} exercice refusé par le vérificateur :",
     "rejected_other": "{{count}} exercices refusés par le vérificateur :",
     "untitled": "(sans énoncé)",
-    "sources": "Extraits du cours utilisés :"
+    "sources": "Extraits du cours utilisés :",
+    "stage": {
+      "writing": "Apertus rédige les exercices…",
+      "verifying": "Notre code vérifie chaque exercice…",
+      "repairing": "Apertus corrige les exercices refusés…",
+      "saving": "Enregistrement…"
+    }
   },
   "stats": {
     "openDashboard": "Tableau de bord",
@@ -234,7 +247,14 @@
     "correctOf": "{{correct}}/{{attempts}} juste(s)",
     "masteryValue": "Maîtrise {{percent}} %",
     "myProgress": "Ma progression",
-    "myEmpty": "Résous des exercices pour voir ta progression par compétence."
+    "myEmpty": "Résous des exercices pour voir ta progression par compétence.",
+    "historyLabel": "Derniers essais, du plus ancien au plus récent : {{outcomes}}",
+    "outcome": {
+      "correct": "juste",
+      "helped": "juste avec indices",
+      "wrong": "faux"
+    },
+    "historyLegend": "Barres : 12 derniers essais sur la compétence, toutes séances confondues (vert juste, ambre avec indices, rouge faux). Pourcentage : maîtrise = moyenne des 5 derniers essais."
   },
   "diagnosis": {
     "title": "Synthèse IA de la classe",
@@ -272,5 +292,10 @@
     "numberLine": "Droite graduée de {{min}} à {{max}}",
     "functionGraph": "Graphe de y = {{expression}}",
     "pickHint": "Clique sur la droite ou utilise les flèches pour choisir ta réponse."
+  },
+  "llm": {
+    "tokens_one": "{{count}} token reçu",
+    "tokens_other": "{{count}} tokens reçus",
+    "elapsed": "{{seconds}} s"
   }
 }

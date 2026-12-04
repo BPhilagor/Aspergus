@@ -6,7 +6,7 @@ UI can re-identify pseudonyms in model answers.
 """
 
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Final
 
 EMAIL_PATTERN: Final[re.Pattern[str]] = re.compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)+")
@@ -18,6 +18,27 @@ EMAIL_PLACEHOLDER: Final[str] = "[email]"
 PHONE_PLACEHOLDER: Final[str] = "[phone]"
 PSEUDONYM_PREFIX: Final[str] = "Student_"
 MIN_NAME_LENGTH: Final[int] = 2
+
+
+def map_strings(value: object, transform: Callable[[str], str]) -> object:
+    """Apply a text transformation to every string of a JSON-compatible value.
+
+    Used to sanitize or re-identify whole structures, such as exercise templates.
+
+    Args:
+        value: String, list, dict or scalar.
+        transform: For example `Pseudonymizer.sanitize` or `Pseudonymizer.reidentify`.
+
+    Returns:
+        The same structure with every string transformed (dict keys are kept).
+    """
+    if isinstance(value, str):
+        return transform(value)
+    if isinstance(value, list):
+        return [map_strings(item, transform) for item in value]
+    if isinstance(value, dict):
+        return {key: map_strings(item, transform) for key, item in value.items()}
+    return value
 
 
 def pseudonym_for(user_id: int) -> str:

@@ -71,7 +71,7 @@ stored with every generated output, for the feedback dataset (FB-02).
 | `diagnosis_context` | 1 | Class statistics: skills, weak skills, misconceptions, repeated wrong answers, students with weak skills |
 | `remediation_system` | 1 | Reminder rules: rule + worked example per skill, explain typical mistakes, cite excerpts, student's language, < 180 words |
 | `remediation_context` | 1 | Skills, the student's misconceptions, example prompts and hints of the practice exercises, course excerpts |
-| `generator_system` | 1 | Generator rules and the format reference (`exercise_format_reference.txt`, a raw asset inserted with `load_prompt_asset`, so its JSON braces are not placeholders) |
+| `generator_system` | 2 | Generator rules and the format reference (`exercise_format_reference.txt`, a raw asset inserted with `load_prompt_asset`, so its JSON braces are not placeholders) |
 | `generator_request` | 1 | Objectives, skill tags, count, types, language, difficulty, course excerpts |
 | `generator_repair` | 1 | Rejected templates with the verifier's issues |
 
@@ -124,15 +124,24 @@ at most 4000 tokens:
    - with tolerance `0`, every sampled answer has at most 2 decimals, so it can be typed;
    - the rendered prompt does not contain the answer in every sample;
    - MCQ options never render to the same text;
+   - two samples with the same visible prompt (and widget values) have the same answer, so
+     the answer never depends on a value the student cannot see (D-51);
    - no two templates of the run share a prompt.
    `source_refs` not given to the model are removed (D-35).
 4. **Repair once:** rejected templates are sent back with their located issues
    (`generator_repair`). Corrections go through the same verifier. If the repair call
    fails, the accepted templates are kept.
+   Pseudonyms the model copied (it sees `Student_7` for a first name it wrote itself when a
+   template comes back for repair) are turned back into names before verification (D-53).
 5. **Store** the accepted templates with `origin=llm`, `validated=false` and a
    `generationrun` row (model, prompt version, pseudonymized request, rejected items).
    Students never see them until the teacher approves (`POST /exercises/{id}/approve`)
    or edits them (GEN-04).
+
+**Progress (D-52).** The editor uses `POST /api/sessions/{id}/generate/stream`: the same
+pipeline runs in a worker thread with the model called in streaming mode
+(`LLMClient.complete(on_delta=...)`), and the endpoint sends `progress` events (stage and tokens
+received, every 10 tokens and at each stage change), then `done`.
 
 The model never computes an answer: it writes the solution expression, and the
 engine computes it (NFR-04, D-10). The privacy layer covers the teacher's objectives.
@@ -170,7 +179,7 @@ dashboard) with 👍/👎 and an optional comment or correction. Each rating sto
 
 | Kind | Input | Output | Correction |
 |---|---|---|---|
-| `exercise` | The generation request (already pseudonymized) | Template as accepted from the model (`generatedtemplate`) | The teacher-edited template, if edited |
+| `exercise` | The generation request (already pseudonymized) | Template as accepted from the model (`generatedtemplate`), pseudonymized | The teacher-edited template, if edited, pseudonymized |
 | `tutor_reply` | Exercise prompt and student question, pseudonymized | Reply, pseudonymized | — |
 
 The JSONL export adds the model ID, prompt version, rating and date, pseudonymizes the

@@ -28,6 +28,8 @@ MAX_CHOICE_VALUES: Final[int] = 50
 SKILL_PATTERN: Final[str] = r"^[a-z0-9_]+(\.[a-z0-9_]+)*$"
 IDENTIFIER_PATTERN: Final[re.Pattern[str]] = re.compile(r"^[a-z_][a-z0-9_]*$")
 PLACEHOLDER_PATTERN: Final[re.Pattern[str]] = re.compile(r"\{([a-z_][a-z0-9_]*)\}")
+BRACED_PATTERN: Final[re.Pattern[str]] = re.compile(r"\{([^{}]*)\}")
+NAME_TOKEN_PATTERN: Final[re.Pattern[str]] = re.compile(r"[a-z_][a-z0-9_]*")
 
 ShortText = Annotated[str, Field(min_length=1, max_length=MAX_TEXT_LENGTH)]
 AnswerText = Annotated[str, Field(min_length=1, max_length=MAX_ANSWER_LENGTH)]
@@ -138,6 +140,28 @@ def placeholders(text: str) -> set[str]:
     return set(PLACEHOLDER_PATTERN.findall(text))
 
 
+def braced_expression(text: str, known: set[str]) -> str | None:
+    """Find braces that hold an expression over variables instead of one name.
+
+    Such text (``{a + c}``) is not a placeholder and would be shown as is. Braces
+    without variable names (a set such as ``{1, 2}``) stay allowed.
+
+    Args:
+        text: Text that may contain placeholders.
+        known: Variable names of the template.
+
+    Returns:
+        The content of the first offending braces, or ``None``.
+    """
+    contents: list[str] = BRACED_PATTERN.findall(text)
+    for content in contents:
+        if PLACEHOLDER_PATTERN.fullmatch(f"{{{content}}}"):
+            continue
+        if known & set(NAME_TOKEN_PATTERN.findall(content)):
+            return content
+    return None
+
+
 class _TemplateBase(_StrictModel):
     """Fields shared by every exercise type."""
 
@@ -201,6 +225,11 @@ class _TemplateBase(_StrictModel):
         for text in self.texts():
             if unknown := placeholders(text) - known:
                 raise ValueError(f"unknown placeholders {sorted(unknown)} in '{text}'")
+            if braced := braced_expression(text, known):
+                raise ValueError(
+                    f"placeholder '{{{braced}}}' is an expression in '{text}': "
+                    "a placeholder holds one name, put the computation in 'derived'"
+                )
         if self.widget and (unknown := set(self.widget.bind) - known):
             raise ValueError(f"widget binds unknown variables {sorted(unknown)}")
         return self

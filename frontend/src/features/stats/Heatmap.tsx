@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { SkillStat, StudentStats } from '../../api/types';
 import { EMPTY_CELL_CLASSES, LEVEL_CLASSES, LEVELS, cellFor, toPercent } from './mastery';
+import { ScoreHistory } from './ScoreHistory';
 
 /** Props of `Heatmap`. */
 export interface HeatmapProps {
@@ -44,16 +45,25 @@ export function Heatmap({ skills, students }: HeatmapProps) {
                   return (
                     <td
                       key={skill}
-                      title={
-                        cell
-                          ? t('stats.correctOf', { correct: cell.correct, attempts: cell.attempts })
-                          : undefined
-                      }
                       className={`rounded px-2 py-1 text-center ${
                         cell ? LEVEL_CLASSES[cell.level] : EMPTY_CELL_CLASSES
                       }`}
                     >
-                      {cell ? `${toPercent(cell.mastery)} %` : '–'}
+                      {cell ? (
+                        <span className="flex items-end justify-center gap-2">
+                          <ScoreHistory history={cell.history} />
+                          <span
+                            title={t('stats.correctOf', {
+                              correct: cell.correct,
+                              attempts: cell.attempts,
+                            })}
+                          >
+                            {`${toPercent(cell.mastery)} %`}
+                          </span>
+                        </span>
+                      ) : (
+                        '–'
+                      )}
                     </td>
                   );
                 })}
@@ -72,6 +82,7 @@ export function Heatmap({ skills, students }: HeatmapProps) {
           – {t('stats.noAttempt')}
         </span>
       </p>
+      <p className="text-xs text-slate-500">{t('stats.historyLegend')}</p>
     </div>
   );
 }

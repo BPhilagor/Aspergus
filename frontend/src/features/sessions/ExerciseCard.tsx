@@ -4,6 +4,7 @@ import type { Exercise, Feedback } from '../../api/types';
 import { FeedbackControls } from '../feedback/FeedbackControls';
 import { ExerciseEditForm } from './ExerciseEditForm';
 import { ExercisePreviewPanel } from './ExercisePreviewPanel';
+import { isParametric } from './simpleTemplate';
 
 /** Props of `ExerciseCard`. */
 export interface ExerciseCardProps {
@@ -91,7 +92,9 @@ export function ExerciseCard({
           {t('editor.delete')}
         </button>
       </div>
-      {previewing && <ExercisePreviewPanel exerciseId={exercise.id} />}
+      {previewing && (
+        <ExercisePreviewPanel exerciseId={exercise.id} parametric={isParametric(template)} />
+      )}
       {editing && (
         <ExerciseEditForm
           template={template}

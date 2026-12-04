@@ -69,3 +69,36 @@ def test_check_generated_reports_schema_errors() -> None:
     with pytest.raises(TemplateError) as caught:
         check_generated(numeric_raw(difficulty=9), language=Language.FR, types=ALL_TYPES)
     assert ("numeric", "difficulty") in locs(caught.value)
+
+
+def test_check_generated_rejects_answers_depending_on_hidden_values() -> None:
+    raw = numeric_raw(
+        params={"day": {"kind": "int", "min": 10, "max": 15}},
+        derived={"gap": "day - 4"},
+        constraints=[],
+        prompt="Un nénuphar double chaque jour et couvre 1 m² le jour 10. Surface le jour 4 ?",
+        hints=[],
+        explanation="On divise par deux pour chaque jour.",
+        solution={"expr": "1 / 2 ** gap", "tolerance": 0.01},
+        widget=None,
+    )
+    with pytest.raises(TemplateError) as caught:
+        check_generated(raw, language=Language.FR, types=ALL_TYPES)
+    (issue,) = caught.value.details
+    assert issue.loc == ("prompt",)
+    assert "day" in issue.message
+
+
+def test_check_generated_accepts_values_shown_through_derived_placeholders() -> None:
+    raw = numeric_raw(
+        params={"a": {"kind": "int", "min": 1, "max": 9}, "k": {"kind": "int", "min": 2, "max": 5}},
+        derived={"num": "a * k", "den": "10 * k"},
+        constraints=[],
+        prompt="Simplifie {num}/{den} et donne sa valeur.",
+        hints=[],
+        explanation="On divise par {k}.",
+        solution={"expr": "a / 10", "tolerance": 0},
+        widget=None,
+    )
+    template = check_generated(raw, language=Language.FR, types=ALL_TYPES)
+    assert template.prompt.startswith("Simplifie")

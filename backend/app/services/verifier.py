@@ -10,6 +10,7 @@ import random
 import re
 from typing import Final
 
+from app.core.expressions import referenced_names
 from app.models.user import Language
 from app.schemas.exercise import (
     ExerciseInstance,
@@ -17,6 +18,7 @@ from app.schemas.exercise import (
     ExerciseType,
     McqTemplate,
     NumericTemplate,
+    placeholders,
 )
 from app.services.exceptions import FieldIssue, InvalidInputError
 from app.services.exercise_engine import (
@@ -125,7 +127,95 @@ def _numeric_issues(
         )
     if all(_mentions(i.prompt, i.numeric_answer) for i in instances):
         issues.append(FieldIssue(loc=("prompt",), message="The prompt gives away the answer"))
+    if _has_hidden_values(template, instances):
+        hidden = ", ".join(sorted(_hidden_solution_params(template))) or "some values"
+        issues.append(
+            FieldIssue(
+                loc=("prompt",),
+                message=(
+                    f"The same prompt gives different answers: the solution uses {hidden}, "
+                    "which the student never sees. Show every value as a {placeholder} "
+                    "instead of writing numbers in the text"
+                ),
+            )
+        )
     return issues
+
+
+def _has_hidden_values(template: NumericTemplate, instances: list[ExerciseInstance]) -> bool:
+    """Tell whether two samples look the same to the student but have different answers.
+
+    Args:
+        template: Numeric template.
+        instances: Sample instances.
+
+    Returns:
+        True if the answer depends on values that are not shown.
+    """
+    bound = template.widget.bind if template.widget else []
+    answers: dict[tuple[object, ...], float | None] = {}
+    for instance in instances:
+        seen = (instance.prompt, *(instance.values.get(name) for name in bound))
+        if seen in answers and not _same(answers[seen], instance.numeric_answer):
+            return True
+        answers.setdefault(seen, instance.numeric_answer)
+    return False
+
+
+def _same(first: float | None, second: float | None) -> bool:
+    """Compare two optional answers with `ANSWER_EPSILON`.
+
+    Args:
+        first: An answer.
+        second: Another answer.
+
+    Returns:
+        True if both are missing or numerically equal.
+    """
+    if first is None or second is None:
+        return first is second
+    return abs(first - second) < ANSWER_EPSILON
+
+
+def _hidden_solution_params(template: NumericTemplate) -> set[str]:
+    """Name the parameters the solution uses but the student cannot see.
+
+    A parameter is visible if it is a placeholder of the prompt or bound to the
+    widget, directly or through a visible derived value.
+
+    Args:
+        template: Numeric template.
+
+    Returns:
+        Parameter names, possibly empty.
+    """
+    visible = _closure(
+        placeholders(template.prompt) | set(template.widget.bind if template.widget else []),
+        template.derived,
+    )
+    used = _closure(referenced_names(template.solution.expr), template.derived)
+    return (used - visible) & set(template.params)
+
+
+def _closure(names: set[str], derived: dict[str, str]) -> set[str]:
+    """Add every variable that the given names depend on, through derived values.
+
+    Args:
+        names: Starting variable names.
+        derived: Derived expressions of the template.
+
+    Returns:
+        The names and all their dependencies.
+    """
+    result = set(names)
+    pending = list(names)
+    while pending:
+        name = pending.pop()
+        for dependency in referenced_names(derived[name]) if name in derived else set():
+            if dependency not in result:
+                result.add(dependency)
+                pending.append(dependency)
+    return result
 
 
 def _mcq_issues(instances: list[ExerciseInstance]) -> list[FieldIssue]:

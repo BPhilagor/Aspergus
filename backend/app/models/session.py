@@ -70,3 +70,17 @@ class Attempt(SQLModel, table=True):
     hints_used: int = 0
     served_at: datetime = Field(default_factory=utc_now)
     answered_at: datetime | None = None
+
+
+class SessionRound(SQLModel, table=True):
+    """A student restarting a session: a new round begins (SOLVE-07).
+
+    Attempts of the round are those with an id above `after_attempt_id`; earlier
+    attempts stay in the statistics. Without any row, the first round starts at 0.
+    """
+
+    id: int | None = Field(default=None, primary_key=True)
+    student_id: int = Field(foreign_key="user.id", index=True, ondelete="CASCADE")
+    session_id: int = Field(foreign_key="exercisesession.id", index=True, ondelete="CASCADE")
+    after_attempt_id: int
+    started_at: datetime = Field(default_factory=utc_now)

@@ -5,6 +5,7 @@ import pytest
 from sqlmodel import Session, select
 
 from app.core.config import Settings
+from app.llm.prompts import load_prompt
 from app.models.feedback import Feedback, FeedbackKind, Rating
 from app.models.user import Language, User, UserRole
 from app.schemas.feedback import FeedbackRequest
@@ -64,7 +65,7 @@ def test_exercise_feedback_keeps_original_output_and_teacher_edit(db: Session) -
         db, llm, SETTINGS, teacher=teacher, session_id=session_id, request=request
     )
     exercise_id = generated.exercises[0].id
-    edited = parse_templates([numeric_raw(difficulty=3)])[0]
+    edited = parse_templates([numeric_raw(difficulty=3, explanation="Bravo Léa !")])[0]
     update_exercise(db, teacher, exercise_id, edited)
 
     save_feedback(db, teacher, rate(FeedbackKind.EXERCISE, exercise_id, Rating.UP))
@@ -79,9 +80,10 @@ def test_exercise_feedback_keeps_original_output_and_teacher_edit(db: Session) -
     record = json.loads(line)
     assert record["kind"] == "exercise"
     assert record["model"] == "apertus-gen-test"
-    assert record["prompt_version"] == "generator_system@1"
+    assert record["prompt_version"] == load_prompt("generator_system").label
     assert record["output"]["difficulty"] == 2
     assert record["correction"]["difficulty"] == 3
+    assert record["correction"]["explanation"] == "Bravo Student !"
     assert record["comment"] == "Trop dur pour Student"
     assert record["input"]["request"]["objectives"] == "Fractions pour Student"
     assert "Léa" not in line

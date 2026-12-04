@@ -1,4 +1,4 @@
-import type { ExerciseType, Language } from '../../api/types';
+import type { ExerciseTemplate, ExerciseType, Language } from '../../api/types';
 import { parseAnswer } from '../../lib/numbers';
 
 /** Option ids given to MCQ choices, in order (`McqOption.id` pattern). */
@@ -155,4 +155,15 @@ function toOption(correctIndex: number) {
       ...(!correct && misconception ? { misconception } : {}),
     };
   };
+}
+
+/**
+ * Tells whether a template draws random values (it has at least one parameter).
+ *
+ * @param template - Exercise template.
+ * @returns `true` if each instance can show different values.
+ */
+export function isParametric(template: ExerciseTemplate): boolean {
+  const { params } = template;
+  return typeof params === 'object' && params !== null && Object.keys(params).length > 0;
 }

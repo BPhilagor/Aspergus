@@ -31,6 +31,7 @@ from app.services.exercise_engine import (
     parse_template,
     to_public,
 )
+from app.services.rounds import current_round_floor
 
 logger = logging.getLogger(__name__)
 
@@ -110,7 +111,10 @@ def get_visible_session(db: Session, user: User, session_id: int) -> ExerciseSes
 
 
 def list_sessions(db: Session, user: User, class_id: int) -> list[ExerciseSession]:
-    """List the sessions of a class: all for its teacher, published ones for students.
+    """List the sessions of a class: all for its teacher, playable ones for students.
+
+    Students see published sessions with at least one validated exercise (a
+    teacher may delete exercises after publishing).
 
     Personal remediation sessions are listed separately (`services/remediation.py`).
 
@@ -128,7 +132,10 @@ def list_sessions(db: Session, user: User, class_id: int) -> list[ExerciseSessio
         col(ExerciseSession.id).not_in(select(Remediation.session_id)),
     )
     if user.role == UserRole.STUDENT:
-        statement = statement.where(col(ExerciseSession.published).is_(True))
+        playable = select(Exercise.session_id).where(col(Exercise.validated).is_(True))
+        statement = statement.where(
+            col(ExerciseSession.published).is_(True), col(ExerciseSession.id).in_(playable)
+        )
     return list(db.exec(statement.order_by(col(ExerciseSession.id))).all())
 
 
@@ -196,10 +203,13 @@ def to_session_out(db: Session, session: ExerciseSession, viewer: User) -> Sessi
     is_student = viewer.role == UserRole.STUDENT
     out.exercise_count = count_exercises(db, session.id, validated_only=is_student)
     if is_student:
+        if viewer.id is None:
+            raise ValueError("Viewer must be persisted")
         answered = select(func.count()).where(
             Attempt.session_id == session.id,
             Attempt.student_id == viewer.id,
             col(Attempt.answered_at).is_not(None),
+            col(Attempt.id) > current_round_floor(db, viewer.id, session.id),
         )
         out.answered = db.exec(answered).one()
     return out

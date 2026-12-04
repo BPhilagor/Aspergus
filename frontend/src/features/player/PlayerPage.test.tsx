@@ -16,6 +16,7 @@ const PENDING: NextExercise = {
   total: 1,
   answered: 0,
   correct: 0,
+  previous_rounds: [],
   attempt_id: 7,
   position: 0,
   hints_used: 0,
@@ -84,5 +85,36 @@ describe('PlayerPage', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(await screen.findByText('Session complete!')).toBeInTheDocument();
+  });
+
+  it('restarts a finished session and lists the earlier rounds', async () => {
+    vi.mocked(solvingApi.fetchNextExercise).mockResolvedValue({
+      ...PENDING,
+      done: true,
+      answered: 1,
+      correct: 1,
+      exercise: null,
+      previous_rounds: [{ number: 1, answered: 1, correct: 0 }],
+    });
+    vi.mocked(solvingApi.restartSession).mockResolvedValue(PENDING);
+    renderPlayer();
+
+    expect(await screen.findByText('Round 1: 0 of 1')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Restart the session' }));
+    expect(solvingApi.restartSession).toHaveBeenCalledWith(3);
+    expect(await screen.findByText('Which is bigger?')).toBeInTheDocument();
+  });
+
+  it('explains that a session has no exercise instead of offering a restart', async () => {
+    vi.mocked(solvingApi.fetchNextExercise).mockResolvedValue({
+      ...PENDING,
+      done: true,
+      total: 0,
+      attempt_id: null,
+      exercise: null,
+    });
+    renderPlayer();
+    expect(await screen.findByText(/no exercise to solve yet/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Restart the session' })).not.toBeInTheDocument();
   });
 });

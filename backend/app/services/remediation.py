@@ -33,7 +33,12 @@ from app.services.citations import (
 )
 from app.services.classes import get_class_for_user
 from app.services.documents import class_chunks
-from app.services.exceptions import ExternalServiceError, InvalidInputError, NotFoundError
+from app.services.exceptions import (
+    ErrorCode,
+    ExternalServiceError,
+    InvalidInputError,
+    NotFoundError,
+)
 from app.services.privacy import class_pseudonymizer
 from app.services.stats import my_stats
 
@@ -285,7 +290,9 @@ def start_remediation(
         raise ValueError("Student must be persisted")
     skills = target_skills(stats.skills)
     if not skills:
-        raise InvalidInputError("Every practised skill is mastered: nothing to review")
+        raise InvalidInputError(
+            "Every practised skill is mastered: nothing to review", ErrorCode.NOTHING_TO_REVIEW
+        )
     missed, misconceptions = _student_mistakes(db, student.id, skills)
     available = _class_exercises(db, class_id, skills)
     exercises = [
@@ -296,7 +303,10 @@ def start_remediation(
         )
     ]
     if not exercises:
-        raise InvalidInputError("No exercise is available for these skills")
+        raise InvalidInputError(
+            "No validated exercise of the class practises these skills",
+            ErrorCode.NO_PRACTICE_EXERCISE,
+        )
     query = " ".join(skill_words(tag) for tag in [*skills, *misconceptions])
     retrieved = retrieve(class_chunks(db, class_id), query)
     messages = reminder_messages(

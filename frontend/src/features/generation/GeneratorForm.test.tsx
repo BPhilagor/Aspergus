@@ -44,19 +44,40 @@ describe('GeneratorForm', () => {
     await user.click(screen.getByLabelText('Multiple choice'));
     await user.click(screen.getByRole('button', { name: 'Generate' }));
 
-    expect(generationApi.generateExercises).toHaveBeenCalledWith(3, {
-      objectives: 'Add fractions',
-      skills: ['fractions.addition', 'geo.area'],
-      count: 5,
-      difficulty: 2,
-      types: ['numeric'],
-      language: 'fr',
-      use_documents: true,
-    });
+    expect(generationApi.generateExercises).toHaveBeenCalledWith(
+      3,
+      {
+        objectives: 'Add fractions',
+        skills: ['fractions.addition', 'geo.area'],
+        count: 5,
+        difficulty: 2,
+        types: ['numeric'],
+        language: 'fr',
+        use_documents: true,
+      },
+      expect.any(Function),
+    );
     expect(onGenerated).toHaveBeenCalled();
     expect(await screen.findByText('1 exercise rejected by the verifier:')).toBeInTheDocument();
     expect(screen.getByText('language')).toBeInTheDocument();
     expect(screen.getByText(/Fractions \[doc:2#0\]/)).toBeInTheDocument();
+  });
+
+  it('shows the current step and the tokens received while the model works', async () => {
+    vi.mocked(generationApi.generateExercises).mockImplementation(
+      (_session, _payload, onProgress) => {
+        onProgress({ stage: 'verifying', tokens: 120 });
+        return new Promise(() => undefined);
+      },
+    );
+    render(<GeneratorForm sessionId={3} language="fr" onGenerated={vi.fn()} />);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Learning objectives'), 'Add fractions');
+    await user.click(screen.getByRole('button', { name: 'Generate' }));
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Our code is checking each exercise…',
+    );
+    expect(screen.getByText(/120 tokens received/)).toBeInTheDocument();
   });
 
   it('cannot be sent without objectives or types', async () => {

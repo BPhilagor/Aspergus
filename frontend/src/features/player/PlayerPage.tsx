@@ -1,6 +1,7 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { Button } from '../../components/Button';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { ROUTES } from '../../lib/constants';
 import { useNumericParam } from '../../lib/useNumericParam';
@@ -17,7 +18,7 @@ export function PlayerPage() {
   const { t } = useTranslation();
   const sessionId = useNumericParam('sessionId');
   const reduceMotion = useReducedMotion();
-  const { next, result, hints, error, busy, answer, hint, proceed } = usePlayer(sessionId);
+  const { next, result, hints, error, busy, answer, hint, proceed, restart } = usePlayer(sessionId);
 
   if (!next) {
     return error ? (
@@ -32,10 +33,37 @@ export function PlayerPage() {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
       <ProgressBar answered={next.answered} total={next.total} />
-      {next.done || !exercise ? (
+      {next.total === 0 ? (
+        <section className="flex flex-col items-center gap-4 rounded-2xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200">
+          <p>{t('player.noExercise')}</p>
+          <Link to={ROUTES.classes} className="text-accent underline">
+            {t('player.backToClasses')}
+          </Link>
+        </section>
+      ) : next.done || !exercise ? (
         <section className="flex flex-col items-center gap-4 rounded-2xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200">
           <h1 className="text-2xl font-bold">{t('player.doneTitle')}</h1>
           <p>{t('player.score', { correct: next.correct, total: next.total })}</p>
+          {next.previous_rounds.length > 0 && (
+            <div className="text-sm text-slate-600">
+              <h2 className="font-medium">{t('player.previousRounds')}</h2>
+              <ul>
+                {next.previous_rounds.map((round) => (
+                  <li key={round.number}>
+                    {t('player.roundScore', {
+                      number: round.number,
+                      correct: round.correct,
+                      answered: round.answered,
+                    })}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <Button type="button" disabled={busy} onClick={() => void restart()}>
+            {t('player.restart')}
+          </Button>
+          <ErrorMessage error={error} />
           <Link to={ROUTES.classes} className="text-accent underline">
             {t('player.backToClasses')}
           </Link>

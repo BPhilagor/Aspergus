@@ -84,6 +84,19 @@ One row per instance served to a student (SOLVE-04).
 | hints_used | int | |
 | served_at, answered_at | datetime | Duration = `answered_at − served_at` |
 
+### `sessionround`
+One row each time a student restarts a session (SOLVE-07). A round holds the student's attempts
+in the session with an id above `after_attempt_id` (the first round starts at 0); later rounds
+start after every earlier attempt. Old attempts are kept, so statistics count every round.
+
+| Column | Type | Notes |
+|---|---|---|
+| id | int PK | |
+| student_id | FK → user | cascade |
+| session_id | FK → exercisesession | cascade |
+| after_attempt_id | int | Highest attempt id of the student in the session at restart |
+| started_at | datetime | |
+
 ### `document`
 | Column | Type | Notes |
 |---|---|---|

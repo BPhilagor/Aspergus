@@ -13,7 +13,7 @@ from typing import Any, Final
 from sqlmodel import Session, col, select
 
 from app.core.clock import Clock, utc_now
-from app.llm.privacy import PSEUDONYM_PREFIX, Pseudonymizer
+from app.llm.privacy import PSEUDONYM_PREFIX, Pseudonymizer, map_strings
 from app.models.feedback import Feedback, FeedbackKind
 from app.models.generation import GeneratedTemplate, GenerationRun
 from app.models.session import Attempt, Exercise, ExerciseOrigin, ExerciseSession
@@ -69,13 +69,14 @@ def _exercise_snapshot(db: Session, teacher: User, exercise_id: int) -> _Snapsho
     original = db.get(GeneratedTemplate, exercise_id)
     output = original.template if original else exercise.template
     edited = exercise.template if exercise.template != output else None
+    privacy = class_pseudonymizer(db, session.class_id)
     return _Snapshot(
         class_id=session.class_id,
         model=run.model if run else None,
         prompt_version=run.prompt_version if run else None,
         input_data={"request": run.request if run else None},
-        output=output,
-        correction=edited,
+        output=map_strings(output, privacy.sanitize),
+        correction=map_strings(edited, privacy.sanitize),
     )
 
 
@@ -270,13 +271,7 @@ def anonymize(value: object) -> object:
     Returns:
         The same structure, without linkable pseudonyms.
     """
-    if isinstance(value, str):
-        return PSEUDONYM_PATTERN.sub(ANONYMOUS_STUDENT, value)
-    if isinstance(value, list):
-        return [anonymize(item) for item in value]
-    if isinstance(value, dict):
-        return {key: anonymize(item) for key, item in value.items()}
-    return value
+    return map_strings(value, lambda text: PSEUDONYM_PATTERN.sub(ANONYMOUS_STUDENT, text))
 
 
 def dataset_record(feedback: Feedback, privacy: Pseudonymizer) -> dict[str, object]:

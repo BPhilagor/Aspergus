@@ -43,6 +43,7 @@ describe('MyProgressPanel', () => {
           attempts: 1,
           correct: 0,
           success_rate: 0,
+          history: [0],
           mastery: 0,
           level: 'weak',
         },

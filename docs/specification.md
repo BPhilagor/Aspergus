@@ -128,6 +128,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | SOLVE-04 | Each attempt is stored: parameters, answer, correctness, hints used, duration | P0 | DONE |
 | SOLVE-05 | Progress through the session is visible (animated progress bar) | P1 | DONE |
 | SOLVE-06 | Interactive widgets render and react to the student's input | P1 | DONE |
+| SOLVE-07 | A student can restart any session, whatever the score, as many times as they want; earlier rounds' scores stay visible and every attempt counts in the statistics | P1 | DONE |
 
 ### 3.8 AI Tutor (TUT)
 | ID | Requirement | Prio | Status |

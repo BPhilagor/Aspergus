@@ -21,6 +21,8 @@ class ErrorCode(StrEnum):
     VALIDATION_ERROR = "validation_error"
     LLM_UNAVAILABLE = "llm_unavailable"
     LLM_INVALID_OUTPUT = "llm_invalid_output"
+    NOTHING_TO_REVIEW = "nothing_to_review"
+    NO_PRACTICE_EXERCISE = "no_practice_exercise"
 
 
 @dataclass(frozen=True)

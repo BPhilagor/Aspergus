@@ -94,6 +94,24 @@ def test_generate_repairs_rejected_templates_once(db: Session, tmp_path: Path) -
     assert "language: Must be 'fr'" in repair_prompt
 
 
+def test_generate_restores_names_the_model_copied_from_pseudonyms(
+    db: Session, tmp_path: Path
+) -> None:
+    teacher, session_id = setup(db, tmp_path)
+    student = db.exec(select(User).where(User.role == UserRole.STUDENT)).one()
+    pseudonym = f"Student_{student.id}"
+    wrong_language = numeric_raw(language="de", prompt="Léa rechnet {a}/{b} + {c}/{d}.")
+    fixed = numeric_raw(prompt=f"{pseudonym} calcule {{a}}/{{b}} + {{c}}/{{d}}.")
+    llm, transport = fake_client([batch(numeric_raw(), wrong_language), batch(fixed)])
+    result = generate_exercises(
+        db, llm, SETTINGS, teacher=teacher, session_id=session_id, request=request()
+    )
+    assert "Léa" not in json.dumps(transport.payloads[1], ensure_ascii=False)
+    prompts = [exercise.template.prompt for exercise in result.exercises]
+    assert any(prompt.startswith("Léa Müller calcule") for prompt in prompts)
+    assert not any(pseudonym in prompt for prompt in prompts)
+
+
 def test_generate_rejects_duplicates_still_invalid_after_repair(
     db: Session, tmp_path: Path
 ) -> None:

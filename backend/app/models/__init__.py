@@ -9,7 +9,13 @@ from app.models.document import Document, DocumentChunk, DocumentKind
 from app.models.feedback import Feedback, FeedbackKind, Rating
 from app.models.generation import GeneratedTemplate, GenerationRun
 from app.models.remediation import Remediation
-from app.models.session import Attempt, Exercise, ExerciseOrigin, ExerciseSession
+from app.models.session import (
+    Attempt,
+    Exercise,
+    ExerciseOrigin,
+    ExerciseSession,
+    SessionRound,
+)
 from app.models.tutor import TutorMessage
 from app.models.user import AuthSession, Language, User, UserRole
 
@@ -31,6 +37,7 @@ __all__ = [
     "Language",
     "Rating",
     "Remediation",
+    "SessionRound",
     "TutorMessage",
     "User",
     "UserRole",

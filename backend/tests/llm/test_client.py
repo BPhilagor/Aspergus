@@ -25,6 +25,16 @@ def test_complete_sends_only_sanitized_text() -> None:
     assert (result.content, result.model, result.cached) == ("Hi", MODEL, False)
 
 
+def test_complete_with_on_delta_streams_and_returns_the_same_result() -> None:
+    client, _ = fake_client(["A longer streamed answer for Léa Müller"])
+    deltas: list[str] = []
+    result = client.complete(ask("Hello Léa Müller"), MODEL, PRIVACY, on_delta=deltas.append)
+    assert len(deltas) > 1
+    assert "".join(deltas) == result.content == "A longer streamed answer for Léa Müller"
+    assert result.sent_messages[0].content == "Hello Student_3"
+    assert result.cached is False
+
+
 def test_transient_errors_are_retried_then_succeed() -> None:
     client, transport = fake_client([TransientLLMError("503"), TransientLLMError("t/o"), "ok"])
     assert client.complete(ask("x"), MODEL, PRIVACY).content == "ok"

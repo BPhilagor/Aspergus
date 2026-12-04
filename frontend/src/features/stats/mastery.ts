@@ -43,3 +43,24 @@ export function toPercent(ratio: number): number {
 export function cellFor(student: StudentStats, skill: string): SkillStat | undefined {
   return student.skills.find((stat) => stat.skill === skill);
 }
+
+/** Kind of result of one attempt, for the score history bars. */
+export type AttemptOutcome = 'correct' | 'helped' | 'wrong';
+
+/** Bar color of each attempt outcome. */
+export const OUTCOME_BAR_CLASSES: Record<AttemptOutcome, string> = {
+  correct: 'bg-green-600',
+  helped: 'bg-amber-500',
+  wrong: 'bg-red-500',
+};
+
+/**
+ * Classifies one attempt score.
+ *
+ * @param score - Attempt score between 0 and 1 (1: correct without hint).
+ * @returns `wrong` for 0, `correct` for 1, `helped` in between (correct with hints).
+ */
+export function outcomeOf(score: number): AttemptOutcome {
+  if (score <= 0) return 'wrong';
+  return score >= 1 ? 'correct' : 'helped';
+}

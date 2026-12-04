@@ -2,6 +2,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import type { SkillStat } from '../../api/types';
 import { LEVEL_BAR_CLASSES, toPercent } from './mastery';
+import { ScoreHistory } from './ScoreHistory';
 
 const FILL_DURATION_S = 0.6;
 const PERCENT_MAX = 100;
@@ -20,11 +21,14 @@ export function MasteryBars({ skills }: { skills: SkillStat[] }) {
         const percent = toPercent(stat.mastery);
         return (
           <li key={stat.skill} className="flex flex-col gap-1">
-            <div className="flex justify-between gap-2 text-sm">
-              <span className="font-mono">{stat.skill}</span>
-              <span className="text-slate-600">
-                {t(`stats.level.${stat.level}`)} ·{' '}
-                {t('stats.correctOf', { correct: stat.correct, attempts: stat.attempts })}
+            <div className="flex flex-wrap justify-between gap-x-2 text-sm">
+              <span className="min-w-0 font-mono wrap-anywhere">{stat.skill}</span>
+              <span className="flex items-end gap-2 text-slate-600">
+                {stat.history.length > 0 && <ScoreHistory history={stat.history} />}
+                <span>
+                  {t(`stats.level.${stat.level}`)} ·{' '}
+                  {t('stats.correctOf', { correct: stat.correct, attempts: stat.attempts })}
+                </span>
               </span>
             </div>
             <div

@@ -1,5 +1,5 @@
-import { parseServerEvents } from '../lib/sse';
-import { ApiError, apiFetch, apiRequest, isErrorBody, networkError } from './client';
+import { apiRequest } from './client';
+import { postEventStream } from './stream';
 import type { TutorDelta, TutorMessage, TutorReply } from './types';
 
 /**
@@ -13,8 +13,8 @@ export function fetchTutorMessages(attemptId: number): Promise<TutorMessage[]> {
   return apiRequest<TutorMessage[]>(`/attempts/${attemptId}/tutor`);
 }
 
-/** Events of `POST /attempts/{id}/tutor/stream`. */
-const STREAM_EVENTS = { delta: 'delta', done: 'done', error: 'error' } as const;
+/** Intermediate event of `POST /attempts/{id}/tutor/stream`. */
+const DELTA_EVENT = 'delta';
 
 /**
  * Asks the tutor a question and receives the reply as it is written (TUT-05).
@@ -26,30 +26,15 @@ const STREAM_EVENTS = { delta: 'delta', done: 'done', error: 'error' } as const;
  * @throws {ApiError} With `llm_unavailable` when the model cannot be reached, or
  *   `network_error` when the stream is cut.
  */
-export async function streamTutor(
+export function streamTutor(
   attemptId: number,
   question: string,
   onDelta: (text: string) => void,
 ): Promise<TutorReply> {
-  const response = await apiFetch(`/attempts/${attemptId}/tutor/stream`, {
-    method: 'POST',
-    body: { question },
-  });
-  if (!response.body) throw networkError();
-  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
-  let buffer = '';
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) throw networkError();
-    const parsed = parseServerEvents(buffer + value);
-    buffer = parsed.rest;
-    for (const { event, data } of parsed.events) {
-      const payload: unknown = JSON.parse(data);
-      if (event === STREAM_EVENTS.delta) onDelta((payload as TutorDelta).text);
-      if (event === STREAM_EVENTS.done) return payload as TutorReply;
-      if (event === STREAM_EVENTS.error && isErrorBody(payload)) {
-        throw new ApiError(response.status, { ...payload, details: payload.details ?? [] });
-      }
-    }
-  }
+  return postEventStream<TutorReply>(
+    `/attempts/${attemptId}/tutor/stream`,
+    { question },
+    DELTA_EVENT,
+    (data) => onDelta((data as TutorDelta).text),
+  );
 }

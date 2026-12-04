@@ -13,6 +13,7 @@ from app.services.sessions import (
     add_exercises,
     approve_exercise,
     create_session,
+    delete_exercise,
     get_visible_session,
     list_exercises,
     list_sessions,
@@ -75,6 +76,11 @@ def test_students_only_see_published_sessions(db: Session) -> None:
     visible = list_sessions(db, student, classroom.id)
     assert [s.id for s in visible] == [session_id]
     assert to_session_out(db, visible[0], student).exercise_count == 1
+
+    (exercise,) = list_exercises(db, teacher, session_id)
+    assert exercise.id is not None
+    delete_exercise(db, teacher, exercise.id)
+    assert list_sessions(db, student, classroom.id) == []
 
 
 def test_other_teacher_cannot_touch_session(db: Session) -> None:

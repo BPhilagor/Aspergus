@@ -16,12 +16,12 @@ are tracked in [`specification.md`](specification.md).
   - Exercise form, exercise editing, student progress per session.
   - Benchmark script (`python -m app.bench.run`).
 - **Checks:**
-  - Backend: 187 tests; ruff and `mypy --strict` are clean.
-  - Frontend: 75 tests; ESLint, Prettier, `tsc` and `vite build` are clean.
+  - Backend: 203 tests; ruff and `mypy --strict` are clean.
+  - Frontend: 80 tests; ESLint, Prettier and `tsc` are clean.
   - `docker compose config -q` passes.
   - Non-LLM endpoints answer in < 6 ms at p95 (`architecture.md`).
-  - **No LLM feature has talked to the real API yet** (no key): the tutor (plain and
-    streamed), the generator, the diagnosis and the reminder.
+  - Every LLM feature works end to end against a **local OpenAI-compatible model**
+    (llama.cpp, Qwen 3.6 35B-A3B, see `setup.md`), but **not yet against Apertus** (no key).
 - **In progress:** none.
 - **Next steps (all blocked on the key or a human):**
   1. **Human:** provide `PUBLICAI_API_KEY` and run `docker compose up --build` (NFR-01, M0).
@@ -125,3 +125,24 @@ When a question is answered, set its status to `Answered`, and record the answer
 - Short-text exercises checked against accepted answers (FMT-02, D-50, `30c7346`).
 - **Next:** see Current State. No schema change to existing tables this session (new JSON
   fields only), so the local database stays valid.
+
+### Session 6: 2026-12-04
+- No API key: ran a local model with llama.cpp (Vulkan, AMD iGPU) and pointed `.env` to it;
+  no code change was needed. Tutor ~5 s, diagnosis ~11 s, generation of 3 exercises ~2 min.
+- Real output revealed generator failures the fake model never produced: expressions inside
+  placeholder braces, fraction answers stored as a numerator, numbers written in the text while
+  the solution used hidden random parameters, a pseudonym copied during repair. Fixed by the
+  schema, the verifier, the format reference (prompt v2) and name restoration (D-51, D-53).
+- Seen, not fixable by code: a "what is left" question with the eaten amount as solution (the
+  teacher review, GEN-04, is the safeguard); the tutor replied in French to an English-speaking
+  student (to check with Apertus, APX-03).
+- After user testing: streamed generation progress (D-52) and an activity bar for every model
+  wait, attempt history in the heatmap, tutor auto-scroll, "what was sent" moved, progress
+  panel overflow fixed.
+- Second round of user testing: mastery (60 %) looked inconsistent with one session's score
+  (it is the mean of the last 5 attempts across sessions; legend clarified), and finished
+  reviews could not be practised again. Added session restarts with rounds (SOLVE-07, D-54)
+  and fixed duplicate pending attempts from concurrent "next" calls.
+- A published session left without validated exercises let students "restart" it endlessly,
+  creating empty rounds: restarts are now idempotent, empty rounds hidden, such sessions hidden
+  from students.

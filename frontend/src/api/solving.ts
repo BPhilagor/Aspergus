@@ -13,6 +13,18 @@ export function fetchNextExercise(sessionId: number): Promise<NextExercise> {
 }
 
 /**
+ * Starts a session again from its first exercise, whatever the previous score
+ * (SOLVE-07). Earlier answers stay in the statistics.
+ *
+ * @param sessionId - Session identifier.
+ * @returns The first exercise of the new round, with the scores of earlier rounds.
+ * @throws {ApiError} When the session is not published or not visible.
+ */
+export function restartSession(sessionId: number): Promise<NextExercise> {
+  return apiRequest<NextExercise>(`/sessions/${sessionId}/restart`, { method: 'POST' });
+}
+
+/**
  * Submits an answer, checked server-side.
  *
  * @param attemptId - Attempt being answered.

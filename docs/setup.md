@@ -34,6 +34,24 @@ Every variable is documented in [`.env.example`](../.env.example) and maps to a
 field of `backend/app/core/config.py`. Secrets (`PUBLICAI_API_KEY`) live only in
 `.env`, which git ignores.
 
+### Local model (llama.cpp)
+
+Any OpenAI-compatible server works, for example `llama-server` (llama.cpp) on an AMD iGPU:
+
+```bash
+docker run --rm -it --device /dev/dri \
+  --group-add "$(getent group render | cut -d: -f3)" --group-add "$(getent group video | cut -d: -f3)" \
+  --security-opt label=disable -v ./models:/models:ro -p 172.18.0.1:8080:8080 \
+  ghcr.io/ggml-org/llama.cpp:server-vulkan -m /models/<model>.gguf --alias local/<model> \
+  --ctx-size 32768 --chat-template-kwargs '{"enable_thinking":false}' --host 0.0.0.0 --port 8080
+```
+
+Then set `PUBLICAI_BASE_URL=http://<address reachable from the backend>:8080/v1`, any non-empty
+`PUBLICAI_API_KEY`, both `LLM_MODEL_*` to the alias and a longer `LLM_TIMEOUT_SECONDS` (300).
+Publish the port on the Docker bridge address (here `172.18.0.1`), not `127.0.0.1`, so that
+containers reach it without exposing it to the local network. Turn off "thinking" for
+reasoning models: it would use up the tutor's token budget. The model directory stays out of git.
+
 ## Demo data (DEMO-01)
 
 Seed a demo class (a teacher, 20 students, a fractions course, a published session and

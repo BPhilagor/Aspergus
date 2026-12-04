@@ -152,13 +152,23 @@ export interface ExercisePreview {
 export interface NextExercise {
   done: boolean;
   total: number;
+  /** Answered in the current round only. */
   answered: number;
   correct: number;
+  /** Scores of the earlier rounds of this session, oldest first (SOLVE-07). */
+  previous_rounds: RoundScore[];
   attempt_id: number | null;
   position: number | null;
   hints_used: number;
   revealed_hints: string[];
   exercise: PublicExercise | null;
+}
+
+/** Score of an earlier round of a session (`RoundScore`). */
+export interface RoundScore {
+  number: number;
+  answered: number;
+  correct: number;
 }
 
 /** Feedback after an answer (`AnswerResult`). */
@@ -270,6 +280,8 @@ export interface SkillStat {
   success_rate: number;
   mastery: number;
   level: MasteryLevel;
+  /** Scores (0–1) of the most recent attempts, oldest first; empty at class level. */
+  history: number[];
 }
 
 /** Per-skill results of one student (`StudentStats`). */
@@ -364,4 +376,14 @@ export interface TutorReplyReview {
   citations: string[];
   model: string | null;
   created_at: string;
+}
+
+/** Step of a running generation (`GenerationStage`). */
+export type GenerationStage = 'writing' | 'verifying' | 'repairing' | 'saving';
+
+/** Progress event of `POST /sessions/{id}/generate/stream` (`GenerationProgress`). */
+export interface GenerationProgress {
+  stage: GenerationStage;
+  /** Text pieces received from the model so far, about one token each. */
+  tokens: number;
 }

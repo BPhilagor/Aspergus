@@ -59,7 +59,9 @@
     "generic": "Si è verificato un errore.",
     "invalid_template": "L'esercizio non è valido:",
     "llm_unavailable": "Il tutor non è al momento disponibile. Riprova tra poco.",
-    "llm_invalid_output": "Il modello ha dato una risposta inutilizzabile. Riprova."
+    "llm_invalid_output": "Il modello ha dato una risposta inutilizzabile. Riprova.",
+    "nothing_to_review": "Padroneggi tutte le competenze esercitate: per ora non c’è niente da ripassare.",
+    "no_practice_exercise": "Il tuo docente non ha ancora esercizi convalidati per queste competenze. Il ripasso sarà possibile quando ne avrà aggiunti."
   },
   "sessions": {
     "title": "Sessioni",
@@ -140,7 +142,8 @@
       },
       "accepted": "Risposte accettate (una per riga; maiuscole, spazi e punteggiatura finale sono ignorati)",
       "caseSensitive": "Rispettare le maiuscole"
-    }
+    },
+    "randomValues": "I valori sono estratti a caso: ogni allievo riceve i propri e ogni anteprima ne mostra di nuovi."
   },
   "player": {
     "progress": "{{answered}} esercizi fatti su {{total}}",
@@ -157,7 +160,11 @@
     "next": "Continua",
     "doneTitle": "Sessione completata!",
     "score": "{{correct}} risposte giuste su {{total}}",
-    "backToClasses": "Torna alle mie classi"
+    "backToClasses": "Torna alle mie classi",
+    "previousRounds": "I tuoi tentativi precedenti",
+    "roundScore": "Tentativo {{number}}: {{correct}} su {{answered}}",
+    "restart": "Ricomincia la sessione",
+    "noExercise": "Questa sessione non ha ancora esercizi da risolvere. Torna più tardi."
   },
   "documents": {
     "title": "Documenti del corso",
@@ -205,7 +212,13 @@
     "rejected_one": "{{count}} esercizio rifiutato dal verificatore:",
     "rejected_other": "{{count}} esercizi rifiutati dal verificatore:",
     "untitled": "(senza consegna)",
-    "sources": "Estratti del corso usati:"
+    "sources": "Estratti del corso usati:",
+    "stage": {
+      "writing": "Apertus scrive gli esercizi…",
+      "verifying": "Il nostro codice verifica ogni esercizio…",
+      "repairing": "Apertus corregge gli esercizi rifiutati…",
+      "saving": "Salvataggio…"
+    }
   },
   "stats": {
     "openDashboard": "Panoramica",
@@ -234,7 +247,14 @@
     "correctOf": "{{correct}}/{{attempts}} corrette",
     "masteryValue": "Padronanza {{percent}} %",
     "myProgress": "I miei progressi",
-    "myEmpty": "Risolvi degli esercizi per vedere i tuoi progressi per competenza."
+    "myEmpty": "Risolvi degli esercizi per vedere i tuoi progressi per competenza.",
+    "historyLabel": "Ultimi tentativi, dal più vecchio al più recente: {{outcomes}}",
+    "outcome": {
+      "correct": "giusto",
+      "helped": "giusto con aiuti",
+      "wrong": "sbagliato"
+    },
+    "historyLegend": "Barre: ultimi 12 tentativi sulla competenza, in tutte le sessioni (verde giusto, ambra con aiuti, rosso sbagliato). Percentuale: padronanza = media degli ultimi 5 tentativi."
   },
   "diagnosis": {
     "title": "Sintesi IA della classe",
@@ -272,5 +292,10 @@
     "numberLine": "Retta numerica da {{min}} a {{max}}",
     "functionGraph": "Grafico di y = {{expression}}",
     "pickHint": "Clicca sulla retta o usa le frecce per scegliere la risposta."
+  },
+  "llm": {
+    "tokens_one": "{{count}} token ricevuto",
+    "tokens_other": "{{count}} token ricevuti",
+    "elapsed": "{{seconds}} s"
   }
 }

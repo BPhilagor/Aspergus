@@ -239,6 +239,7 @@ class ChatStream:
         *,
         clock: Callable[[], float],
         on_done: Callable[[str, int, int], None],
+        cached: bool = False,
     ) -> None:
         """Wrap the deltas.
 
@@ -249,9 +250,11 @@ class ChatStream:
             clock: Monotonic clock in seconds.
             on_done: Called with the full text, the first-delta latency and the
                 total latency in milliseconds once the stream ends.
+            cached: Whether the deltas are replayed from the cache.
         """
         self._chunks = chunks
         self.model = model
+        self.cached = cached
         self.sent_messages = sent_messages
         self._clock = clock
         self._on_done = on_done
@@ -325,6 +328,8 @@ class LLMClient:
         pseudonymizer: Pseudonymizer,
         temperature: float = DEFAULT_TEMPERATURE,
         max_tokens: int = DEFAULT_MAX_TOKENS,
+        *,
+        on_delta: Callable[[str], None] | None = None,
     ) -> ChatResult:
         """Run a chat completion on sanitized messages.
 
@@ -334,6 +339,8 @@ class LLMClient:
             pseudonymizer: Privacy layer for this request (mandatory, PRIV-01).
             temperature: Sampling temperature.
             max_tokens: Maximum generated tokens.
+            on_delta: If given, the completion is streamed and each text delta is
+                passed to it as it arrives, to show progress. The result is the same.
 
         Returns:
             The completion and the exact sanitized messages sent.
@@ -341,6 +348,10 @@ class LLMClient:
         Raises:
             ExternalServiceError: When the model stays unreachable after retries.
         """
+        if on_delta is not None:
+            return self._complete_streamed(
+                self.stream(messages, model, pseudonymizer, temperature, max_tokens), on_delta
+            )
         sent, payload = _build_payload(messages, model, pseudonymizer, temperature, max_tokens)
         start = self._clock()
         cached = self._cache.get(payload)
@@ -357,6 +368,27 @@ class LLMClient:
             latency_ms=latency_ms,
             cached=cached is not None,
             sent_messages=sent,
+        )
+
+    def _complete_streamed(self, stream: ChatStream, on_delta: Callable[[str], None]) -> ChatResult:
+        """Consume a stream into a complete result, reporting each delta.
+
+        Args:
+            stream: Started stream.
+            on_delta: Receives each text delta.
+
+        Returns:
+            The completion, as `complete` returns it.
+        """
+        start = self._clock()
+        for delta in stream:
+            on_delta(delta)
+        return ChatResult(
+            content=stream.content,
+            model=stream.model,
+            latency_ms=_elapsed_ms(start, self._clock()),
+            cached=stream.cached,
+            sent_messages=stream.sent_messages,
         )
 
     def stream(
@@ -397,7 +429,9 @@ class LLMClient:
                 cached is not None,
             )
 
-        return ChatStream(chunks, model, sent, clock=self._clock, on_done=on_done)
+        return ChatStream(
+            chunks, model, sent, clock=self._clock, on_done=on_done, cached=cached is not None
+        )
 
     def _stream_with_retries(self, payload: dict[str, object]) -> Iterator[str]:
         """Stream a request, retrying transient failures that happen before any text.

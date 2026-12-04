@@ -145,7 +145,8 @@ Python's `ast` module (parsing does not run code) and evaluated with
 ### Placeholders
 
 `{name}` in any text is replaced by the formatted value of a param or derived
-variable. Integral values are shown without decimals. Other values are rounded
+variable. Braces holding an expression over variables (`{a + c}`) are rejected: compute it in
+`derived`. Braces without variables (`{1, 2, 3}`) are plain text. Integral values are shown without decimals. Other values are rounded
 to 4 decimals and use a comma for `fr`, `de` and `it` (`0,75`).
 
 ## Validation (FMT-07)
