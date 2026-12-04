@@ -199,7 +199,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | NFR-02 | Security | Authorization is enforced server-side on every endpoint; uploads are validated; there are no secrets in git | P0 | DONE |
 | NFR-03 | Privacy | Data stays on our infrastructure and the Public AI utility (Switzerland); PRIV rules apply | P0 | DONE |
 | NFR-04 | Correctness | Exercise solutions are always computed by code, never by the LLM | P0 | DONE |
-| NFR-05 | Performance | Non-LLM endpoints answer in under 300 ms locally; the tutor's first token arrives in under 5 s (to measure) | P1 | TODO |
+| NFR-05 | Performance | Non-LLM endpoints answer in under 300 ms locally; the tutor's first token arrives in under 5 s (to measure) | P1 | WIP |
 | NFR-06 | Robustness | LLM calls have timeouts and retries, and failures show a clear message in the UI instead of a crash | P0 | DONE |
 | NFR-07 | UX | A clean and fluid UI with meaningful animations; `prefers-reduced-motion` is respected | P1 | DONE |
 | NFR-08 | Accessibility | Semantic HTML, labelled inputs, keyboard navigation | P1 | DONE |

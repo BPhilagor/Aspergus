@@ -96,3 +96,18 @@ Every LLM call goes through a single client wrapper (`app/llm/client.py`, detail
 [`llm.md`](llm.md)). The wrapper applies the
 privacy layer, handles timeouts and retries, logs the model ID and latency, and
 can serve responses from a cache for demos.
+
+## Performance (NFR-05)
+
+Measured on 2026-12-04 in the dev container (uvicorn `--reload`, SQLite, demo class of 20
+students and 111 answers, 20 requests each):
+
+| Endpoint | Median (ms) | p95 (ms) |
+|---|---|---|
+| `GET /classes/{id}/stats` (heaviest: every student × skill) | 3.4 | 5.0 |
+| `GET /sessions/{id}/exercises` | 2.0 | 2.4 |
+| `POST /sessions/{id}/next` | 1.6 | 1.8 |
+| `GET /classes/{id}/stats/me`, `/tutor-replies`, `/feedback/export`, `/preview` | ≤ 1.4 | ≤ 3.8 |
+
+All far below the 300 ms target. The tutor's time to first token is logged
+(`first_token_ms`) and still has to be measured with the real API.
