@@ -1,0 +1,20 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-accent: #d52b1e;
+  --color-accent-dark: #a8201a;
+  --font-sans: 'Inter', system-ui, sans-serif;
+}
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

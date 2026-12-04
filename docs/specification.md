@@ -63,11 +63,11 @@ A user has exactly one role. Students join a class with a **join code**.
 ### 3.1 Authentication and Accounts (AUTH)
 | ID | Requirement | Prio | Status |
 |---|---|---|---|
-| AUTH-01 | A user can register with an email, a password, a display name, a role and a preferred language | P0 | TODO |
-| AUTH-02 | Passwords are hashed with argon2. Plain text is never stored or logged | P0 | TODO |
-| AUTH-03 | Login creates a session cookie (HttpOnly, SameSite=Lax), and logout invalidates it | P0 | TODO |
-| AUTH-04 | `GET /me` returns the current user, and protected routes reject anonymous users with 401 | P0 | TODO |
-| AUTH-05 | Role-based access: teacher-only and student-only endpoints return 403 to the wrong role | P0 | TODO |
+| AUTH-01 | A user can register with an email, a password, a display name, a role and a preferred language | P0 | DONE |
+| AUTH-02 | Passwords are hashed with argon2. Plain text is never stored or logged | P0 | DONE |
+| AUTH-03 | Login creates a session cookie (HttpOnly, SameSite=Lax), and logout invalidates it | P0 | DONE |
+| AUTH-04 | `GET /me` returns the current user, and protected routes reject anonymous users with 401 | P0 | DONE |
+| AUTH-05 | Role-based access: teacher-only and student-only endpoints return 403 to the wrong role | P0 | DONE |
 
 **Acceptance:** register → login → `/me` works; wrong password → 401; a student
 calling a teacher endpoint → 403; the DB contains only argon2 hashes.
@@ -75,10 +75,10 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 ### 3.2 Classes (CLS)
 | ID | Requirement | Prio | Status |
 |---|---|---|---|
-| CLS-01 | A teacher can create a class, and the system generates a unique join code | P0 | TODO |
-| CLS-02 | A student can join a class with its join code | P0 | TODO |
-| CLS-03 | A teacher sees the list of students in their classes; a student sees their classes | P0 | TODO |
-| CLS-04 | Users only access data of classes they own or belong to | P0 | TODO |
+| CLS-01 | A teacher can create a class, and the system generates a unique join code | P0 | DONE |
+| CLS-02 | A student can join a class with its join code | P0 | DONE |
+| CLS-03 | A teacher sees the list of students in their classes; a student sees their classes | P0 | DONE |
+| CLS-04 | Users only access data of classes they own or belong to | P0 | DONE |
 
 ### 3.3 Teacher Documents (DOC)
 | ID | Requirement | Prio | Status |
@@ -92,13 +92,13 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 ### 3.4 Exercise Format (FMT)
 | ID | Requirement | Prio | Status |
 |---|---|---|---|
-| FMT-01 | Exercises follow a versioned JSON template format, specified in `docs/exercise-format.md` | P0 | TODO |
-| FMT-02 | Types supported: `mcq` and `numeric` (P0), `short_text` graded with a teacher rubric (P2) | P0 | TODO |
-| FMT-03 | Each exercise has a `skill` tag, a `difficulty` and a `language` | P0 | TODO |
-| FMT-04 | Templates can be **parametric**: parameters with ranges, and a solution expression evaluated by code (sympy/simpleeval, never `eval`) | P0 | TODO |
-| FMT-05 | MCQ distractors can carry a `misconception` tag, used by the diagnosis | P1 | TODO |
-| FMT-06 | Exercises can declare an optional interactive `widget` from a closed catalog | P1 | TODO |
-| FMT-07 | Invalid templates are rejected with clear, field-level error messages | P0 | TODO |
+| FMT-01 | Exercises follow a versioned JSON template format, specified in `docs/exercise-format.md` | P0 | DONE |
+| FMT-02 | Types supported: `mcq` and `numeric` (P0), `short_text` graded with a teacher rubric (P2) | P0 | WIP |
+| FMT-03 | Each exercise has a `skill` tag, a `difficulty` and a `language` | P0 | DONE |
+| FMT-04 | Templates can be **parametric**: parameters with ranges, and a solution expression evaluated by code (sympy/simpleeval, never `eval`) | P0 | DONE |
+| FMT-05 | MCQ distractors can carry a `misconception` tag, used by the diagnosis | P1 | DONE |
+| FMT-06 | Exercises can declare an optional interactive `widget` from a closed catalog | P1 | WIP |
+| FMT-07 | Invalid templates are rejected with clear, field-level error messages | P0 | DONE |
 
 ### 3.5 Exercise Sessions (SES)
 | ID | Requirement | Prio | Status |
@@ -172,8 +172,8 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 ### 3.13 Internationalization (I18N)
 | ID | Requirement | Prio | Status |
 |---|---|---|---|
-| I18N-01 | The UI is available in FR, DE and IT, and each user picks a language | P1 | TODO |
-| I18N-02 | All UI strings go through i18n, with no hard-coded text | P0 | TODO |
+| I18N-01 | The UI is available in FR, DE and IT, and each user picks a language | P1 | WIP |
+| I18N-02 | All UI strings go through i18n, with no hard-coded text | P0 | WIP |
 | I18N-03 | Romansh or Swiss German support for tutor or exercises | P2 | TODO |
 
 ### 3.14 Apertus Showcase (APX)
@@ -195,17 +195,17 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 
 | ID | Category | Requirement | Prio | Status |
 |---|---|---|---|---|
-| NFR-01 | Reproducibility | `docker compose up --build` starts the full stack after `cp .env.example .env` | P0 | TODO |
-| NFR-02 | Security | Authorization is enforced server-side on every endpoint; uploads are validated; there are no secrets in git | P0 | TODO |
+| NFR-01 | Reproducibility | `docker compose up --build` starts the full stack after `cp .env.example .env` | P0 | WIP |
+| NFR-02 | Security | Authorization is enforced server-side on every endpoint; uploads are validated; there are no secrets in git | P0 | WIP |
 | NFR-03 | Privacy | Data stays on our infrastructure and the Public AI utility (Switzerland); PRIV rules apply | P0 | TODO |
-| NFR-04 | Correctness | Exercise solutions are always computed by code, never by the LLM | P0 | TODO |
+| NFR-04 | Correctness | Exercise solutions are always computed by code, never by the LLM | P0 | WIP |
 | NFR-05 | Performance | Non-LLM endpoints answer in under 300 ms locally; the tutor's first token arrives in under 5 s (to measure) | P1 | TODO |
 | NFR-06 | Robustness | LLM calls have timeouts and retries, and failures show a clear message in the UI instead of a crash | P0 | TODO |
 | NFR-07 | UX | A clean and fluid UI with meaningful animations; `prefers-reduced-motion` is respected | P1 | TODO |
-| NFR-08 | Accessibility | Semantic HTML, labelled inputs, keyboard navigation | P1 | TODO |
-| NFR-09 | Maintainability | Code rules from `agents/INSTRUCTIONS.md`: typed, documented, no magic numbers, tests | P0 | TODO |
-| NFR-10 | Testability | Unit tests for services and helpers; the LLM is mocked; the suite runs offline | P0 | TODO |
-| NFR-11 | Documentation | `docs/` is up to date at every commit | P0 | TODO |
+| NFR-08 | Accessibility | Semantic HTML, labelled inputs, keyboard navigation | P1 | WIP |
+| NFR-09 | Maintainability | Code rules from `agents/INSTRUCTIONS.md`: typed, documented, no magic numbers, tests | P0 | WIP |
+| NFR-10 | Testability | Unit tests for services and helpers; the LLM is mocked; the suite runs offline | P0 | WIP |
+| NFR-11 | Documentation | `docs/` is up to date at every commit | P0 | WIP |
 
 ---
 
@@ -213,7 +213,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 
 | ID | Role | Screen | Content | Prio | Status |
 |---|---|---|---|---|---|
-| UI-01 | All | Login / Register | Role and language selection | P0 | TODO |
+| UI-01 | All | Login / Register | Role and language selection | P0 | DONE |
 | UI-02 | Teacher | Class dashboard | Heatmap, top gaps, AI summary, student list, join code | P0 | TODO |
 | UI-03 | Teacher | Session editor | Manual form, JSON import, "Generate with Apertus", preview, publish | P0 | TODO |
 | UI-04 | Teacher | Documents | Upload and list | P0 | TODO |
@@ -228,7 +228,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 
 | ID | Target | Milestone | Exit criteria | Status |
 |---|---|---|---|---|
-| M0 | Fri 15:30 | Foundations | Repo skeleton, compose config valid, API key tested, model latency measured, exercise format frozen | TODO |
+| M0 | Fri 15:30 | Foundations | Repo skeleton, compose config valid, API key tested, model latency measured, exercise format frozen | WIP |
 | M1 | Fri 19:00 | Core loop | AUTH, CLS, FMT, SES-02/03, SOLVE-01..04, DOC-01..04, TUT-01..03 | TODO |
 | M2 | Fri 22:00 | AI pipeline | GEN-01..04, STAT-01/02/04 | TODO |
 | M3 | Sat 10:00 | Personalization | REM-01..03, PRIV-01, teacher dashboard | TODO |

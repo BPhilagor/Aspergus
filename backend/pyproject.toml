@@ -1,0 +1,50 @@
+[project]
+name = "learning-platform-backend"
+version = "0.1.0"
+description = "Backend of the Public AI learning platform"
+requires-python = ">=3.13"
+dependencies = [
+    "argon2-cffi>=25.1.0",
+    "email-validator>=2.4.0",
+    "fastapi>=0.165.1",
+    "pydantic-settings>=2.16.4",
+    "python-multipart>=0.0.34",
+    "simpleeval>=1.0.8",
+    "sqlmodel>=0.0.50",
+    "uvicorn[standard]>=0.55.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18.0",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "N", "SIM", "RUF", "D", "ANN", "S", "PL"]
+ignore = ["D203", "D213", "PLR0913"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S311", "D", "ANN", "PLR2004", "S105", "S106"]
+"tests/conftest.py" = ["E402", "S101", "D", "ANN"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[[tool.mypy.overrides]]
+module = ["simpleeval"]
+ignore_missing_imports = true

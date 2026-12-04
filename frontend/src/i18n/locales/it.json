@@ -1,0 +1,60 @@
+{
+  "app": {
+    "name": "Apertus Learning",
+    "tagline": "Imparare con un'IA pubblica, dati in Svizzera"
+  },
+  "common": {
+    "loading": "Caricamento…"
+  },
+  "nav": {
+    "classes": "Le mie classi",
+    "logout": "Esci"
+  },
+  "language": {
+    "label": "Lingua",
+    "fr": "Francese",
+    "de": "Tedesco",
+    "it": "Italiano",
+    "en": "Inglese"
+  },
+  "auth": {
+    "loginTitle": "Accesso",
+    "registerTitle": "Crea un account",
+    "email": "E-mail",
+    "password": "Password",
+    "passwordHint": "Almeno {{count}} caratteri",
+    "displayName": "Nome visualizzato",
+    "role": "Sono",
+    "roleTeacher": "Docente",
+    "roleStudent": "Allievo·a",
+    "submitLogin": "Accedi",
+    "submitRegister": "Crea l'account",
+    "noAccount": "Non hai un account? Registrati",
+    "haveAccount": "Hai già un account? Accedi"
+  },
+  "classes": {
+    "title": "Le mie classi",
+    "empty": "Ancora nessuna classe.",
+    "createTitle": "Nuova classe",
+    "nameLabel": "Nome della classe",
+    "create": "Crea",
+    "joinTitle": "Unisciti a una classe",
+    "codeLabel": "Codice della classe",
+    "join": "Unisciti",
+    "joinCode": "Codice: {{code}}",
+    "students": "Allievi",
+    "noStudents": "Nessun allievo in questa classe."
+  },
+  "errors": {
+    "invalid_credentials": "E-mail o password errati.",
+    "email_taken": "Questa e-mail è già in uso.",
+    "not_authenticated": "La sessione è scaduta. Accedi di nuovo.",
+    "forbidden": "Non hai accesso a questa azione.",
+    "not_found": "Non trovato.",
+    "already_member": "Fai già parte di questa classe.",
+    "invalid_join_code": "Nessuna classe con questo codice.",
+    "validation_error": "Alcuni campi non sono validi.",
+    "network_error": "Il server non è raggiungibile.",
+    "generic": "Si è verificato un errore."
+  }
+}

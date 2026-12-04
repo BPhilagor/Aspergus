@@ -7,26 +7,54 @@
 
 ```
 .
+├── README.md            # Short intro and quick start
 ├── CLAUDE.md            # Loads the static agent instructions for Claude Code
 ├── agents/              # STATIC agent instructions (never modified by agents)
-│   ├── INSTRUCTIONS.md  # Coding rules
-│   └── CONTEXT.md       # Project brief and where to find things
-├── docs/                # All project documentation and tracking
-│   ├── README.md        # Documentation index
-│   ├── specification.md # Requirements with IDs, priorities and status
-│   ├── progress.md      # Current state, open questions, session log
-│   ├── decisions.md     # Decision log
-│   ├── architecture.md  # This file
-│   └── ...              # setup, api, data-model, exercise-format, llm, changelog
-├── backend/             # FastAPI + SQLModel + SQLite, managed by uv   (not created yet)
-├── frontend/            # React + Vite + TypeScript + Tailwind + Motion (not created yet)
-├── scripts/             # Seed data, benchmarks                        (not created yet)
-├── compose.yaml         # Application stack                            (not created yet)
+├── docs/                # All project documentation and tracking (see README.md)
+├── backend/             # FastAPI + SQLModel + SQLite, managed by uv
+│   ├── app/
+│   │   ├── main.py      # App factory: routers, exception handlers, startup (create tables)
+│   │   ├── api/         # Thin routers (auth, classes, health), deps, error mapping
+│   │   ├── core/        # config, database, security, clock, logging, safe expressions
+│   │   ├── models/      # SQLModel tables (user, authsession, classroom, classmembership)
+│   │   ├── schemas/     # Pydantic I/O schemas and the exercise template format
+│   │   ├── services/    # Business logic: auth, classes, exercise engine, domain exceptions
+│   │   └── llm/         # LLM client, agents, prompts (empty so far)
+│   ├── tests/           # pytest, mirrors app/ (api, core, services)
+│   └── Dockerfile
+├── frontend/            # React 19 + Vite + TypeScript (strict) + Tailwind 4 + Motion
+│   ├── src/
+│   │   ├── api/         # Typed fetch client and endpoint functions (types mirror backend)
+│   │   ├── components/  # Layout, Button, FormField, ErrorMessage, LanguageSwitcher
+│   │   ├── features/    # auth (context, login, register, guard), classes
+│   │   ├── i18n/        # i18next setup and FR/DE/IT/EN locales
+│   │   ├── lib/         # Constants and pure helpers
+│   │   └── test/        # Vitest setup
+│   ├── nginx/           # nginx config template (SPA + /api reverse proxy)
+│   └── Dockerfile
+├── compose.yaml         # Application stack (backend + frontend, volume app-data)
+├── .env.example         # Every configuration variable, documented
 ├── Dockerfile, dev.sh   # Agent DEV container only, not the app
 ├── PLAN.md              # Original brainstorm (French, historical; superseded by docs/)
 ├── subject.txt          # Challenge statement
 └── slides.pdf           # Hackathon slides
 ```
+
+## Backend Layers
+
+```
+HTTP request ─► api/ (router: parse, auth deps) ─► services/ (logic, authorization)
+                     │                                   │
+                     └── api/errors.py ◄── DomainError ──┘   models/ + core/database
+```
+
+- Routers only parse input, resolve the current user (`api/deps.py`) and call a service.
+- Services raise `DomainError` subclasses; `api/errors.py` maps them to HTTP
+  statuses and the common `{code, message, details}` body.
+- Authorization lives in services (`ensure_role`, `get_class_for_user`, `get_owned_class`).
+- Time (`core/clock.py`) and randomness (`random.Random`) are injected for tests.
+- The exercise engine (`services/exercise_engine.py`) is pure: validate → instantiate
+  → check answer, with expressions evaluated by `core/expressions.py` (simpleeval).
 
 ## Runtime Overview
 

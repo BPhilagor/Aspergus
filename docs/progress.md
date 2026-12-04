@@ -8,16 +8,26 @@ are tracked in [`specification.md`](specification.md).
 
 ## Current State
 
-- **Phase:** M0, Foundations (not started)
-- **Done:** project vision, coding rules (`agents/INSTRUCTIONS.md`),
-  specification, dev container (uv, docker CLI, ports 8000/5173).
+- **Phase:** M0 nearly done (API key and latency not tested yet); M1 started.
+- **Done:** backend skeleton (config, DB, errors, `/health`), AUTH-01..05, CLS-01..04,
+  exercise format v1 and engine (FMT-01/03/04/05/07), frontend skeleton with i18n,
+  login/register (UI-01) and classes pages, Dockerfiles, `compose.yaml`, `.env.example`,
+  docs (`setup`, `api`, `data-model`, `exercise-format`).
+- **Checks:** backend 57 tests, ruff and `mypy --strict` clean; frontend 16 tests,
+  ESLint, Prettier, `tsc` and `vite build` clean; `docker compose config -q` passes;
+  manual smoke test of register → create class through the Vite proxy.
 - **In progress:** none.
 - **Next steps:**
-  1. Scaffold `backend/` (uv project, FastAPI, `/health`, config, DB) and `frontend/` (Vite React TS).
-  2. Write `compose.yaml`, Dockerfiles, `.env.example`; validate with `docker compose config -q`.
-  3. Test the Public AI API key; measure 8b vs 70b latency (Q-05, D-08).
-  4. Freeze the exercise format in `docs/exercise-format.md`.
-- **Blockers:** none.
+  1. **Human:** run `docker compose up --build` on the host and report the result (NFR-01).
+  2. Test the Public AI API key and measure 8b vs 70b latency (Q-04, Q-05, D-08), then
+     write the LLM client wrapper (timeouts, retries, model ID and latency logs, cache).
+  3. Sessions and exercises (SES-01..03): `exercise_session` and `exercise` tables, manual
+     form and JSON import using `parse_template`.
+  4. Solving (SOLVE-01..04): next instance, server-side check, `attempt` table, player UI.
+  5. Documents and BM25 retrieval (DOC-01..04), then the tutor (TUT-01..03).
+- **Blockers:** no API key in the agent environment yet.
+- **Notes:** "Apertus Learning" is a placeholder name in the UI until Q-02 is settled.
+  In the agent container, use `npx -y npm@10 install` (npm 9 crashes, see `setup.md`).
 
 ---
 
@@ -52,3 +62,12 @@ When a question is answered, set its status to `Answered`, and record the answer
 - Dev container: added uv, the Docker CLI and compose, and published ports 8000/5173; filled `.gitignore`.
 - Decided that `agents/` is static and all tracking lives in `docs/` (D-21).
 - **Next:** M0 (see Current State).
+
+### Session 2: 2026-12-04
+- M0: scaffolded `backend/` (uv, FastAPI, SQLModel) and `frontend/` (Vite, React, TS strict,
+  Tailwind, Motion, i18next), Docker images, `compose.yaml`, `.env.example`.
+- Implemented AUTH-01..05, CLS-01..04, UI-01 and the exercise format v1 with its engine
+  (FMT-01/03/04/05/07; FMT-02/06 partly).
+- Decided D-22 (toolchain pinned to Node 20), D-23 (no migrations), D-24 (DB sessions),
+  D-25 (`/api` prefix), D-26 (exercise format details), D-27 (404 for hidden classes).
+- **Next:** see Current State. A human must confirm `docker compose up --build`.

@@ -1,0 +1,13 @@
+# Frontend image: build the SPA with Node, serve it with unprivileged nginx.
+FROM node:22.12.0-alpine AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+FROM nginxinc/nginx-unprivileged:1.27.3-alpine
+# nginx renders /etc/nginx/templates/*.template with environment variables at startup.
+COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
+COPY --from=build /app/dist /usr/share/nginx/html
+EXPOSE 8080

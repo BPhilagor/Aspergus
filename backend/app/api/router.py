@@ -1,0 +1,14 @@
+"""Aggregates every API router under the `/api` prefix."""
+
+from typing import Final
+
+from fastapi import APIRouter
+
+from app.api import auth, classes, health
+
+API_PREFIX: Final[str] = "/api"
+
+api_router = APIRouter(prefix=API_PREFIX)
+api_router.include_router(health.router)
+api_router.include_router(auth.router)
+api_router.include_router(classes.router)

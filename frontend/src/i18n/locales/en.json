@@ -1,0 +1,60 @@
+{
+  "app": {
+    "name": "Apertus Learning",
+    "tagline": "Learning with public AI, data in Switzerland"
+  },
+  "common": {
+    "loading": "Loading…"
+  },
+  "nav": {
+    "classes": "My classes",
+    "logout": "Log out"
+  },
+  "language": {
+    "label": "Language",
+    "fr": "French",
+    "de": "German",
+    "it": "Italian",
+    "en": "English"
+  },
+  "auth": {
+    "loginTitle": "Log in",
+    "registerTitle": "Create an account",
+    "email": "Email",
+    "password": "Password",
+    "passwordHint": "At least {{count}} characters",
+    "displayName": "Display name",
+    "role": "I am",
+    "roleTeacher": "Teacher",
+    "roleStudent": "Student",
+    "submitLogin": "Log in",
+    "submitRegister": "Create account",
+    "noAccount": "No account yet? Sign up",
+    "haveAccount": "Already have an account? Log in"
+  },
+  "classes": {
+    "title": "My classes",
+    "empty": "No classes yet.",
+    "createTitle": "New class",
+    "nameLabel": "Class name",
+    "create": "Create",
+    "joinTitle": "Join a class",
+    "codeLabel": "Class code",
+    "join": "Join",
+    "joinCode": "Code: {{code}}",
+    "students": "Students",
+    "noStudents": "No student has joined this class yet."
+  },
+  "errors": {
+    "invalid_credentials": "Wrong email or password.",
+    "email_taken": "This email is already in use.",
+    "not_authenticated": "Your session expired. Please log in again.",
+    "forbidden": "You are not allowed to do this.",
+    "not_found": "Not found.",
+    "already_member": "You are already in this class.",
+    "invalid_join_code": "No class matches this code.",
+    "validation_error": "Some fields are invalid.",
+    "network_error": "The server cannot be reached.",
+    "generic": "Something went wrong."
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "app": {
+    "name": "Apertus Learning",
+    "tagline": "Lernen mit öffentlicher KI, Daten in der Schweiz"
+  },
+  "common": {
+    "loading": "Wird geladen…"
+  },
+  "nav": {
+    "classes": "Meine Klassen",
+    "logout": "Abmelden"
+  },
+  "language": {
+    "label": "Sprache",
+    "fr": "Französisch",
+    "de": "Deutsch",
+    "it": "Italienisch",
+    "en": "Englisch"
+  },
+  "auth": {
+    "loginTitle": "Anmelden",
+    "registerTitle": "Konto erstellen",
+    "email": "E-Mail",
+    "password": "Passwort",
+    "passwordHint": "Mindestens {{count}} Zeichen",
+    "displayName": "Anzeigename",
+    "role": "Ich bin",
+    "roleTeacher": "Lehrperson",
+    "roleStudent": "Schüler·in",
+    "submitLogin": "Anmelden",
+    "submitRegister": "Konto erstellen",
+    "noAccount": "Noch kein Konto? Registrieren",
+    "haveAccount": "Schon ein Konto? Anmelden"
+  },
+  "classes": {
+    "title": "Meine Klassen",
+    "empty": "Noch keine Klassen.",
+    "createTitle": "Neue Klasse",
+    "nameLabel": "Name der Klasse",
+    "create": "Erstellen",
+    "joinTitle": "Einer Klasse beitreten",
+    "codeLabel": "Klassencode",
+    "join": "Beitreten",
+    "joinCode": "Code: {{code}}",
+    "students": "Schüler·innen",
+    "noStudents": "Noch keine Schüler·innen in dieser Klasse."
+  },
+  "errors": {
+    "invalid_credentials": "E-Mail oder Passwort falsch.",
+    "email_taken": "Diese E-Mail wird bereits verwendet.",
+    "not_authenticated": "Deine Sitzung ist abgelaufen. Bitte melde dich an.",
+    "forbidden": "Du hast keinen Zugriff auf diese Aktion.",
+    "not_found": "Nicht gefunden.",
+    "already_member": "Du bist bereits in dieser Klasse.",
+    "invalid_join_code": "Keine Klasse mit diesem Code.",
+    "validation_error": "Einige Felder sind ungültig.",
+    "network_error": "Der Server ist nicht erreichbar.",
+    "generic": "Ein Fehler ist aufgetreten."
+  }
+}
