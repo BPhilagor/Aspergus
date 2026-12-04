@@ -99,7 +99,9 @@
     "fileError": {
       "invalid_json": "This is not valid JSON.",
       "no_templates": "No exercise found in this JSON."
-    }
+    },
+    "approve": "Approve",
+    "generatedBy": "Apertus"
   },
   "player": {
     "progress": "{{answered}} of {{total}} exercises done",
@@ -140,5 +142,30 @@
   },
   "apertus": {
     "badge": "Powered by Apertus · data processed in Switzerland"
+  },
+  "generator": {
+    "title": "Generate with Apertus",
+    "intro": "Describe what students should practise. Apertus writes the exercises, our code computes and checks every solution, and you approve them before students see them.",
+    "objectives": "Learning objectives",
+    "objectivesPlaceholder": "For example: add fractions with different denominators, word problems about pizzas.",
+    "skills": "Skill tags (optional)",
+    "skillsHint": "Separated by commas, e.g. fractions.addition",
+    "count": "Number of exercises",
+    "difficulty": "Difficulty",
+    "language": "Language of the exercises",
+    "types": "Exercise types",
+    "useDocuments": "Use the class documents",
+    "submit": "Generate",
+    "pending": "Generating…",
+    "pendingHint": "Apertus is writing and our verifier is checking the exercises. This can take a minute.",
+    "created_one": "{{count}} exercise created.",
+    "created_other": "{{count}} exercises created.",
+    "repaired_one": "{{count}} was repaired after verification.",
+    "repaired_other": "{{count}} were repaired after verification.",
+    "reviewHint": "Check them in the list, then approve or delete them.",
+    "rejected_one": "{{count}} exercise rejected by the verifier:",
+    "rejected_other": "{{count}} exercises rejected by the verifier:",
+    "untitled": "(no prompt)",
+    "sources": "Course excerpts used:"
   }
 }

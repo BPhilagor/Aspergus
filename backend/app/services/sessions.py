@@ -235,7 +235,9 @@ def add_exercises(
     teacher: User,
     session_id: int,
     templates: list[ExerciseTemplate],
+    *,
     origin: ExerciseOrigin = ExerciseOrigin.TEACHER,
+    generation_id: int | None = None,
 ) -> list[Exercise]:
     """Append validated templates to a session, in one transaction.
 
@@ -248,6 +250,7 @@ def add_exercises(
         session_id: Target session.
         templates: Templates already checked by `parse_templates`.
         origin: Who wrote the templates.
+        generation_id: Generator run the templates come from, if any.
 
     Returns:
         The created exercises.
@@ -262,6 +265,7 @@ def add_exercises(
             skill=template.skill,
             origin=origin,
             validated=origin == ExerciseOrigin.TEACHER,
+            generation_id=generation_id,
         )
         for offset, template in enumerate(templates)
     ]
@@ -339,6 +343,25 @@ def update_exercise(
     )
     for attempt in db.exec(pending).all():
         db.delete(attempt)
+    db.commit()
+    db.refresh(exercise)
+    return exercise
+
+
+def approve_exercise(db: Session, teacher: User, exercise_id: int) -> Exercise:
+    """Make a generated exercise visible to students, unchanged (GEN-04).
+
+    Args:
+        db: Database session.
+        teacher: Current user; must own the exercise.
+        exercise_id: Exercise to approve.
+
+    Returns:
+        The approved exercise.
+    """
+    exercise = get_owned_exercise(db, teacher, exercise_id)
+    exercise.validated = True
+    db.add(exercise)
     db.commit()
     db.refresh(exercise)
     return exercise

@@ -8,20 +8,21 @@ are tracked in [`specification.md`](specification.md).
 
 ## Current State
 
-- **Phase:** M1 done except the API key test; M2 (AI pipeline) next.
+- **Phase:** M1 done except the API key test; M2 (AI pipeline) in progress: GEN done.
 - **Done:** AUTH, CLS, FMT v1, SES-01/03/05, SOLVE-01..05, DOC-01..05, TUT-01..03/06,
-  PRIV-01/02/04, DEMO-02, LLM client and structured outputs; UI: login, classes, class page
-  with documents, session editor, player with tutor panel.
-- **Checks:** backend 108 tests, ruff and `mypy --strict` clean; frontend 28 tests, ESLint,
+  PRIV-01/02/04, DEMO-02, GEN-01..05, LLM client and structured outputs; UI: login, classes,
+  class page with documents, session editor with "Generate with Apertus" and approval, player
+  with tutor panel.
+- **Checks:** backend 125 tests, ruff and `mypy --strict` clean; frontend 33 tests, ESLint,
   Prettier, `tsc` and `vite build` clean; `docker compose config -q` passes.
-  **The tutor has never talked to the real API** (no key yet).
+  **The tutor and the generator have never talked to the real API** (no key yet).
 - **In progress:** none.
 - **Next steps:**
   1. **Human:** provide `PUBLICAI_API_KEY`, run `docker compose up --build` (NFR-01).
-  2. With the key: check the request format, measure 8b vs 70b (Q-04, Q-05) and try the tutor.
-  3. Generator + verifier (GEN-01..05) with `complete_structured`, and teacher review UI.
-  4. Statistics (STAT-01/02/04) and the teacher dashboard (UI-02), then diagnosis (STAT-03).
-  5. Remediation (REM-01..03), feedback and dataset export (FB), seed script (DEMO-01).
+  2. With the key: check the request format, measure 8b vs 70b (Q-04, Q-05), try the tutor and
+     the generator (how many templates pass the verifier first time? tune `generator_system`).
+  3. Statistics (STAT-01/02/04) and the teacher dashboard (UI-02), then diagnosis (STAT-03).
+  4. Remediation (REM-01..03), feedback and dataset export (FB), seed script (DEMO-01).
 - **Blockers:** no API key in the agent environment.
 - **Notes:** "Apertus Learning" is a placeholder name until Q-02 is settled. In the agent
   container, use `npx -y npm@10 install` (npm 9 crashes, see `setup.md`). Git has no identity
@@ -85,3 +86,10 @@ When a question is answered, set its status to `Answered`, and record the answer
 - Implemented documents with chunking and BM25Plus retrieval (D-32, D-35) and the Socratic
   tutor with solution redaction (D-33), backend and UI.
 - **Next:** see Current State.
+
+### Session 5: 2026-12-04
+- Committed the LLM layer, documents and tutor (`5ed5a42`).
+- Implemented the generator and verifier (GEN-01..05): structured batch, per-template code
+  verification, one repair round, `generationrun` table, approval endpoint (D-37..D-40).
+- Frontend: "Generate with Apertus" form with a report, approve button on generated exercises.
+- **Next:** see Current State. The database schema changed: delete old SQLite files.

@@ -99,7 +99,9 @@
     "fileError": {
       "invalid_json": "Das ist kein gültiges JSON.",
       "no_templates": "Keine Übung in diesem JSON gefunden."
-    }
+    },
+    "approve": "Freigeben",
+    "generatedBy": "Apertus"
   },
   "player": {
     "progress": "{{answered}} von {{total}} Übungen erledigt",
@@ -140,5 +142,30 @@
   },
   "apertus": {
     "badge": "Mit Apertus · Daten in der Schweiz verarbeitet"
+  },
+  "generator": {
+    "title": "Mit Apertus erstellen",
+    "intro": "Beschreiben Sie, was die Lernenden üben sollen. Apertus schreibt die Übungen, unser Code berechnet und prüft jede Lösung, und Sie geben sie frei, bevor die Lernenden sie sehen.",
+    "objectives": "Lernziele",
+    "objectivesPlaceholder": "Zum Beispiel: Brüche mit verschiedenen Nennern addieren, Textaufgaben mit Pizzas.",
+    "skills": "Kompetenzen (optional)",
+    "skillsHint": "Durch Kommas getrennt, z. B. fractions.addition",
+    "count": "Anzahl Übungen",
+    "difficulty": "Schwierigkeit",
+    "language": "Sprache der Übungen",
+    "types": "Übungstypen",
+    "useDocuments": "Dokumente der Klasse verwenden",
+    "submit": "Erstellen",
+    "pending": "Wird erstellt…",
+    "pendingHint": "Apertus schreibt die Übungen und unser Prüfer kontrolliert sie. Das kann eine Minute dauern.",
+    "created_one": "{{count}} Übung erstellt.",
+    "created_other": "{{count}} Übungen erstellt.",
+    "repaired_one": "{{count}} wurde nach der Prüfung korrigiert.",
+    "repaired_other": "{{count}} wurden nach der Prüfung korrigiert.",
+    "reviewHint": "Prüfen Sie sie in der Liste und geben Sie sie frei oder löschen Sie sie.",
+    "rejected_one": "{{count}} Übung vom Prüfer abgelehnt:",
+    "rejected_other": "{{count}} Übungen vom Prüfer abgelehnt:",
+    "untitled": "(ohne Aufgabentext)",
+    "sources": "Verwendete Kursauszüge:"
   }
 }

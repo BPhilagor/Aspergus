@@ -78,6 +78,13 @@ def update_exercise(
     return session_service.to_exercise_out(exercise)
 
 
+@router.post("/exercises/{exercise_id}/approve")
+def approve_exercise(exercise_id: int, db: DbSession, teacher: CurrentTeacher) -> ExerciseOut:
+    """Make a generated exercise visible to students, unchanged (GEN-04)."""
+    exercise = session_service.approve_exercise(db, teacher, exercise_id)
+    return session_service.to_exercise_out(exercise)
+
+
 @router.delete("/exercises/{exercise_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_exercise(exercise_id: int, db: DbSession, teacher: CurrentTeacher) -> None:
     """Delete an exercise."""

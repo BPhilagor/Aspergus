@@ -74,8 +74,10 @@ Teacher: documents + objectives
    │
    ▼
 [Generator] ──► JSON templates ──► [Verifier] ──► teacher review ──► published session
-                                  (instantiates, computes the solution
-                                   by code, rejects inconsistent items)
+     ▲            (structured      (schema, 20 sample draws,      (approve / edit /
+     │             output, ≤ 2     solution computed by code,      delete, GEN-04)
+     └─ 1 repair ── retries)       answer not in prompt...)
+        round with the issues
 
 Student answers
    ├──► [Tutor]: Socratic hints + citations of teacher chunks (BM25)

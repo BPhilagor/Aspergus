@@ -211,3 +211,34 @@ export interface TutorReply {
   sources: Citation[];
   sent_to_model: SentMessage[];
 }
+
+/** Payload of `POST /api/sessions/{id}/generate` (`GenerationRequest`). */
+export interface GenerationPayload {
+  objectives: string;
+  skills: string[];
+  count: number;
+  difficulty: number;
+  types: ExerciseType[];
+  language: Language;
+  use_documents: boolean;
+}
+
+/** A generated template refused by the verifier (`RejectedExercise`). */
+export interface RejectedExercise {
+  index: number;
+  skill: string | null;
+  prompt: string | null;
+  issues: FieldError[];
+}
+
+/** Result of a generation run (`GenerationOut`). */
+export interface GenerationResult {
+  id: number;
+  model: string;
+  prompt_version: string;
+  exercises: Exercise[];
+  rejected: RejectedExercise[];
+  repaired: number;
+  sources: Citation[];
+  sent_to_model: SentMessage[];
+}

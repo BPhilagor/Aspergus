@@ -1,0 +1,82 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../../api/client';
+import * as generationApi from '../../api/generation';
+import i18n from '../../i18n';
+import { GeneratorForm } from './GeneratorForm';
+
+vi.mock('../../api/generation');
+
+const RESULT = {
+  id: 1,
+  model: 'swiss-ai/apertus-v1.5-70b',
+  prompt_version: 'generator_system@1',
+  exercises: [],
+  rejected: [
+    {
+      index: 1,
+      skill: 'fractions.addition',
+      prompt: 'Rechne 1/2 + 1/4',
+      issues: [{ loc: ['language'], message: "Must be 'fr'" }],
+    },
+  ],
+  repaired: 1,
+  sources: [
+    { citation: 'doc:2#0', document_id: 2, document_title: 'Fractions', index: 0, text: 'x' },
+  ],
+  sent_to_model: [{ role: 'user' as const, content: 'Student_7 struggles' }],
+};
+
+describe('GeneratorForm', () => {
+  beforeEach(async () => {
+    vi.resetAllMocks();
+    await i18n.changeLanguage('en');
+  });
+
+  it('sends the request and reports rejected templates and sources', async () => {
+    vi.mocked(generationApi.generateExercises).mockResolvedValue(RESULT);
+    const onGenerated = vi.fn().mockResolvedValue(undefined);
+    render(<GeneratorForm sessionId={3} language="fr" onGenerated={onGenerated} />);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Learning objectives'), 'Add fractions');
+    await user.type(screen.getByLabelText('Skill tags (optional)'), 'Fractions.Addition, geo.area');
+    await user.click(screen.getByLabelText('Multiple choice'));
+    await user.click(screen.getByRole('button', { name: 'Generate' }));
+
+    expect(generationApi.generateExercises).toHaveBeenCalledWith(3, {
+      objectives: 'Add fractions',
+      skills: ['fractions.addition', 'geo.area'],
+      count: 5,
+      difficulty: 2,
+      types: ['numeric'],
+      language: 'fr',
+      use_documents: true,
+    });
+    expect(onGenerated).toHaveBeenCalled();
+    expect(await screen.findByText('1 exercise rejected by the verifier:')).toBeInTheDocument();
+    expect(screen.getByText('language')).toBeInTheDocument();
+    expect(screen.getByText(/Fractions \[doc:2#0\]/)).toBeInTheDocument();
+  });
+
+  it('cannot be sent without objectives or types', async () => {
+    render(<GeneratorForm sessionId={3} language="fr" onGenerated={vi.fn()} />);
+    const user = userEvent.setup();
+    expect(screen.getByRole('button', { name: 'Generate' })).toBeDisabled();
+    await user.type(screen.getByLabelText('Learning objectives'), 'Add fractions');
+    await user.click(screen.getByLabelText('Numeric'));
+    await user.click(screen.getByLabelText('Multiple choice'));
+    expect(screen.getByRole('button', { name: 'Generate' })).toBeDisabled();
+  });
+
+  it('shows a translated error when the model is unavailable', async () => {
+    vi.mocked(generationApi.generateExercises).mockRejectedValue(
+      new ApiError(503, { code: 'llm_unavailable', message: 'down', details: [] }),
+    );
+    render(<GeneratorForm sessionId={3} language="fr" onGenerated={vi.fn()} />);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Learning objectives'), 'Add fractions');
+    await user.click(screen.getByRole('button', { name: 'Generate' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+  });
+});

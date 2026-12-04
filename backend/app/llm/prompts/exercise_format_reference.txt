@@ -1,0 +1,67 @@
+Common fields of every template:
+- "type": "numeric" or "mcq"
+- "skill": dotted lowercase tag, letters, digits and underscores, e.g. "fractions.addition"
+- "difficulty": integer from 1 (easy) to 5 (hard)
+- "language": "fr", "de", "it" or "en"
+- "prompt": the question; may contain {name} placeholders
+- "params" (optional, at most 10): name -> {"kind": "int", "min": 1, "max": 9}
+  or {"kind": "choice", "values": [2, 4, 5]}
+- "derived" (optional): name -> expression, computed in order from params and earlier derived values
+- "constraints" (optional): list of expressions that must all be true, otherwise values are drawn again
+- "hints" (optional, at most 5): progressive hints; may contain placeholders
+- "explanation": shown after the answer; may contain placeholders
+- "source_refs" (optional): labels of the course excerpts used, e.g. ["doc:3#2"]
+
+Numeric only:
+- "solution": {"expr": "<expression>", "tolerance": 0}  (tolerance is absolute)
+- "unit" (optional): short unit such as "cm"
+
+Multiple choice only:
+- "options": 2 to 6 items {"id": "a", "text": "...", "correct": true}
+  Exactly one option has "correct": true. Wrong options may have
+  "misconception": "<dotted tag>". The correct option has no misconception.
+- "shuffle": true
+
+Names of params and derived values: lowercase letters, digits and underscores,
+starting with a letter. Placeholders {name} may only use these names.
+Expressions use + - * / // % **, comparisons, and, or, not, the functions
+abs, min, max, round, sqrt, floor, ceil, gcd, lcm, and the constants pi and e.
+No other function, no strings, no lists.
+
+Example (numeric):
+{
+  "type": "numeric",
+  "skill": "fractions.addition",
+  "difficulty": 2,
+  "language": "en",
+  "prompt": "Compute {a}/{b} + {c}/{b}. Give the numerator of the result over {b}.",
+  "params": {
+    "a": {"kind": "int", "min": 1, "max": 5},
+    "b": {"kind": "int", "min": 6, "max": 12},
+    "c": {"kind": "int", "min": 1, "max": 5}
+  },
+  "constraints": ["a != c"],
+  "solution": {"expr": "a + c", "tolerance": 0},
+  "hints": [
+    "Both fractions have the same denominator.",
+    "When the denominators are equal, add the numerators."
+  ],
+  "explanation": "{a}/{b} + {c}/{b} = ({a} + {c})/{b}: only the numerators are added."
+}
+
+Example (multiple choice):
+{
+  "type": "mcq",
+  "skill": "fractions.comparison",
+  "difficulty": 1,
+  "language": "en",
+  "prompt": "Which fraction is larger?",
+  "options": [
+    {"id": "a", "text": "1/2", "correct": true},
+    {"id": "b", "text": "1/3", "misconception": "fractions.bigger_denominator_is_bigger"},
+    {"id": "c", "text": "They are equal", "misconception": "fractions.ignores_denominator"}
+  ],
+  "shuffle": true,
+  "hints": ["Imagine a pizza cut into 2 parts, and another cut into 3 parts."],
+  "explanation": "A bigger denominator means smaller parts, so 1/2 is larger than 1/3."
+}

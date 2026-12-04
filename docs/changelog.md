@@ -2,6 +2,22 @@
 
 Notable changes, newest first.
 
+## 2026-12-04: Exercise generator and verifier
+- **Generator (GEN-01, 03, 05):** `POST /api/sessions/{id}/generate` asks Apertus (generation
+  model) for exercise templates from the teacher's objectives, skill tags, count, difficulty,
+  types and language, grounded in up to 5 course excerpts; structured output with retries.
+- **Verifier (GEN-02):** every template is checked by code (schema, 20 sample draws, language
+  and type, typable answers, answer not in the prompt, distinct options, no duplicates);
+  rejected ones get one repair round with their issues.
+- **Review (GEN-04):** generated exercises are stored unvalidated, linked to a new
+  `generationrun` table; `POST /api/exercises/{id}/approve` makes them visible to students.
+- **UI:** "Generate with Apertus" form in the session editor with a report of created, repaired
+  and rejected exercises, sources and the sanitized payload; "Apertus" badge and "Approve"
+  button on generated exercises.
+- **Breaking (database):** new column `exercise.generation_id`; delete an older SQLite
+  database to recreate the schema (D-23).
+- Docs: decisions D-37..D-40.
+
 ## 2026-12-04: LLM layer, documents and tutor
 - **LLM client:** single wrapper with mandatory pseudonymization, retries with backoff,
   model ID and latency logs, demo file cache (`LLM_CACHE_MODE`), HTTP 503 on failure;

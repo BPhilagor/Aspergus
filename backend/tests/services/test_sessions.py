@@ -11,6 +11,7 @@ from app.services.exceptions import InvalidInputError, NotFoundError
 from app.services.exercise_engine import TemplateError
 from app.services.sessions import (
     add_exercises,
+    approve_exercise,
     create_session,
     get_visible_session,
     list_exercises,
@@ -54,7 +55,7 @@ def test_llm_exercises_need_validation(db: Session) -> None:
     teacher, _, classroom = make_class(db)
     session_id = new_session(db, teacher, classroom)
     templates = parse_templates([numeric_raw()])
-    (exercise,) = add_exercises(db, teacher, session_id, templates, ExerciseOrigin.LLM)
+    (exercise,) = add_exercises(db, teacher, session_id, templates, origin=ExerciseOrigin.LLM)
     assert not exercise.validated
     with pytest.raises(InvalidInputError):
         update_session(db, teacher, session_id, SessionUpdateRequest(published=True))
@@ -93,3 +94,15 @@ def test_preview_includes_expected_answer(db: Session) -> None:
     preview = preview_exercise(db, teacher, exercise.id, random.Random(1))
     assert preview.expected == "1/2"
     assert {o.id for o in preview.exercise.options} == {"a", "b"}
+
+
+def test_approve_exercise_validates_it_unchanged(db: Session) -> None:
+    teacher, _, classroom = make_class(db)
+    session_id = new_session(db, teacher, classroom)
+    templates = parse_templates([numeric_raw()])
+    (exercise,) = add_exercises(db, teacher, session_id, templates, origin=ExerciseOrigin.LLM)
+    assert exercise.id is not None
+    before = dict(exercise.template)
+    approved = approve_exercise(db, teacher, exercise.id)
+    assert approved.validated
+    assert approved.template == before

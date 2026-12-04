@@ -7,14 +7,16 @@ import { ExercisePreviewPanel } from './ExercisePreviewPanel';
 export interface ExerciseCardProps {
   exercise: Exercise;
   onDelete: (exerciseId: number) => Promise<void>;
+  onApprove: (exerciseId: number) => Promise<void>;
 }
 
 /**
- * One exercise in the session editor, with preview and delete actions.
+ * One exercise in the session editor, with preview, approve (generated
+ * exercises, GEN-04) and delete actions.
  *
- * @param props - The exercise and the delete handler.
+ * @param props - The exercise and the delete and approve handlers.
  */
-export function ExerciseCard({ exercise, onDelete }: ExerciseCardProps) {
+export function ExerciseCard({ exercise, onDelete, onApprove }: ExerciseCardProps) {
   const { t } = useTranslation();
   const [previewing, setPreviewing] = useState(false);
   const { template } = exercise;
@@ -29,6 +31,11 @@ export function ExerciseCard({ exercise, onDelete }: ExerciseCardProps) {
         <span className="text-slate-500">
           {t('editor.difficulty', { level: template.difficulty })}
         </span>
+        {exercise.origin === 'llm' && (
+          <span className="rounded bg-red-50 px-2 py-0.5 text-accent">
+            ✨ {t('editor.generatedBy')}
+          </span>
+        )}
         {!exercise.validated && (
           <span className="rounded bg-amber-100 px-2 py-0.5 text-amber-800">
             {t('editor.needsReview')}
@@ -45,6 +52,15 @@ export function ExerciseCard({ exercise, onDelete }: ExerciseCardProps) {
         >
           {t(previewing ? 'editor.hidePreview' : 'editor.preview')}
         </button>
+        {!exercise.validated && (
+          <button
+            type="button"
+            onClick={() => void onApprove(exercise.id)}
+            className="font-medium text-green-700 underline"
+          >
+            {t('editor.approve')}
+          </button>
+        )}
         <button
           type="button"
           onClick={() => void onDelete(exercise.id)}

@@ -47,6 +47,7 @@ prefix, for container healthchecks. FastAPI serves an OpenAPI explorer at `/docs
 | GET | `/sessions/{id}/exercises` | owner teacher | | `Exercise[]` in order |
 | POST | `/sessions/{id}/exercises` | owner teacher | `{templates: object[]}` (1–50, see `exercise-format.md`) | `201 Exercise[]`; all or nothing, errors located as `["templates", i, ...]` |
 | PUT | `/exercises/{id}` | owner teacher | `{template}` | `Exercise`; marks it validated and drops unanswered attempts |
+| POST | `/exercises/{id}/approve` | owner teacher | | `Exercise`, now validated, template unchanged (GEN-04) |
 | DELETE | `/exercises/{id}` | owner teacher | | `204` |
 | GET | `/exercises/{id}/preview` | owner teacher | | `ExercisePreview`: a fresh random instance with its solution |
 | POST | `/sessions/{id}/next` | member student, published | | `NextExercise`: resumes the pending attempt or serves the next unanswered exercise |
@@ -59,6 +60,7 @@ prefix, for container healthchecks. FastAPI serves an OpenAPI explorer at `/docs
 | DELETE | `/documents/{id}` | owner teacher | | `204`, file removed |
 | GET | `/attempts/{id}/tutor` | attempt owner | | `TutorMessage[]` |
 | POST | `/attempts/{id}/tutor` | attempt owner | `{question}` (≤ 1000 chars) | `TutorReply`; see `llm.md` |
+| POST | `/sessions/{id}/generate` | owner teacher | `GenerationRequest` | `201 GenerationOut`; `503 llm_unavailable` or `llm_invalid_output` when the model fails; see `llm.md` |
 
 ## Schemas
 
@@ -81,6 +83,14 @@ Chunk = { id, document_id, index, text, citation }          // citation: "doc:<d
 TutorMessage = { id, role: "student" | "tutor", content, citations: string[], model, created_at }
 TutorReply = { message: TutorMessage, sources: Citation[], sent_to_model: {role, content}[] }
 Citation = { citation, document_id, document_title, index, text }
+GenerationRequest = { objectives (1–1000 chars), skills?: string[] (≤ 5 dotted tags),
+                      count?: 1–10 (default 5), difficulty?: 1–5 (default 2),
+                      types?: ("numeric" | "mcq")[] (default both),
+                      language?: "fr" | "de" | "it" | "en" (default: session language),
+                      use_documents?: bool (default true) }
+GenerationOut = { id, model, prompt_version, exercises: Exercise[],   // origin "llm", validated false
+                  rejected: { index, skill, prompt, issues: {loc, message}[] }[],
+                  repaired, sources: Citation[], sent_to_model: {role, content}[] }
 ```
 
 ### Solving flow

@@ -67,3 +67,19 @@ def load_prompt(name: str) -> Prompt:
     if "version" not in fields:
         raise ValueError(f"Prompt '{name}' has no version")
     return Prompt(name=name, version=int(fields["version"]), template=match.group(2))
+
+
+@cache
+def load_prompt_asset(filename: str) -> str:
+    """Read a raw text file inserted into prompts, such as a format reference.
+
+    Assets are not templates: their braces are never treated as placeholders,
+    so they can contain JSON examples. Insert them with `Prompt.render`.
+
+    Args:
+        filename: File name inside the prompts directory, with its extension.
+
+    Returns:
+        The file content.
+    """
+    return (PROMPTS_DIR / filename).read_text(encoding="utf-8").strip()

@@ -99,7 +99,9 @@
     "fileError": {
       "invalid_json": "Ce n'est pas du JSON valide.",
       "no_templates": "Aucun exercice trouvé dans ce JSON."
-    }
+    },
+    "approve": "Valider",
+    "generatedBy": "Apertus"
   },
   "player": {
     "progress": "{{answered}} sur {{total}} exercices faits",
@@ -140,5 +142,30 @@
   },
   "apertus": {
     "badge": "Propulsé par Apertus · données traitées en Suisse"
+  },
+  "generator": {
+    "title": "Générer avec Apertus",
+    "intro": "Décrivez ce que les élèves doivent travailler. Apertus rédige les exercices, notre code calcule et vérifie chaque solution, et vous les validez avant que les élèves ne les voient.",
+    "objectives": "Objectifs d’apprentissage",
+    "objectivesPlaceholder": "Par exemple : additionner des fractions de dénominateurs différents, problèmes avec des pizzas.",
+    "skills": "Compétences (facultatif)",
+    "skillsHint": "Séparées par des virgules, p. ex. fractions.addition",
+    "count": "Nombre d’exercices",
+    "difficulty": "Difficulté",
+    "language": "Langue des exercices",
+    "types": "Types d’exercices",
+    "useDocuments": "Utiliser les documents de la classe",
+    "submit": "Générer",
+    "pending": "Génération…",
+    "pendingHint": "Apertus rédige les exercices et notre vérificateur les contrôle. Cela peut prendre une minute.",
+    "created_one": "{{count}} exercice créé.",
+    "created_other": "{{count}} exercices créés.",
+    "repaired_one": "{{count}} a été corrigé après vérification.",
+    "repaired_other": "{{count}} ont été corrigés après vérification.",
+    "reviewHint": "Relisez-les dans la liste, puis validez-les ou supprimez-les.",
+    "rejected_one": "{{count}} exercice refusé par le vérificateur :",
+    "rejected_other": "{{count}} exercices refusés par le vérificateur :",
+    "untitled": "(sans énoncé)",
+    "sources": "Extraits du cours utilisés :"
   }
 }

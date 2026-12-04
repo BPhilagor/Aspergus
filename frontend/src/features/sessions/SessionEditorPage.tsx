@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import {
   addExercises,
+  approveExercise,
   deleteExercise,
   fetchExercises,
   fetchSession,
@@ -13,6 +14,7 @@ import { ErrorMessage } from '../../components/ErrorMessage';
 import { classPath } from '../../lib/constants';
 import { useAsync } from '../../lib/useAsync';
 import { useNumericParam } from '../../lib/useNumericParam';
+import { GeneratorForm } from '../generation/GeneratorForm';
 import { ExerciseCard } from './ExerciseCard';
 import { TemplateEditor } from './TemplateEditor';
 
@@ -28,18 +30,27 @@ export function SessionEditorPage() {
 
   async function handleAdd(templates: unknown[]) {
     await addExercises(sessionId, templates);
-    await Promise.all([exercises.reload(), session.reload()]);
+    await reloadAll();
   }
 
-  async function handleDelete(exerciseId: number) {
+  const { reload: reloadExercises } = exercises;
+  const { reload: reloadSession } = session;
+  const reloadAll = useCallback(async () => {
+    await Promise.all([reloadExercises(), reloadSession()]);
+  }, [reloadExercises, reloadSession]);
+
+  async function runAction(action: () => Promise<unknown>) {
     setActionError(null);
     try {
-      await deleteExercise(exerciseId);
-      await Promise.all([exercises.reload(), session.reload()]);
+      await action();
+      await reloadAll();
     } catch (caught) {
       setActionError(caught);
     }
   }
+
+  const handleDelete = (exerciseId: number) => runAction(() => deleteExercise(exerciseId));
+  const handleApprove = (exerciseId: number) => runAction(() => approveExercise(exerciseId));
 
   async function togglePublished() {
     if (!session.data) return;
@@ -82,11 +93,25 @@ export function SessionEditorPage() {
           {exercises.data?.length === 0 && <p className="text-slate-500">{t('editor.empty')}</p>}
           <ol className="flex flex-col gap-3">
             {exercises.data?.map((exercise) => (
-              <ExerciseCard key={exercise.id} exercise={exercise} onDelete={handleDelete} />
+              <ExerciseCard
+                key={exercise.id}
+                exercise={exercise}
+                onDelete={handleDelete}
+                onApprove={handleApprove}
+              />
             ))}
           </ol>
         </section>
-        {current && <TemplateEditor language={current.language} onAdd={handleAdd} />}
+        {current && (
+          <div className="flex flex-col gap-6">
+            <GeneratorForm
+              sessionId={sessionId}
+              language={current.language}
+              onGenerated={reloadAll}
+            />
+            <TemplateEditor language={current.language} onAdd={handleAdd} />
+          </div>
+        )}
       </div>
     </div>
   );

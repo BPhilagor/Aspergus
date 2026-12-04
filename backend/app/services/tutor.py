@@ -13,12 +13,13 @@ from sqlmodel import Session, col, select
 
 from app.core.config import Settings
 from app.llm.client import ChatMessage, ChatRole, LLMClient
+from app.llm.constants import LANGUAGE_NAMES
 from app.llm.prompts import load_prompt
 from app.llm.retrieval import RetrievedChunk, retrieve
 from app.models.document import Document
 from app.models.session import Attempt, ExerciseSession
 from app.models.tutor import TutorMessage
-from app.models.user import Language, User
+from app.models.user import User
 from app.schemas.exercise import ExerciseInstance
 from app.schemas.tutor import CitationOut, TutorMessageOut, TutorReply
 from app.services.documents import citation_for, class_chunks
@@ -36,12 +37,6 @@ REDACTED: Final[str] = "[…]"
 NUMBER_PATTERN: Final[re.Pattern[str]] = re.compile(r"-?\d+(?:[.,]\d+)?(?:\s*/\s*\d+)?")
 CITATION_PATTERN: Final[re.Pattern[str]] = re.compile(r"\[(doc:\d+#\d+)\]")
 ANSWER_EPSILON: Final[float] = 1e-6
-LANGUAGE_NAMES: Final[dict[Language, str]] = {
-    Language.FR: "French",
-    Language.DE: "German",
-    Language.IT: "Italian",
-    Language.EN: "English",
-}
 NO_EXCERPT: Final[str] = "(none)"
 
 

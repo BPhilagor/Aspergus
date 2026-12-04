@@ -113,11 +113,11 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 ### 3.6 AI Exercise Generation (GEN)
 | ID | Requirement | Prio | Status |
 |---|---|---|---|
-| GEN-01 | **Generator agent:** from the teacher's objectives, documents and target skills, produce exercise templates in the JSON format | P0 | TODO |
-| GEN-02 | **Verifier agent/step:** instantiate each template, compute the solution by code, check consistency, and reject or repair invalid items | P0 | TODO |
-| GEN-03 | LLM outputs are validated against the schema, with at most 2 retries that feed back the error | P0 | WIP |
-| GEN-04 | Generated exercises are marked `origin=llm` and need teacher validation before students see them | P0 | WIP |
-| GEN-05 | Generation can target a requested language (FR/DE/IT) | P1 | TODO |
+| GEN-01 | **Generator agent:** from the teacher's objectives, documents and target skills, produce exercise templates in the JSON format | P0 | DONE |
+| GEN-02 | **Verifier agent/step:** instantiate each template, compute the solution by code, check consistency, and reject or repair invalid items | P0 | DONE |
+| GEN-03 | LLM outputs are validated against the schema, with at most 2 retries that feed back the error | P0 | DONE |
+| GEN-04 | Generated exercises are marked `origin=llm` and need teacher validation before students see them | P0 | DONE |
+| GEN-05 | Generation can target a requested language (FR/DE/IT) | P1 | DONE |
 
 ### 3.7 Solving Exercises (SOLVE)
 | ID | Requirement | Prio | Status |
@@ -215,7 +215,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 |---|---|---|---|---|---|
 | UI-01 | All | Login / Register | Role and language selection | P0 | DONE |
 | UI-02 | Teacher | Class dashboard | Heatmap, top gaps, AI summary, student list, join code | P0 | TODO |
-| UI-03 | Teacher | Session editor | Manual form, JSON import, "Generate with Apertus", preview, publish | P0 | WIP |
+| UI-03 | Teacher | Session editor | Manual form, JSON import, "Generate with Apertus", preview, publish | P0 | DONE |
 | UI-04 | Teacher | Documents | Upload and list | P0 | DONE |
 | UI-05 | Teacher | Review and feedback | 👍/👎 and corrections, dataset export | P1 | TODO |
 | UI-06 | Student | My sessions | Published sessions with progress | P0 | WIP |
@@ -230,7 +230,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 |---|---|---|---|---|
 | M0 | Fri 15:30 | Foundations | Repo skeleton, compose config valid, API key tested, model latency measured, exercise format frozen | WIP |
 | M1 | Fri 19:00 | Core loop | AUTH, CLS, FMT, SES-02/03, SOLVE-01..04, DOC-01..04, TUT-01..03 | WIP |
-| M2 | Fri 22:00 | AI pipeline | GEN-01..04, STAT-01/02/04 | TODO |
+| M2 | Fri 22:00 | AI pipeline | GEN-01..04, STAT-01/02/04 | WIP |
 | M3 | Sat 10:00 | Personalization | REM-01..03, PRIV-01, teacher dashboard | TODO |
 | M4 | Sat 12:00 | Winning features | P1 items: widgets, feedback/export, i18n, APX, DEMO | TODO |
 | M5 | Sat 13:30 | **Feature freeze** | Seed data, cache, README, docs, pitch rehearsal | TODO |

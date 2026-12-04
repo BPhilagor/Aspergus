@@ -41,7 +41,7 @@ Tests replace the transport with `tests/llm/fakes.py`: the suite never calls the
 `complete_structured` asks for JSON, strips Markdown code fences and validates the
 answer with a Pydantic schema. On failure, it sends the invalid answer and the
 validation error back to the model and tries again, **at most twice**. It then
-fails with HTTP 503 `llm_invalid_output`. It will be used by the generator (GEN).
+fails with HTTP 503 `llm_invalid_output`. It is used by the generator.
 
 ## Privacy layer (`app/llm/privacy.py`, `app/services/privacy.py`)
 
@@ -66,6 +66,9 @@ stored with every generated output, for the feedback dataset (FB-02).
 |---|---|---|
 | `tutor_system` | 1 | Tutor rules: never give the answer, Socratic steps, cite `[doc:x#y]`, reply in the student's language |
 | `tutor_context` | 1 | Exercise, options, teacher hints, student status, course excerpts |
+| `generator_system` | 1 | Generator rules and the format reference (`exercise_format_reference.txt`, a raw asset inserted with `load_prompt_asset`, so its JSON braces are not placeholders) |
+| `generator_request` | 1 | Objectives, skill tags, count, types, language, difficulty, course excerpts |
+| `generator_repair` | 1 | Rejected templates with the verifier's issues |
 
 ## Agents
 
@@ -90,9 +93,39 @@ stored with every generated output, for the feedback dataset (FB-02).
 
 Temperature 0.4, at most 300 tokens per reply.
 
+### Generator and verifier (`services/generator.py`, `services/verifier.py`, GEN-01..05)
+
+`POST /api/sessions/{id}/generate`, model `LLM_MODEL_GENERATION`, temperature 0.7,
+at most 4000 tokens:
+
+1. **Retrieve** up to 5 course excerpts with BM25 (query: objectives and skill words),
+   unless `use_documents` is false.
+2. **Generate:** `complete_structured` with the `GeneratedBatch` schema
+   (`{"exercises": [raw template, ...]}`). Templates stay raw at this step, so one bad
+   item does not force the model to rewrite the whole batch. Extra items beyond `count`
+   are dropped.
+3. **Verify each template by code** (`check_generated`):
+   - schema and dry run of 20 draws (`parse_template`, FMT-07);
+   - language and type are the ones requested (GEN-05);
+   - with tolerance `0`, every sampled answer has at most 2 decimals, so it can be typed;
+   - the rendered prompt does not contain the answer in every sample;
+   - MCQ options never render to the same text;
+   - no two templates of the run share a prompt.
+   `source_refs` not given to the model are removed (D-35).
+4. **Repair once:** rejected templates are sent back with their located issues
+   (`generator_repair`). Corrections go through the same verifier. If the repair call
+   fails, the accepted templates are kept.
+5. **Store** the accepted templates with `origin=llm`, `validated=false` and a
+   `generationrun` row (model, prompt version, pseudonymized request, rejected items).
+   Students never see them until the teacher approves (`POST /exercises/{id}/approve`)
+   or edits them (GEN-04).
+
+The model never computes an answer: it writes the solution expression, and the
+engine computes it (NFR-04, D-10). The privacy layer covers the teacher's objectives.
+
 ### Planned
 
-Generator and verifier (GEN), diagnosis (STAT-03) and remediation (REM).
+Diagnosis (STAT-03) and remediation (REM).
 
 ## Retrieval (`app/llm/retrieval.py`, D-09)
 

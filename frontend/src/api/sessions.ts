@@ -108,3 +108,14 @@ export async function deleteExercise(exerciseId: number): Promise<void> {
 export function previewExercise(exerciseId: number): Promise<ExercisePreview> {
   return apiRequest<ExercisePreview>(`/exercises/${exerciseId}/preview`);
 }
+
+/**
+ * Approves a generated exercise so students can see it (GEN-04).
+ *
+ * @param exerciseId - Exercise to approve.
+ * @returns The approved exercise.
+ * @throws {ApiError} When the exercise is not found or not owned.
+ */
+export function approveExercise(exerciseId: number): Promise<Exercise> {
+  return apiRequest<Exercise>(`/exercises/${exerciseId}/approve`, { method: 'POST' });
+}

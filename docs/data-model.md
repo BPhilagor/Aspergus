@@ -63,6 +63,7 @@ enforced (`PRAGMA foreign_keys=ON`) and cascade on delete. Times are stored in U
 | skill | str, indexed | Copy of `template.skill`, for statistics |
 | origin | `teacher` \| `llm` | |
 | validated | bool | `false` for LLM output until the teacher reviews it (GEN-04) |
+| generation_id | FK → generationrun, nullable | Run that produced it; set null if the run is deleted |
 | created_at | datetime | |
 
 ### `attempt`
@@ -115,6 +116,23 @@ One row per instance served to a student (SOLVE-04).
 | model | str, nullable | Model ID of a tutor reply |
 | prompt_version | str, nullable | e.g. `tutor_system@1` |
 | created_at | datetime | |
+
+### `generationrun`
+| Column | Type | Notes |
+|---|---|---|
+| id | int PK | |
+| session_id | FK → exercisesession | cascade |
+| teacher_id | FK → user | cascade |
+| model | str | Generation model ID |
+| prompt_version | str | e.g. `generator_system@1` |
+| request | JSON | `GenerationRequest`, objectives pseudonymized |
+| rejected | JSON list | Templates refused by the verifier, with their issues |
+| created_count | int | Exercises stored |
+| llm_calls | int | Model calls, including validation retries and the repair round |
+| created_at | datetime | |
+
+Adding `exercise.generation_id` changes an existing table: with no migrations (D-23),
+delete an older SQLite database (the `app-data` volume) to recreate the schema.
 
 ## Planned tables
 

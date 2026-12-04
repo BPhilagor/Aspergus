@@ -6,7 +6,14 @@ from typing import Final
 
 from pydantic import BaseModel, ValidationError
 
-from app.llm.client import ChatMessage, ChatResult, ChatRole, LLMClient
+from app.llm.client import (
+    DEFAULT_MAX_TOKENS,
+    DEFAULT_TEMPERATURE,
+    ChatMessage,
+    ChatResult,
+    ChatRole,
+    LLMClient,
+)
 from app.llm.privacy import Pseudonymizer
 from app.services.exceptions import ErrorCode, ExternalServiceError
 
@@ -45,6 +52,9 @@ def complete_structured[T: BaseModel](
     schema: type[T],
     model: str,
     pseudonymizer: Pseudonymizer,
+    *,
+    temperature: float = DEFAULT_TEMPERATURE,
+    max_tokens: int = DEFAULT_MAX_TOKENS,
 ) -> StructuredResult[T]:
     """Ask for JSON matching a schema, feeding validation errors back on failure.
 
@@ -54,6 +64,8 @@ def complete_structured[T: BaseModel](
         schema: Pydantic model the output must satisfy.
         model: Model ID.
         pseudonymizer: Privacy layer.
+        temperature: Sampling temperature.
+        max_tokens: Maximum generated tokens per try.
 
     Returns:
         The validated value, the raw completion and the number of tries.
@@ -63,7 +75,7 @@ def complete_structured[T: BaseModel](
     """
     conversation = list(messages)
     for tries in range(1, MAX_VALIDATION_RETRIES + 2):
-        result = client.complete(conversation, model, pseudonymizer)
+        result = client.complete(conversation, model, pseudonymizer, temperature, max_tokens)
         try:
             value = schema.model_validate_json(extract_json(result.content))
             return StructuredResult[T](value=value, raw=result, tries=tries)

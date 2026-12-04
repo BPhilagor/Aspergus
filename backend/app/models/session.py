@@ -44,6 +44,9 @@ class Exercise(SQLModel, table=True):
     skill: str = Field(index=True)
     origin: ExerciseOrigin = ExerciseOrigin.TEACHER
     validated: bool = True
+    generation_id: int | None = Field(
+        default=None, foreign_key="generationrun.id", index=True, ondelete="SET NULL"
+    )
     created_at: datetime = Field(default_factory=utc_now)
 
 
