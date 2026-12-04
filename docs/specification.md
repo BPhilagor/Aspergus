@@ -93,7 +93,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | ID | Requirement | Prio | Status |
 |---|---|---|---|
 | FMT-01 | Exercises follow a versioned JSON template format, specified in `docs/exercise-format.md` | P0 | DONE |
-| FMT-02 | Types supported: `mcq` and `numeric` (P0), `short_text` graded with a teacher rubric (P2) | P0 | WIP |
+| FMT-02 | Types supported: `mcq` and `numeric` (P0), `short_text` graded with a teacher rubric (P2) | P0 | DONE |
 | FMT-03 | Each exercise has a `skill` tag, a `difficulty` and a `language` | P0 | DONE |
 | FMT-04 | Templates can be **parametric**: parameters with ranges, and a solution expression evaluated by code (sympy/simpleeval, never `eval`) | P0 | DONE |
 | FMT-05 | MCQ distractors can carry a `misconception` tag, used by the diagnosis | P1 | DONE |

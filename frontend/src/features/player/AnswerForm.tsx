@@ -2,6 +2,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PublicExercise } from '../../api/types';
 import { Button } from '../../components/Button';
+import { MAX_ANSWER_LENGTH } from '../../lib/constants';
 import { ExerciseWidget } from '../../widgets/ExerciseWidget';
 
 /** Props of `AnswerForm`. */
@@ -12,7 +13,8 @@ export interface AnswerFormProps {
 }
 
 /**
- * Answer input: a number field for numeric exercises, radio choices for MCQs,
+ * Answer input: a number field for numeric exercises, a text field for short-text
+ * ones, radio choices for MCQs,
  * and the exercise's widget, which follows or sets the answer (SOLVE-06).
  *
  * @param props - Exercise, disabled flag and submit handler.
@@ -21,6 +23,7 @@ export function AnswerForm({ exercise, disabled, onSubmit }: AnswerFormProps) {
   const { t } = useTranslation();
   const inputId = useId();
   const [value, setValue] = useState('');
+  const isNumeric = exercise.type === 'numeric';
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -34,8 +37,8 @@ export function AnswerForm({ exercise, disabled, onSubmit }: AnswerFormProps) {
           widget={exercise.widget}
           values={exercise.values}
           language={exercise.language}
-          answer={exercise.type === 'numeric' ? value : ''}
-          onAnswer={exercise.type === 'numeric' && !disabled ? setValue : undefined}
+          answer={isNumeric ? value : ''}
+          onAnswer={isNumeric && !disabled ? setValue : undefined}
         />
       )}
       {exercise.type === 'mcq' ? (
@@ -65,16 +68,17 @@ export function AnswerForm({ exercise, disabled, onSubmit }: AnswerFormProps) {
           <div className="flex items-center gap-2">
             <input
               id={inputId}
-              inputMode="decimal"
+              inputMode={isNumeric ? 'decimal' : 'text'}
               autoComplete="off"
+              maxLength={MAX_ANSWER_LENGTH}
               disabled={disabled}
               value={value}
               onChange={(event) => setValue(event.target.value)}
-              className="w-48 rounded-lg border border-slate-300 px-3 py-2 text-lg"
+              className={`${isNumeric ? 'w-48' : 'w-full max-w-md'} rounded-lg border border-slate-300 px-3 py-2 text-lg`}
             />
             {exercise.unit && <span className="text-slate-600">{exercise.unit}</span>}
           </div>
-          <p className="text-xs text-slate-500">{t('player.numericHint')}</p>
+          {isNumeric && <p className="text-xs text-slate-500">{t('player.numericHint')}</p>}
         </div>
       )}
       <Button type="submit" disabled={disabled || value.trim() === ''} className="self-start">

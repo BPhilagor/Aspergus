@@ -1,4 +1,4 @@
-import type { Language } from '../../api/types';
+import type { ExerciseType, Language } from '../../api/types';
 import { parseAnswer } from '../../lib/numbers';
 
 /** Option ids given to MCQ choices, in order (`McqOption.id` pattern). */
@@ -11,7 +11,7 @@ export const MAX_FORM_OPTIONS = OPTION_IDS.length;
 /** Default difficulty of a new exercise in the form. */
 export const DEFAULT_FORM_DIFFICULTY = 2;
 
-/** Line separator of the hints field: one hint per line. */
+/** Line separator of the hints and accepted answers fields: one item per line. */
 const LINE_SEPARATOR = /\r?\n/;
 
 /** A choice of the MCQ form. */
@@ -22,7 +22,7 @@ export interface DraftOption {
 
 /** State of the simple exercise form (SES-02). */
 export interface ExerciseDraft {
-  type: 'numeric' | 'mcq';
+  type: ExerciseType;
   skill: string;
   difficulty: number;
   prompt: string;
@@ -31,12 +31,16 @@ export interface ExerciseDraft {
   unit: string;
   options: DraftOption[];
   correctIndex: number;
+  /** Accepted short-text answers, one per line. */
+  accepted: string;
+  caseSensitive: boolean;
   hints: string;
   explanation: string;
 }
 
 /** Problems found before sending the draft; keys of `editor.form.errors`. */
-export type DraftError = 'answer_not_number' | 'tolerance_not_number' | 'empty_option';
+export type DraftError =
+  'answer_not_number' | 'tolerance_not_number' | 'empty_option' | 'no_accepted';
 
 /**
  * Returns an empty draft.
@@ -54,6 +58,8 @@ export function emptyDraft(): ExerciseDraft {
     unit: '',
     options: Array.from({ length: MIN_FORM_OPTIONS }, () => ({ text: '', misconception: '' })),
     correctIndex: 0,
+    accepted: '',
+    caseSensitive: false,
     hints: '',
     explanation: '',
   };
@@ -72,6 +78,8 @@ export function draftErrors(draft: ExerciseDraft): DraftError[] {
     if (draft.tolerance.trim() !== '' && parseAnswer(draft.tolerance) === null) {
       errors.push('tolerance_not_number');
     }
+  } else if (draft.type === 'short_text') {
+    if (lines(draft.accepted).length === 0) errors.push('no_accepted');
   } else if (draft.options.some((option) => option.text.trim() === '')) {
     errors.push('empty_option');
   }
@@ -92,10 +100,7 @@ export function buildTemplate(draft: ExerciseDraft, language: Language): Record<
     difficulty: draft.difficulty,
     language,
     prompt: draft.prompt.trim(),
-    hints: draft.hints
-      .split(LINE_SEPARATOR)
-      .map((hint) => hint.trim())
-      .filter((hint) => hint !== ''),
+    hints: lines(draft.hints),
     explanation: draft.explanation.trim(),
   };
   if (draft.type === 'numeric') {
@@ -109,7 +114,28 @@ export function buildTemplate(draft: ExerciseDraft, language: Language): Record<
       ...(draft.unit.trim() ? { unit: draft.unit.trim() } : {}),
     };
   }
+  if (draft.type === 'short_text') {
+    return {
+      type: 'short_text',
+      ...common,
+      accepted: lines(draft.accepted),
+      case_sensitive: draft.caseSensitive,
+    };
+  }
   return { type: 'mcq', ...common, options: draft.options.map(toOption(draft.correctIndex)) };
+}
+
+/**
+ * Splits a multi-line field into its non-empty, trimmed lines.
+ *
+ * @param text - Field value.
+ * @returns The lines.
+ */
+function lines(text: string): string[] {
+  return text
+    .split(LINE_SEPARATOR)
+    .map((line) => line.trim())
+    .filter((line) => line !== '');
 }
 
 /**

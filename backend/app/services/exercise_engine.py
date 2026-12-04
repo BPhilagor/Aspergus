@@ -7,6 +7,7 @@ are deterministic. Solutions are always computed here, by code (NFR-04).
 import math
 import random
 import re
+import unicodedata
 from collections.abc import Mapping
 from typing import Final
 
@@ -25,6 +26,7 @@ from app.schemas.exercise import (
     NumericTemplate,
     PublicExercise,
     PublicOption,
+    ShortTextTemplate,
 )
 from app.services.exceptions import ErrorCode, FieldIssue, InvalidInputError
 
@@ -38,6 +40,7 @@ COMMA_DECIMAL_LANGUAGES: Final[frozenset[Language]] = frozenset(
 FRACTION_ANSWER_PATTERN: Final[re.Pattern[str]] = re.compile(r"^(-?\d+)\s*/\s*(\d+)$")
 NUMBER_ANSWER_PATTERN: Final[re.Pattern[str]] = re.compile(r"^-?(\d+(\.\d*)?|\.\d+)$")
 IGNORED_ANSWER_CHARACTERS: Final[str] = " '\u2019\u00a0"
+FINAL_PUNCTUATION: Final[str] = ".!?;:"
 VERIFY_SEED: Final[int] = 0
 
 _template_adapter: Final[TypeAdapter[ExerciseTemplate]] = TypeAdapter(ExerciseTemplate)
@@ -242,9 +245,11 @@ def instantiate(template: ExerciseTemplate, rng: random.Random) -> ExerciseInsta
             instance.numeric_answer = float(evaluate(template.solution.expr, values))
         except ExpressionError as error:
             raise TemplateError(f"Cannot compute the solution: {error}") from error
-    else:
+    elif isinstance(template, McqTemplate):
         instance.options = _render_options(template, values, rng)
         instance.correct_option_id = next(o.id for o in template.options if o.correct)
+    else:
+        instance.accepted_answers = [render_text(a, values, language) for a in template.accepted]
     return instance
 
 
@@ -346,13 +351,16 @@ def expected_answer(instance: ExerciseInstance) -> str:
         instance: Instance with its computed solution.
 
     Returns:
-        The formatted number (numeric) or the text of the correct option (MCQ).
+        The formatted number (numeric), the text of the correct option (MCQ)
+        or the first accepted answer (short text).
     """
     template = instance.template
     if isinstance(template, NumericTemplate):
         if instance.numeric_answer is None:
             raise ValueError("Numeric instance without a computed answer")
         return format_number(instance.numeric_answer, template.language)
+    if isinstance(template, ShortTextTemplate):
+        return instance.accepted_answers[0]
     return next(o.text for o in instance.options if o.correct)
 
 
@@ -361,7 +369,8 @@ def check_answer(instance: ExerciseInstance, answer: str) -> AnswerCheck:
 
     Args:
         instance: Instance the student answered.
-        answer: Typed number for numeric exercises, option id for MCQs.
+        answer: Typed number for numeric exercises, option id for MCQs,
+            typed text for short-text exercises.
 
     Returns:
         Whether the answer is correct, the expected answer and, for a wrong
@@ -379,9 +388,35 @@ def check_answer(instance: ExerciseInstance, answer: str) -> AnswerCheck:
         tolerance = template.solution.tolerance
         correct = _is_close(parse_numeric_answer(answer), instance.numeric_answer, tolerance)
         return AnswerCheck(correct=correct, expected=expected)
+    if isinstance(template, ShortTextTemplate):
+        given = normalize_text_answer(answer, case_sensitive=template.case_sensitive)
+        accepted = {
+            normalize_text_answer(a, case_sensitive=template.case_sensitive)
+            for a in instance.accepted_answers
+        }
+        return AnswerCheck(correct=given in accepted, expected=expected)
     chosen = next((o for o in instance.options if o.id == answer), None)
     if chosen is None:
         raise InvalidInputError(f"Unknown option '{answer}'")
     return AnswerCheck(
         correct=chosen.correct, expected=expected, misconception=chosen.misconception
     )
+
+
+def normalize_text_answer(text: str, *, case_sensitive: bool) -> str:
+    """Normalize a short-text answer before comparing it (FMT-02).
+
+    Unicode is composed (NFC), surrounding spaces and final punctuation are
+    removed, inner spaces are collapsed, and case is ignored unless asked.
+    Accents are kept: they can change the meaning ("ou" and "o\u00f9").
+
+    Args:
+        text: Typed or accepted answer.
+        case_sensitive: Whether case matters.
+
+    Returns:
+        The comparable form.
+    """
+    collapsed = " ".join(unicodedata.normalize("NFC", text).split())
+    stripped = collapsed.rstrip(FINAL_PUNCTUATION).strip()
+    return stripped if case_sensitive else stripped.casefold()

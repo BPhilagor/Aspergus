@@ -67,7 +67,7 @@ Unknown fields are **rejected**, so typos are caught.
 | Field | Type | Required | Notes |
 |---|---|---|---|
 | `format_version` | `1` | no (default `1`) | Bumped on breaking changes |
-| `type` | `"numeric"` \| `"mcq"` | yes | Discriminator. `short_text` is planned (P2) |
+| `type` | `"numeric"` \| `"mcq"` \| `"short_text"` | yes | Discriminator |
 | `id` | string ≤ 80 | no | Author's own reference |
 | `skill` | string | yes | Dotted lowercase tag: `^[a-z0-9_]+(\.[a-z0-9_]+)*$`, e.g. `fractions.addition` (FMT-03) |
 | `difficulty` | int 1–5 | yes | |
@@ -89,6 +89,23 @@ default `0`), optional `unit` (≤ 20 chars).
 and the correct option cannot carry a `misconception`. Option texts may contain
 placeholders. `shuffle` (default `true`) shuffles options per instance.
 `misconception` uses the same dotted tag syntax as `skill` (FMT-05).
+
+**Short text only (FMT-02):** `accepted` (1–10 answers, each ≤ 100 chars, may contain
+placeholders) and `case_sensitive` (default `false`). The accepted list is the teacher's
+rubric; the check is done by code, never by a model (D-50). The generator does not produce
+this type.
+
+```json
+{
+  "type": "short_text",
+  "skill": "geography.capitals",
+  "difficulty": 1,
+  "language": "fr",
+  "prompt": "Quelle est la ville fédérale de la Suisse ?",
+  "accepted": ["Berne", "Bern"],
+  "explanation": "Le Parlement et le gouvernement siègent à Berne."
+}
+```
 
 ### Parameters
 
@@ -157,5 +174,8 @@ to 4 decimals and use a comma for `fr`, `de` and `it` (`0,75`).
   correctness flags or the misconceptions (`to_public`).
 - **Numeric answers** accept `0.75`, `0,75`, `3/4`, `-2` and Swiss thousands
   separators (`1'000`). Correct if `|answer − solution| ≤ tolerance`.
+- **Short-text answers** are correct if they equal an accepted answer after normalization:
+  Unicode NFC, surrounding spaces and final `.!?;:` removed, inner spaces collapsed, case
+  ignored unless `case_sensitive`. Accents count (`ou` ≠ `où`), so list variants.
 - **MCQ answers** are option ids. A wrong option returns its `misconception`,
   which feeds the diagnosis (STAT-02).

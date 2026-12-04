@@ -51,3 +51,16 @@ describe('simple exercise form', () => {
     expect(draftErrors({ ...emptyDraft(), type: 'mcq' })).toEqual(['empty_option']);
   });
 });
+
+describe('simple short-text exercise', () => {
+  it('builds accepted answers from lines and requires one', () => {
+    const draft = { ...emptyDraft(), type: 'short_text' as const, accepted: 'Berne\n\n Bern ' };
+    expect(draftErrors(draft)).toEqual([]);
+    expect(buildTemplate(draft, 'fr')).toMatchObject({
+      type: 'short_text',
+      accepted: ['Berne', 'Bern'],
+      case_sensitive: false,
+    });
+    expect(draftErrors({ ...draft, accepted: ' \n' })).toEqual(['no_accepted']);
+  });
+});

@@ -2,6 +2,12 @@
 
 Notable changes, newest first.
 
+## 2026-12-04: Short-text exercises
+- **FMT-02:** new `short_text` type: the teacher lists accepted answers (with placeholders,
+  optional case sensitivity); answers are normalized and checked by code (D-50). Form,
+  player text field and labels in four languages.
+- The generator refuses `short_text` in `types` (its format reference does not cover it).
+
 ## 2026-12-04: Model benchmark
 - **APX-02:** `python -m app.bench.run --model A --model B` scores models on the generator
   (verifier pass rate at the first try) and the tutor (solution leaks, reply language,

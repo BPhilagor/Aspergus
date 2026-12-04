@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Language } from '../../api/types';
+import type { ExerciseType, Language } from '../../api/types';
 import { Button } from '../../components/Button';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { FormField } from '../../components/FormField';
@@ -17,6 +17,9 @@ import {
 
 /** Rows of the multi-line fields. */
 const TEXT_ROWS = 2;
+
+/** Exercise types offered by the form. */
+const FORM_TYPES: readonly ExerciseType[] = ['numeric', 'mcq', 'short_text'];
 
 /** Props of `SimpleExerciseForm`. */
 export interface SimpleExerciseFormProps {
@@ -85,11 +88,9 @@ export function SimpleExerciseForm({ language, onAdd }: SimpleExerciseFormProps)
         onChange={(prompt) => patch({ prompt })}
         required
       />
-      {draft.type === 'numeric' ? (
-        <NumericFields draft={draft} patch={patch} />
-      ) : (
-        <OptionFields draft={draft} patch={patch} />
-      )}
+      {draft.type === 'numeric' && <NumericFields draft={draft} patch={patch} />}
+      {draft.type === 'mcq' && <OptionFields draft={draft} patch={patch} />}
+      {draft.type === 'short_text' && <AcceptedFields draft={draft} patch={patch} />}
       <TextArea
         label={t('editor.form.hints')}
         value={draft.hints}
@@ -128,7 +129,7 @@ function TypeChoice({ draft, patch }: { draft: ExerciseDraft; patch: Patch }) {
   return (
     <fieldset className="flex gap-4 text-sm">
       <legend className="mb-1 font-medium text-slate-700">{t('editor.form.type')}</legend>
-      {(['numeric', 'mcq'] as const).map((type) => (
+      {FORM_TYPES.map((type) => (
         <label key={type} className="flex items-center gap-2">
           <input
             type="radio"
@@ -243,6 +244,33 @@ function OptionFields({ draft, patch }: { draft: ExerciseDraft; patch: Patch }) 
         )}
       </div>
     </fieldset>
+  );
+}
+
+/**
+ * Accepted answers of a short-text exercise, checked by code (FMT-02).
+ *
+ * @param props - Draft and its updater.
+ */
+function AcceptedFields({ draft, patch }: { draft: ExerciseDraft; patch: Patch }) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex flex-col gap-2">
+      <TextArea
+        label={t('editor.form.accepted')}
+        value={draft.accepted}
+        onChange={(accepted) => patch({ accepted })}
+        required
+      />
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={draft.caseSensitive}
+          onChange={(event) => patch({ caseSensitive: event.target.checked })}
+        />
+        {t('editor.form.caseSensitive')}
+      </label>
+    </div>
   );
 }
 

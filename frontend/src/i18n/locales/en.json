@@ -86,7 +86,8 @@
     "empty": "No exercises. Add one with the editor.",
     "type": {
       "numeric": "Numeric",
-      "mcq": "Multiple choice"
+      "mcq": "Multiple choice",
+      "short_text": "Short answer"
     },
     "difficulty": "Difficulty {{level}}/5",
     "needsReview": "Needs review",
@@ -134,8 +135,11 @@
       "errors": {
         "answer_not_number": "The correct answer must be a number, for example 0.75 or 3/4.",
         "tolerance_not_number": "The tolerance must be a number.",
-        "empty_option": "Every choice needs a text."
-      }
+        "empty_option": "Every choice needs a text.",
+        "no_accepted": "List at least one accepted answer."
+      },
+      "accepted": "Accepted answers (one per line; case, spaces and final punctuation are ignored)",
+      "caseSensitive": "Case matters"
     }
   },
   "player": {

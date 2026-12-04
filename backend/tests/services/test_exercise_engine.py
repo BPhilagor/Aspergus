@@ -9,8 +9,10 @@ from app.services.exceptions import InvalidInputError
 from app.services.exercise_engine import (
     TemplateError,
     check_answer,
+    expected_answer,
     format_number,
     instantiate,
+    normalize_text_answer,
     parse_numeric_answer,
     parse_template,
     to_public,
@@ -153,3 +155,49 @@ def test_public_view_exposes_only_widget_values() -> None:
     raw = numeric_raw(widget={"kind": "fraction_bars", "bind": ["a", "b"]})
     shown = to_public(instantiate(parse_template(raw), random.Random(3)))
     assert set(shown.values) == {"a", "b"}
+
+
+def short_text_raw(**overrides: Any) -> dict[str, Any]:
+    raw: dict[str, Any] = {
+        "type": "short_text",
+        "skill": "geography.capitals",
+        "difficulty": 1,
+        "language": "fr",
+        "prompt": "Quelle est la capitale de la Suisse ?",
+        "accepted": ["Berne", "Bern"],
+        "explanation": "La ville fédérale est Berne.",
+    }
+    return raw | overrides
+
+
+def test_short_text_accepts_listed_answers_after_normalization() -> None:
+    instance = instantiate(parse_template(short_text_raw()), random.Random(1))
+    assert expected_answer(instance) == "Berne"
+    for answer in ["Berne", "  berne. ", "BERN", "bern !"]:
+        assert check_answer(instance, answer).correct, answer
+    assert not check_answer(instance, "Genève").correct
+    assert to_public(instance).options == []
+
+
+def test_short_text_can_be_case_sensitive_and_parametric() -> None:
+    raw = short_text_raw(
+        prompt="Écris le symbole de l'élément {n}.",
+        params={"n": {"kind": "choice", "values": [1]}},
+        accepted=["H"],
+        case_sensitive=True,
+    )
+    instance = instantiate(parse_template(raw), random.Random(1))
+    assert check_answer(instance, "H").correct
+    assert not check_answer(instance, "h").correct
+
+
+def test_short_text_needs_an_accepted_answer() -> None:
+    with pytest.raises(TemplateError):
+        parse_template(short_text_raw(accepted=[]))
+    with pytest.raises(TemplateError):
+        parse_template(short_text_raw(accepted=["{unknown}"]))
+
+
+def test_normalize_text_answer_keeps_accents() -> None:
+    assert normalize_text_answer(" Où  est-il ? ", case_sensitive=False) == "où est-il"
+    assert normalize_text_answer("ou", case_sensitive=False) != "où"

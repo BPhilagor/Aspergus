@@ -86,7 +86,8 @@
     "empty": "Keine Übungen. Füge eine mit dem Editor hinzu.",
     "type": {
       "numeric": "Numerisch",
-      "mcq": "Multiple Choice"
+      "mcq": "Multiple Choice",
+      "short_text": "Kurzantwort"
     },
     "difficulty": "Schwierigkeit {{level}}/5",
     "needsReview": "Zu prüfen",
@@ -134,8 +135,11 @@
       "errors": {
         "answer_not_number": "Die richtige Antwort muss eine Zahl sein, zum Beispiel 0,75 oder 3/4.",
         "tolerance_not_number": "Die Toleranz muss eine Zahl sein.",
-        "empty_option": "Jede Auswahl braucht einen Text."
-      }
+        "empty_option": "Jede Auswahl braucht einen Text.",
+        "no_accepted": "Geben Sie mindestens eine akzeptierte Antwort an."
+      },
+      "accepted": "Akzeptierte Antworten (eine pro Zeile; Gross-/Kleinschreibung, Leerzeichen und Satzzeichen am Ende werden ignoriert)",
+      "caseSensitive": "Gross-/Kleinschreibung beachten"
     }
   },
   "player": {

@@ -11,6 +11,7 @@ from typing import Annotated, Final, Literal, Self
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.core.expressions import RESERVED_NAMES, ExpressionError, referenced_names
+from app.models.session import MAX_ANSWER_LENGTH
 from app.models.user import Language
 
 FORMAT_VERSION: Final = 1
@@ -20,6 +21,7 @@ MIN_MCQ_OPTIONS: Final[int] = 2
 MAX_MCQ_OPTIONS: Final[int] = 6
 MAX_PARAMS: Final[int] = 10
 MAX_HINTS: Final[int] = 5
+MAX_ACCEPTED_ANSWERS: Final[int] = 10
 MAX_TEXT_LENGTH: Final[int] = 2000
 MAX_EXPRESSION_LENGTH: Final[int] = 200
 MAX_CHOICE_VALUES: Final[int] = 50
@@ -28,6 +30,7 @@ IDENTIFIER_PATTERN: Final[re.Pattern[str]] = re.compile(r"^[a-z_][a-z0-9_]*$")
 PLACEHOLDER_PATTERN: Final[re.Pattern[str]] = re.compile(r"\{([a-z_][a-z0-9_]*)\}")
 
 ShortText = Annotated[str, Field(min_length=1, max_length=MAX_TEXT_LENGTH)]
+AnswerText = Annotated[str, Field(min_length=1, max_length=MAX_ANSWER_LENGTH)]
 Expression = Annotated[str, Field(min_length=1, max_length=MAX_EXPRESSION_LENGTH)]
 
 
@@ -36,6 +39,7 @@ class ExerciseType(StrEnum):
 
     MCQ = "mcq"
     NUMERIC = "numeric"
+    SHORT_TEXT = "short_text"
 
 
 class WidgetKind(StrEnum):
@@ -264,7 +268,29 @@ class McqTemplate(_TemplateBase):
         return self
 
 
-ExerciseTemplate = Annotated[NumericTemplate | McqTemplate, Field(discriminator="type")]
+class ShortTextTemplate(_TemplateBase):
+    """Exercise answered with a word or a short phrase, checked against accepted answers.
+
+    The teacher lists every accepted answer (the rubric); the check is done by
+    code after normalization (`exercise_engine.normalize_text_answer`), never by a model.
+    """
+
+    type: Literal[ExerciseType.SHORT_TEXT] = ExerciseType.SHORT_TEXT
+    accepted: list[AnswerText] = Field(min_length=1, max_length=MAX_ACCEPTED_ANSWERS)
+    case_sensitive: bool = False
+
+    def texts(self) -> list[str]:
+        """Return every text that may contain placeholders, including accepted answers.
+
+        Returns:
+            The prompt, hints, explanation and accepted answers.
+        """
+        return [*super().texts(), *self.accepted]
+
+
+ExerciseTemplate = Annotated[
+    NumericTemplate | McqTemplate | ShortTextTemplate, Field(discriminator="type")
+]
 
 
 class ExerciseInstance(BaseModel):
@@ -281,6 +307,7 @@ class ExerciseInstance(BaseModel):
     options: list[McqOption] = Field(default_factory=list)
     numeric_answer: float | None = None
     correct_option_id: str | None = None
+    accepted_answers: list[str] = Field(default_factory=list)
 
 
 class PublicOption(BaseModel):

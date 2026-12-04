@@ -39,3 +39,6 @@ export const sessionPlayerPath = (sessionId: number): string => `/sessions/${ses
 
 /** Builds the URL of a review page. @param remediationId - Review identifier. */
 export const reviewPath = (remediationId: number): string => `/reviews/${remediationId}`;
+
+/** Longest answer the backend stores, mirrors `MAX_ANSWER_LENGTH`. */
+export const MAX_ANSWER_LENGTH = 100;

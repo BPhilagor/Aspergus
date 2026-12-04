@@ -2,7 +2,7 @@
 
 from typing import Annotated, Final
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.llm.client import ChatMessage
 from app.models.user import Language
@@ -16,6 +16,8 @@ DEFAULT_GENERATED_EXERCISES: Final[int] = 5
 DEFAULT_GENERATED_DIFFICULTY: Final[int] = 2
 MAX_TARGET_SKILLS: Final[int] = 5
 MAX_SKILL_LENGTH: Final[int] = 80
+GENERATED_TYPES: Final[tuple[ExerciseType, ...]] = (ExerciseType.NUMERIC, ExerciseType.MCQ)
+"""Types the generator may produce: its format reference only describes these."""
 
 SkillTag = Annotated[str, Field(pattern=SKILL_PATTERN, max_length=MAX_SKILL_LENGTH)]
 
@@ -30,12 +32,22 @@ class GenerationRequest(BaseModel):
         default=DEFAULT_GENERATED_DIFFICULTY, ge=MIN_DIFFICULTY, le=MAX_DIFFICULTY
     )
     types: list[ExerciseType] = Field(
-        default_factory=lambda: list(ExerciseType), min_length=1, max_length=len(ExerciseType)
+        default_factory=lambda: list(GENERATED_TYPES),
+        min_length=1,
+        max_length=len(GENERATED_TYPES),
     )
     language: Language | None = Field(
         default=None, description="Language of the exercises; defaults to the session language"
     )
     use_documents: bool = True
+
+    @field_validator("types")
+    @classmethod
+    def _check_generated_types(cls, value: list[ExerciseType]) -> list[ExerciseType]:
+        """Reject types the generator cannot produce (see `GENERATED_TYPES`)."""
+        if unsupported := [t for t in value if t not in GENERATED_TYPES]:
+            raise ValueError(f"the generator cannot produce {', '.join(unsupported)}")
+        return value
 
 
 class GeneratedBatch(BaseModel):

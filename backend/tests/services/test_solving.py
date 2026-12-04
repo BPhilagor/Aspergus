@@ -138,3 +138,29 @@ def test_editing_an_exercise_drops_pending_attempts(db: Session) -> None:
     assert served.exercise is not None
     assert fresh.exercise.prompt != served.exercise.prompt
     assert "Calcule" not in fresh.exercise.prompt
+
+
+def test_short_text_answer_is_checked_and_stored(db: Session) -> None:
+    teacher, student, classroom = make_class(db)
+    assert classroom.id is not None
+    session = create_session(
+        db, teacher, classroom.id, SessionCreateRequest(title="S", language=Language.FR)
+    )
+    assert session.id is not None
+    raw = {
+        "type": "short_text",
+        "skill": "geography.capitals",
+        "difficulty": 1,
+        "language": "fr",
+        "prompt": "Capitale de la Suisse ?",
+        "accepted": ["Berne"],
+        "explanation": "Berne.",
+    }
+    add_exercises(db, teacher, session.id, parse_templates([raw]))
+    update_session(db, teacher, session.id, SessionUpdateRequest(published=True))
+    served = next_exercise(db, student, session.id)
+    assert served.attempt_id is not None and served.exercise is not None
+    assert served.exercise.type == "short_text"
+    result = submit_answer(db, student, served.attempt_id, " berne ")
+    assert result.correct
+    assert result.expected == "Berne"

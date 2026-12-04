@@ -86,7 +86,8 @@
     "empty": "Nessun esercizio. Aggiungine uno con l'editor.",
     "type": {
       "numeric": "Numerico",
-      "mcq": "Scelta multipla"
+      "mcq": "Scelta multipla",
+      "short_text": "Risposta breve"
     },
     "difficulty": "Difficoltà {{level}}/5",
     "needsReview": "Da validare",
@@ -134,8 +135,11 @@
       "errors": {
         "answer_not_number": "La risposta corretta deve essere un numero, per esempio 0,75 o 3/4.",
         "tolerance_not_number": "La tolleranza deve essere un numero.",
-        "empty_option": "Ogni scelta deve avere un testo."
-      }
+        "empty_option": "Ogni scelta deve avere un testo.",
+        "no_accepted": "Indicate almeno una risposta accettata."
+      },
+      "accepted": "Risposte accettate (una per riga; maiuscole, spazi e punteggiatura finale sono ignorati)",
+      "caseSensitive": "Rispettare le maiuscole"
     }
   },
   "player": {

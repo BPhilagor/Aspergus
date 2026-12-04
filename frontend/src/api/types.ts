@@ -64,7 +64,7 @@ export interface ErrorBody {
 }
 
 /** Exercise types (`ExerciseType`). */
-export type ExerciseType = 'numeric' | 'mcq';
+export type ExerciseType = 'numeric' | 'mcq' | 'short_text';
 
 /** Exercise template as stored by the backend; see `docs/exercise-format.md`. */
 export interface ExerciseTemplate {

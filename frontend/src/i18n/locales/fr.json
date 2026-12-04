@@ -86,7 +86,8 @@
     "empty": "Aucun exercice. Ajoute-en un avec l'éditeur.",
     "type": {
       "numeric": "Numérique",
-      "mcq": "QCM"
+      "mcq": "QCM",
+      "short_text": "Réponse courte"
     },
     "difficulty": "Difficulté {{level}}/5",
     "needsReview": "À valider",
@@ -134,8 +135,11 @@
       "errors": {
         "answer_not_number": "La bonne réponse doit être un nombre, par exemple 0,75 ou 3/4.",
         "tolerance_not_number": "La tolérance doit être un nombre.",
-        "empty_option": "Chaque choix doit avoir un texte."
-      }
+        "empty_option": "Chaque choix doit avoir un texte.",
+        "no_accepted": "Indiquez au moins une réponse acceptée."
+      },
+      "accepted": "Réponses acceptées (une par ligne ; majuscules, espaces et ponctuation finale ignorés)",
+      "caseSensitive": "Respecter les majuscules"
     }
   },
   "player": {

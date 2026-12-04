@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 from sqlmodel import Session, select
 
 from app.core.config import Settings
@@ -150,3 +151,9 @@ def test_generate_requires_session_owner(db: Session, tmp_path: Path) -> None:
             db, llm, SETTINGS, teacher=other, session_id=session_id, request=request()
         )
     assert transport.payloads == []
+
+
+def test_generator_refuses_short_text_requests() -> None:
+    with pytest.raises(ValidationError):
+        GenerationRequest(objectives="Capitals", types=[ExerciseType.SHORT_TEXT])
+    assert ExerciseType.SHORT_TEXT not in GenerationRequest(objectives="x").types

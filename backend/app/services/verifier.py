@@ -15,6 +15,7 @@ from app.schemas.exercise import (
     ExerciseInstance,
     ExerciseTemplate,
     ExerciseType,
+    McqTemplate,
     NumericTemplate,
 )
 from app.services.exceptions import FieldIssue, InvalidInputError
@@ -93,7 +94,9 @@ def _sample_issues(template: ExerciseTemplate) -> list[FieldIssue]:
     instances = [instantiate(template, rng) for _ in range(draws)]
     if isinstance(template, NumericTemplate):
         return _numeric_issues(template, instances)
-    return _mcq_issues(instances)
+    if isinstance(template, McqTemplate):
+        return _mcq_issues(instances)
+    return []
 
 
 def _numeric_issues(
