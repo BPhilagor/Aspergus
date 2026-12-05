@@ -11,6 +11,7 @@
 | Assistant reply (and tutor) | `LLM_MODEL_CHAT` | `swiss-ai/apertus-v1.5-8b` | Latency matters in a conversation |
 | Assistant planner | `LLM_MODEL_AGENT` | `swiss-ai/apertus-v1.5-70b` | Reliable JSON plans; short outputs keep it under 1.5 s |
 | Generation, diagnosis | `LLM_MODEL_GENERATION` | `swiss-ai/apertus-v1.5-70b` | Quality matters more than speed |
+| Course translation | `LLM_MODEL_TRANSLATION` | `swiss-ai/apertus-v1.5-70b` | Done once per text and language, then stored; quality first |
 
 All models are served by the **Public AI Inference Utility**
 (`PUBLICAI_BASE_URL`, OpenAI-compatible `POST /chat/completions`). Model IDs come
@@ -276,3 +277,24 @@ drawing conclusions. The reference model is open question Q-06.
 ## Known weaknesses of Apertus (APX-03)
 
 To be measured with the benchmark (APX-02) once the API key works.
+
+## Course translation (TRL-01, D-66)
+
+A student whose language differs from the course's reads it translated. The browser first
+reads the status (`GET /sessions/{id}/translation`, no model); when texts are missing it
+calls `POST`, and shows "Apertus is translating this course" with the reason for the wait.
+- **What:** session title and description, and per exercise the prompt, explanation, hints
+  and option texts (`template_texts`). Short-text accepted answers are grading data and are
+  not translated, so a translated short-text exercise is still graded on the original
+  answers. Documents are translated chunk by chunk when the student opens the reader.
+- **How:** prompt `translation` (v1), one call per exercise or chunk, up to 4 in parallel,
+  temperature 0.1, through the class pseudonymizer. The output schema checks the number of
+  texts and that every `{placeholder}` is kept; a failure is fed back (two retries), then
+  the source keeps its original text and `failed` counts it.
+- **Storage:** table `translation`, keyed by a hash of the source texts and the target
+  language, so the review copies of an exercise reuse its translation. Serving reads it
+  with no model call (`services/translation_store.py`): values, solutions and grading are
+  those of the original template.
+- **Measured:** the demo fraction session (title and 6 exercises) in 4.5 s, its 5-chunk
+  document in 4.6 s, then 16 ms.
+

@@ -65,6 +65,7 @@ class Settings(BaseSettings):
     llm_model_generation: str = DEFAULT_GENERATION_MODEL
     llm_model_chat: str = DEFAULT_CHAT_MODEL
     llm_model_agent: str = DEFAULT_AGENT_MODEL
+    llm_model_translation: str = DEFAULT_GENERATION_MODEL
     llm_timeout_seconds: float = Field(default=DEFAULT_LLM_TIMEOUT_SECONDS, gt=0)
     llm_max_retries: int = Field(default=DEFAULT_LLM_MAX_RETRIES, ge=0)
     llm_retry_backoff_seconds: float = Field(default=DEFAULT_LLM_RETRY_BACKOFF_SECONDS, ge=0)

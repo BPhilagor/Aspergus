@@ -24,8 +24,8 @@ are tracked in [`specification.md`](specification.md).
     page navigation and shared forms the user checks and submits; tutor rules on the player.
   - Benchmark script (`python -m app.bench.run`).
 - **Checks:**
-  - Backend: 248 tests; ruff and `mypy --strict` are clean.
-  - Frontend: 114 tests; ESLint, Prettier and `tsc` are clean.
+  - Backend: 254 tests; ruff and `mypy --strict` are clean.
+  - Frontend: 121 tests; ESLint, Prettier and `tsc` are clean.
   - `docker compose config -q` passes.
   - Non-LLM endpoints answer in < 6 ms at p95 (`architecture.md`).
   - Every LLM feature worked end to end against a local OpenAI-compatible model (llama.cpp,
@@ -245,4 +245,15 @@ When a question is answered, set its status to `Answered`, and record the answer
   teacher saw 0/100/0/0/100). Cause: the dashboard ignored answers given in reviews, which
   the student's progress counts (D-58). Fixed (D-65); checked on the demo data: both views
   now give 100 % on the five skills for Léa.
+- Course translation (TRL-01, D-66): stored translations of session titles, exercise texts
+  and document chunks, status-then-translate API, notice in the player, session page and new
+  document reader. Checked against Apertus with a German-speaking test student on the French
+  fraction session: 7 texts in 4.5 s, document in 4.6 s, then instant; placeholders kept and
+  values computed by code. Not yet checked in a browser by a human.
+- Found and fixed: `.gitignore` rule `models/` hid `backend/app/models/assistant.py` from
+  git since 500d5ba (fresh clones failed to import); committed separately (6a6dd2f).
+- Feedback: changing the language did not survive a reload and the model kept the old
+  language. Cause: the switcher only called `i18n.changeLanguage`; the account language,
+  which the backend gives the model, never changed. Fixed with `PATCH /api/me` and
+  `setLanguage` in the auth context; open courses reload in the new language.
 

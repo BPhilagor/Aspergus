@@ -190,6 +190,20 @@ delete an older SQLite database (the `app-data` volume) to recreate the schema.
 | generation_id | FK → generationrun | cascade |
 | template | JSON | Template as accepted from the model, before any teacher edit |
 
+### `translation`
+Translations of course content made once by the model and reused (TRL-01, D-66).
+
+| Column | Type | Notes |
+|---|---|---|
+| id | int PK | |
+| kind | `exercise` \| `chunk` \| `session` | Which texts, in which order (`services/translation_store.py`) |
+| source_hash | str(64) | SHA-256 of the kind and the source texts; unique with `kind` and `target_language`. Review copies share it; an edited source gets a new row |
+| target_language | `fr` \| `de` \| `it` \| `en` | |
+| texts | JSON `string[]` | Translated texts, same count and placeholders as the source |
+| model | str | |
+| prompt_version | str | `translation@1` |
+| created_at | datetime | |
+
 ### `feedback`
 | Column | Type | Notes |
 |---|---|---|

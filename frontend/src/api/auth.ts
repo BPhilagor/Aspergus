@@ -1,5 +1,5 @@
 import { apiRequest } from './client';
-import type { LoginPayload, RegisterPayload, User } from './types';
+import type { Language, LoginPayload, RegisterPayload, User } from './types';
 
 /**
  * Creates an account and opens a session.
@@ -40,4 +40,16 @@ export async function logout(): Promise<void> {
  */
 export function fetchMe(): Promise<User> {
   return apiRequest<User>('/me');
+}
+
+/**
+ * Stores the current user's preferred language, which the UI, the model replies
+ * and the translated courses follow.
+ *
+ * @param language - New preferred language.
+ * @returns The updated user.
+ * @throws {ApiError} With status 401 when nobody is logged in.
+ */
+export function updateLanguage(language: Language): Promise<User> {
+  return apiRequest<User>('/me', { method: 'PATCH', body: { language } });
 }

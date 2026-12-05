@@ -21,7 +21,7 @@
 │   │   │                #   generation runs, remediations
 │   │   ├── schemas/     # Pydantic I/O schemas and the exercise template format
 │   │   ├── services/    # Logic: sessions, solving, documents, citations, assistant (+ pages, actions, site map, tutor rules), generator,
-│   │   │                #   verifier, stats, diagnosis, remediation, privacy...
+│   │   │                #   verifier, stats, diagnosis, remediation, privacy, translation (+ store)...
 │   │   ├── llm/         # LLM client, privacy layer, prompts/, retrieval, structured outputs
 │   │   ├── demo/        # Demo content and seed script (python -m app.demo.seed, D-45)
 │   │   └── bench/       # Model benchmark on our tasks (python -m app.bench.run, APX-02)
@@ -61,6 +61,9 @@ HTTP request ─► api/ (router: parse, auth deps) ─► services/ (logic, aut
 - Time (`core/clock.py`) and randomness (`random.Random`) are injected for tests.
 - The exercise engine (`services/exercise_engine.py`) is pure: validate → instantiate
   → check answer, with expressions evaluated by `core/expressions.py` (simpleeval).
+- Course translation (D-66): `services/translation.py` calls the model and stores texts;
+  `services/translation_store.py` only reads them, so serving an exercise
+  (`solving.rebuild_instance` with a `template_localizer`) never waits for the model.
 
 ## Runtime Overview
 

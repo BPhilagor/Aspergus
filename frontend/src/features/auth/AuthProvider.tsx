@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import * as authApi from '../../api/auth';
 import { ApiError } from '../../api/client';
-import type { LoginPayload, RegisterPayload, User } from '../../api/types';
+import type { Language, LoginPayload, RegisterPayload, User } from '../../api/types';
 import i18n from '../../i18n';
 import { AuthContext, type AuthState } from './authContext';
 
@@ -42,6 +42,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logout: async () => {
         await authApi.logout();
         applyUser(null);
+      },
+      setLanguage: async (language: Language) => {
+        const previous = i18n.resolvedLanguage;
+        await i18n.changeLanguage(language);
+        if (!user) return;
+        try {
+          applyUser(await authApi.updateLanguage(language));
+        } catch (error) {
+          await i18n.changeLanguage(previous);
+          throw error;
+        }
       },
     }),
     [user, loading, applyUser],

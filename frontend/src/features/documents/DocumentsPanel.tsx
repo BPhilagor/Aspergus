@@ -1,3 +1,5 @@
+import { Link } from 'react-router';
+import { documentPath } from '../../lib/constants';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -53,14 +55,20 @@ export function DocumentsPanel({
       <ul className="flex flex-col gap-2">
         {documents.data?.map((document) => (
           <li key={document.id} className="flex items-center justify-between gap-2 text-sm">
-            <a
-              href={documentFileUrl(document.id)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="truncate text-accent underline"
-            >
-              📄 {document.title}
-            </a>
+            {isTeacher ? (
+              <a
+                href={documentFileUrl(document.id)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="truncate text-accent underline"
+              >
+                📄 {document.title}
+              </a>
+            ) : (
+              <Link to={documentPath(document.id)} className="truncate text-accent underline">
+                📄 {document.title}
+              </Link>
+            )}
             {isTeacher && (
               <button
                 type="button"

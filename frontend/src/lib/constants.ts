@@ -24,6 +24,7 @@ export const ROUTES = {
   sessionEditor: '/sessions/:sessionId/edit',
   sessionPlayer: '/sessions/:sessionId/play',
   review: '/reviews/:remediationId',
+  documentReader: '/documents/:documentId',
 } as const;
 
 /** Builds the URL of a class page. @param classId - Class identifier. */
@@ -43,6 +44,9 @@ export const sessionPlayerPath = (sessionId: number): string => `/sessions/${ses
 
 /** Builds the URL of a review page. @param remediationId - Review identifier. */
 export const reviewPath = (remediationId: number): string => `/reviews/${remediationId}`;
+
+/** Builds the URL of the document reader. @param documentId - Document identifier. */
+export const documentPath = (documentId: number): string => `/documents/${documentId}`;
 
 /** Longest answer the backend stores, mirrors `MAX_ANSWER_LENGTH`. */
 export const MAX_ANSWER_LENGTH = 100;

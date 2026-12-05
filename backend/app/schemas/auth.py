@@ -27,6 +27,13 @@ class LoginRequest(BaseModel):
     password: str = Field(min_length=1, max_length=MAX_PASSWORD_LENGTH)
 
 
+class UserUpdateRequest(BaseModel):
+    """Payload to change the user's own settings."""
+
+    language: Language
+    """Preferred language: the UI, the model replies and the translated courses follow it."""
+
+
 class UserOut(BaseModel):
     """Public view of a user account."""
 

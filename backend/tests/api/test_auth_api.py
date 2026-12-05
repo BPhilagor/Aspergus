@@ -46,3 +46,14 @@ def test_invalid_payload_returns_field_errors(client: TestClient) -> None:
     body = response.json()
     assert body["code"] == "validation_error"
     assert body["details"]
+
+
+def test_the_preferred_language_is_stored(client: TestClient) -> None:
+    register(client, "lang@x.ch", "student")
+    updated = client.patch("/api/me", json={"language": "de"})
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["language"] == "de"
+    assert client.get("/api/me").json()["language"] == "de"
+    assert client.patch("/api/me", json={"language": "xx"}).status_code == 422
+    client.post("/api/auth/logout")
+    assert client.patch("/api/me", json={"language": "fr"}).status_code == 401

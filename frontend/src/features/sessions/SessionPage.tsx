@@ -9,6 +9,7 @@ import { classPath, sessionEditorPath, sessionPath, sessionPlayerPath } from '..
 import { useAsync } from '../../lib/useAsync';
 import { useNumericParam } from '../../lib/useNumericParam';
 import { useAuth } from '../auth/authContext';
+import { CourseTranslationGate } from '../translation/CourseTranslationGate';
 import { DocumentsPanel } from '../documents/DocumentsPanel';
 import { ReviewGapsPanel } from '../remediation/ReviewGapsPanel';
 import { MyProgressPanel } from '../stats/MyProgressPanel';
@@ -67,6 +68,15 @@ function SessionHeader({ session }: { session: ExerciseSession }) {
  */
 export function SessionPage() {
   const sessionId = useNumericParam('sessionId');
+  return (
+    <CourseTranslationGate sessionId={sessionId}>
+      <SessionContent sessionId={sessionId} />
+    </CourseTranslationGate>
+  );
+}
+
+/** The session page, once its texts are in the student's language (D-66). */
+function SessionContent({ sessionId }: { sessionId: number }) {
   const { user } = useAuth();
   const isTeacher = user?.role === 'teacher';
   const loadSession = useCallback(() => fetchSession(sessionId), [sessionId]);

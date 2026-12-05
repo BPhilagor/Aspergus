@@ -59,7 +59,14 @@ function ReviewForm() {
 function renderApp() {
   render(
     <AuthContext
-      value={{ user: STUDENT, loading: false, login: vi.fn(), register: vi.fn(), logout: vi.fn() }}
+      value={{
+        user: STUDENT,
+        loading: false,
+        login: vi.fn(),
+        register: vi.fn(),
+        logout: vi.fn(),
+        setLanguage: vi.fn(),
+      }}
     >
       <MemoryRouter initialEntries={['/classes/1']}>
         <AssistantProvider>

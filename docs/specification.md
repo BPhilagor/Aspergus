@@ -187,6 +187,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | I18N-01 | The UI is available in FR, DE and IT, and each user picks a language | P1 | DONE |
 | I18N-02 | All UI strings go through i18n, with no hard-coded text | P0 | DONE |
 | I18N-03 | Romansh or Swiss German support for tutor or exercises | P2 | WIP |
+| TRL-01 | A student whose language differs from the course's reads it translated by Apertus: session title, exercises (prompt, hints, explanation, options) and course documents. The first opening translates and stores, later ones (and review copies) reuse the stored text; a notice explains the wait; grading and values never change (D-66) | P1 | DONE |
 
 ### 3.14 Apertus Showcase (APX)
 | ID | Requirement | Prio | Status |

@@ -35,6 +35,7 @@ prefix, for container healthchecks. FastAPI serves an OpenAPI explorer at `/docs
 | POST | `/auth/login` | none | `{email, password}` | `User` and session cookie |
 | POST | `/auth/logout` | optional | | `204`, session revoked and cookie cleared |
 | GET | `/me` | user | | `User` |
+| PATCH | `/me` | user | `{language: "fr" \| "de" \| "it" \| "en"}` | `User`; the stored preferred language, followed by the UI, the model replies and the translated courses |
 | POST | `/classes` | teacher | `{name}` | `201 Class` with `join_code` |
 | GET | `/classes` | user | | `Class[]`: owned (teacher) or joined (student) |
 | POST | `/classes/join` | student | `{join_code}` (6 chars, case-insensitive) | `Class` |
@@ -72,6 +73,10 @@ prefix, for container healthchecks. FastAPI serves an OpenAPI explorer at `/docs
 | GET | `/classes/{id}/feedback` | owner teacher | | `Feedback[]`, own ratings |
 | GET | `/classes/{id}/tutor-replies` | owner teacher | | `TutorReplyReview[]`, 20 newest |
 | GET | `/classes/{id}/feedback/export` | owner teacher | | `application/x-ndjson` attachment, one anonymized record per rating (FB-03) |
+| GET | `/sessions/{id}/translation` | whoever can see the session | | `TranslationStatus`; no model call (TRL-01) |
+| POST | `/sessions/{id}/translation` | whoever can see the session | | `TranslationStatus` after translating and storing the missing title and exercise texts; failed texts stay in the original (`failed`) |
+| GET | `/documents/{id}/text` | whoever can see its session | | `DocumentText`, chunks with the stored translations; no model call |
+| POST | `/documents/{id}/translation` | whoever can see its session | | `DocumentText` after translating the missing chunks |
 | GET | `/assistant/messages` | any user | | `AssistantMessage[]` of the current conversation |
 | POST | `/assistant/conversations` | any user | | `204`; starts a new, empty conversation (old messages are kept) |
 | POST | `/assistant/stream` | any user | `AssistantRequest` | `text/event-stream`: `status` events `{tool, target}` while the planner reads, one `actions` event `{actions}` (checked), `delta` events `{text}`, then `done` with `AssistantReply`, or `error` with the error body (AST-01). An attempt that is not the student's is a normal `404` before streaming; see `llm.md` |
@@ -109,6 +114,9 @@ SessionOverview = { total, answered, correct, round_number,
                     // prompt/answer/expected/explanation stay null until the exercise is answered
 Document = { id, session_id, title, filename, kind: "pdf" | "md" | "txt", size_bytes, created_at, chunk_count }
 Chunk = { id, document_id, index, text, citation }          // citation: "doc:<document_id>#<index>"
+TranslationStatus = { source_language, target_language, needed, missing, failed }
+                    // needed: a student reading another language; teachers always read the original
+DocumentText = TranslationStatus & { document_id, title, chunks: { index, citation, text, translated }[] }
 AssistantRequest = { message (≤ 1000 chars), page: { path, attempt_id: int | null }, forms: SharedForm[] (≤ 12) }
 SharedForm = { id, title, route, mounted, submittable, fields: { name, kind: "text" | "textarea" | "number" | "select"
                | "multiselect" | "boolean" | "number_map", description?, options?, minimum?, maximum?, value? }[] }

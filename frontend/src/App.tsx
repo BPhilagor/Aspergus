@@ -1,3 +1,4 @@
+import { DocumentReaderPage } from './features/documents/DocumentReaderPage';
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router';
 import { Layout } from './components/Layout';
 import { AuthProvider } from './features/auth/AuthProvider';
@@ -29,6 +30,7 @@ const router = createBrowserRouter([
           { path: ROUTES.sessionEditor, element: <SessionEditorPage /> },
           { path: ROUTES.sessionPlayer, element: <PlayerPage /> },
           { path: ROUTES.review, element: <RemediationPage /> },
+          { path: ROUTES.documentReader, element: <DocumentReaderPage /> },
         ],
       },
     ],

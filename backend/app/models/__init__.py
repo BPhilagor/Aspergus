@@ -18,6 +18,7 @@ from app.models.session import (
     SessionRound,
     SessionSkill,
 )
+from app.models.translation import Translation, TranslationKind
 from app.models.user import AuthSession, Language, User, UserRole
 
 __all__ = [
@@ -43,6 +44,8 @@ __all__ = [
     "Remediation",
     "SessionRound",
     "SessionSkill",
+    "Translation",
+    "TranslationKind",
     "User",
     "UserRole",
 ]

@@ -15,7 +15,8 @@
     "fr": "Français",
     "de": "Allemand",
     "it": "Italien",
-    "en": "Anglais"
+    "en": "Anglais",
+    "saveFailed": "Langue non enregistrée"
   },
   "auth": {
     "loginTitle": "Connexion",
@@ -203,7 +204,8 @@
     "fileLabel": "Fichier (PDF, Markdown ou texte)",
     "titleLabel": "Titre (facultatif)",
     "upload": "Ajouter le document",
-    "uploading": "Envoi…"
+    "uploading": "Envoi…",
+    "noText": "Ce document n’a pas de texte lisible."
   },
   "tutor": {
     "source": "Source : {{title}}, passage {{index}}",
@@ -389,5 +391,12 @@
     "exerciseHelpTitle": "Besoin d'aide ?",
     "exerciseHelp": "L'assistant voit cet exercice et t'aide pas à pas, sans te donner la réponse.",
     "askAboutExercise": "Demander à l'assistant"
+  },
+  "translation": {
+    "inProgress": "Apertus traduit ce cours : {{from}} → {{to}}",
+    "why": "C’est la première ouverture de ce cours dans ta langue. La traduction prend un moment, puis elle est enregistrée : les prochaines fois, le cours s’affiche tout de suite.",
+    "done": "Traduit automatiquement par Apertus depuis : {{from}}.",
+    "partial": "Certains textes n’ont pas pu être traduits et restent dans la langue d’origine.",
+    "original": "Fichier original"
   }
 }

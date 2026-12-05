@@ -8,7 +8,8 @@ from sqlmodel import Session, col, func, select
 
 from app.models.remediation import Remediation
 from app.models.session import Attempt, Exercise, ExerciseOrigin, ExerciseSession
-from app.models.user import User, UserRole
+from app.models.translation import TranslationKind
+from app.models.user import Language, User, UserRole
 from app.schemas.exercise import ExerciseTemplate
 from app.schemas.session import (
     ExerciseOut,
@@ -45,6 +46,7 @@ from app.services.stats import (
     skill_stats,
     student_session_attempts,
 )
+from app.services.translation_store import needs_translation, stored_texts
 
 logger = logging.getLogger(__name__)
 
@@ -226,7 +228,35 @@ def to_session_out(db: Session, session: ExerciseSession, viewer: User) -> Sessi
         out.round_number = summary.round_number
         out.best_correct = summary.best_correct
         out.status = _status(db, viewer.id, session.id, summary.finished)
+    if needs_translation(viewer, session.language):
+        return _localized_session(db, out, viewer.language)
     return out
+
+
+def session_texts(title: str, description: str | None) -> list[str]:
+    """Texts of a session a student reads, in the order they are translated (D-66).
+
+    Args:
+        title: Session title.
+        description: Session description, if any.
+
+    Returns:
+        The title, then the description when there is one.
+    """
+    return [title, description] if description else [title]
+
+
+def _localized_session(db: Session, out: SessionOut, language: Language) -> SessionOut:
+    """Show a session's title and description in the student's language, when stored."""
+    texts = stored_texts(
+        db, TranslationKind.SESSION, session_texts(out.title, out.description), language
+    )
+    if texts is None:
+        return out
+    title, *description = texts
+    return out.model_copy(
+        update={"title": title, "description": description[0] if description else None}
+    )
 
 
 @dataclass(frozen=True)

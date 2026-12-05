@@ -8,7 +8,7 @@ from starlette import status
 
 from app.api.deps import AppSettings, CurrentUser, DbSession
 from app.core.config import Settings
-from app.schemas.auth import LoginRequest, RegisterRequest, UserOut
+from app.schemas.auth import LoginRequest, RegisterRequest, UserOut, UserUpdateRequest
 from app.services import auth as auth_service
 
 router = APIRouter(tags=["auth"])
@@ -67,3 +67,9 @@ def logout(request: Request, response: Response, db: DbSession, settings: AppSet
 def me(user: CurrentUser) -> UserOut:
     """Return the authenticated user."""
     return UserOut.model_validate(user)
+
+
+@router.patch("/me")
+def update_me(payload: UserUpdateRequest, db: DbSession, user: CurrentUser) -> UserOut:
+    """Change the authenticated user's preferred language."""
+    return UserOut.model_validate(auth_service.update_language(db, user, payload.language))

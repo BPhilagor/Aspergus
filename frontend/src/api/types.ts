@@ -531,3 +531,30 @@ export interface GenerationProgress {
   /** Text pieces received from the model so far, about one token each. */
   tokens: number;
 }
+
+/** Translation status of a course for the current user (TRL-01, D-66). */
+export interface TranslationStatus {
+  source_language: Language;
+  target_language: Language;
+  /** The user reads this course in another language than it was written in. */
+  needed: boolean;
+  /** Texts not translated yet; the first opening translates them. */
+  missing: number;
+  /** Texts the model could not translate this time; they stay in the original. */
+  failed: number;
+}
+
+/** One chunk of a course document, as the student reads it. */
+export interface DocumentChunkText {
+  index: number;
+  citation: string;
+  text: string;
+  translated: boolean;
+}
+
+/** A course document as text, translated when the student reads another language. */
+export interface DocumentText extends TranslationStatus {
+  document_id: number;
+  title: string;
+  chunks: DocumentChunkText[];
+}

@@ -3,12 +3,22 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as solvingApi from '../../api/solving';
-import type { NextExercise, SessionOverview } from '../../api/types';
+import * as translationApi from '../../api/translation';
+import type { NextExercise, SessionOverview, TranslationStatus } from '../../api/types';
 import i18n from '../../i18n';
 import { WithAssistant } from '../../test/WithAssistant';
 import { PlayerPage } from './PlayerPage';
 
 vi.mock('../../api/solving');
+vi.mock('../../api/translation');
+
+const UNTRANSLATED: TranslationStatus = {
+  source_language: 'en',
+  target_language: 'en',
+  needed: false,
+  missing: 0,
+  failed: 0,
+};
 
 const PENDING: NextExercise = {
   done: false,
@@ -94,6 +104,7 @@ describe('PlayerPage', () => {
     vi.resetAllMocks();
     vi.mocked(solvingApi.fetchNextExercise).mockResolvedValue(PENDING);
     vi.mocked(solvingApi.fetchSessionOverview).mockResolvedValue(START);
+    vi.mocked(translationApi.fetchSessionTranslation).mockResolvedValue(UNTRANSLATED);
     await i18n.changeLanguage('en');
   });
 

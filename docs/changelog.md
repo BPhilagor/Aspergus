@@ -2,6 +2,22 @@
 
 Notable changes, newest first.
 
+## 2026-12-05: Course translation by Apertus
+- **Translated courses (TRL-01, D-66):** a student whose language differs from the course's
+  reads the session title, exercises and documents in their language. The first opening
+  translates with Apertus and stores the result; a notice explains the wait; later openings
+  and review copies are instant. Documents open in a new text reader, with the original file
+  one click away.
+- **API:** `GET/POST /sessions/{id}/translation`, `GET /documents/{id}/text`,
+  `POST /documents/{id}/translation`; new table `translation`.
+- **Config:** `LLM_MODEL_TRANSLATION` (default Apertus 70B).
+- **Fix: language switch:** the switcher only changed the UI in the browser, so the old
+  language came back after a reload and the model kept answering in it. It now stores the
+  language in the account (`PATCH /api/me`), reverts when that fails, and an open session or
+  document reloads (and is translated if needed) in the new language.
+- **Fix:** the `models/` ignore rule also ignored `backend/app/models/`, so
+  `models/assistant.py` was missing from the repository; the rule now only matches the root.
+
 ## 2026-12-05: Consistent teacher heatmap
 - **Fix (D-65):** the teacher's mastery heatmap of a session now counts the answers of the
   students' reviews of that session, so it shows the same mastery as the student's own

@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { LoginPayload, RegisterPayload, User } from '../../api/types';
+import type { Language, LoginPayload, RegisterPayload, User } from '../../api/types';
 
 /** Value exposed by the authentication provider. */
 export interface AuthState {
@@ -10,10 +10,25 @@ export interface AuthState {
   login: (payload: LoginPayload) => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
   logout: () => Promise<void>;
+  /**
+   * Changes the UI language at once and stores it in the account (the model
+   * replies and translated courses follow it); reverts when storing fails.
+   */
+  setLanguage: (language: Language) => Promise<void>;
 }
 
 /** React context holding the authentication state. */
 export const AuthContext = createContext<AuthState | null>(null);
+
+/**
+ * Reads the stored language of the logged-in user, without requiring a provider.
+ * Content in the user's language (translated courses) reloads when it changes.
+ *
+ * @returns The user's language, or `null` when nobody is logged in.
+ */
+export function useUserLanguage(): Language | null {
+  return useContext(AuthContext)?.user?.language ?? null;
+}
 
 /**
  * Reads the authentication state.

@@ -14,6 +14,7 @@ function renderWithAuth(login: AuthState['login']) {
     login,
     register: vi.fn(),
     logout: vi.fn(),
+    setLanguage: vi.fn(),
   };
   render(
     <AuthContext.Provider value={state}>

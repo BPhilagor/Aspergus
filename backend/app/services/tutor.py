@@ -22,6 +22,7 @@ from app.services.documents import session_chunks
 from app.services.exceptions import InvalidInputError, NotFoundError
 from app.services.exercise_engine import expected_answer, parse_numeric_answer
 from app.services.solving import get_own_attempt, rebuild_instance
+from app.services.translation_store import template_localizer
 
 REDACTED: Final[str] = "[…]"
 NUMBER_PATTERN: Final[re.Pattern[str]] = re.compile(r"-?\d+(?:[.,]\d+)?(?:\s*/\s*\d+)?")
@@ -179,7 +180,7 @@ def exercise_context(db: Session, student: User, attempt_id: int, question: str)
     session = db.get(ExerciseSession, attempt.session_id)
     if session is None or session.id is None:
         raise NotFoundError("Session not found")
-    instance = rebuild_instance(attempt, exercise)
+    instance = rebuild_instance(attempt, exercise, template_localizer(db, student))
     retrieved = retrieve(
         session_chunks(db, attempt.session_id), retrieval_query(instance, question)
     )

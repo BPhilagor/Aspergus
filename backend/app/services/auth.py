@@ -12,7 +12,7 @@ from app.core.security import (
     hash_session_token,
     verify_password,
 )
-from app.models.user import AuthSession, User, UserRole
+from app.models.user import AuthSession, Language, User, UserRole
 from app.schemas.auth import RegisterRequest
 from app.services.exceptions import (
     AuthenticationError,
@@ -167,6 +167,27 @@ def revoke_session(db: Session, token: str | None) -> None:
     if session is not None:
         db.delete(session)
         db.commit()
+
+
+def update_language(db: Session, user: User, language: Language) -> User:
+    """Store the user's preferred language.
+
+    The UI, the assistant replies and the translated courses (D-66) follow it,
+    so it must survive a reload.
+
+    Args:
+        db: Database session.
+        user: Current user.
+        language: New preferred language.
+
+    Returns:
+        The updated user.
+    """
+    user.language = language
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user
 
 
 def ensure_role(user: User, role: UserRole) -> None:

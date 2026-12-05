@@ -1,3 +1,4 @@
+import { CourseTranslationGate } from '../translation/CourseTranslationGate';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -37,10 +38,22 @@ function ExerciseHelp() {
   );
 }
 
-/** Student exercise player: one exercise at a time with hints and feedback (UI-07). */
+/**
+ * Student exercise player: one exercise at a time with hints and feedback (UI-07),
+ * in the student's language (D-66).
+ */
 export function PlayerPage() {
-  const { t } = useTranslation();
   const sessionId = useNumericParam('sessionId');
+  return (
+    <CourseTranslationGate sessionId={sessionId}>
+      <SessionPlayer sessionId={sessionId} />
+    </CourseTranslationGate>
+  );
+}
+
+/** The player of one session, once its texts are in the student's language. */
+function SessionPlayer({ sessionId }: { sessionId: number }) {
+  const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
   const { next, overview, result, hints, error, busy, answer, hint, proceed, restart } =
     usePlayer(sessionId);

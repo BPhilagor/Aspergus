@@ -35,6 +35,7 @@ from app.services.exercise_engine import (
 )
 from app.services.rounds import round_floors, round_number, round_scores, start_round
 from app.services.sessions import get_visible_session
+from app.services.translation_store import TemplateLocalizer, keep_original, template_localizer
 
 logger = logging.getLogger(__name__)
 
@@ -52,20 +53,25 @@ def random_seed() -> int:
     return secrets.randbits(SEED_BITS)
 
 
-def rebuild_instance(attempt: Attempt, exercise: Exercise) -> ExerciseInstance:
+def rebuild_instance(
+    attempt: Attempt, exercise: Exercise, localize: TemplateLocalizer = keep_original
+) -> ExerciseInstance:
     """Recreate the exact instance served for an attempt.
 
     Args:
         attempt: Attempt holding the seed.
         exercise: Exercise of the attempt.
+        localize: Shows the template in the reader's language (D-66); only texts
+            change, so values and solution stay the same.
 
     Returns:
         The same instance as when it was served.
     """
-    return instantiate(load_template(exercise.template), random.Random(attempt.seed))  # noqa: S311
+    template = localize(load_template(exercise.template))
+    return instantiate(template, random.Random(attempt.seed))  # noqa: S311
 
 
-def _student_exercises(db: Session, session_id: int) -> list[Exercise]:
+def student_exercises(db: Session, session_id: int) -> list[Exercise]:
     """List the exercises students can see in a session, in order.
 
     Args:
@@ -124,7 +130,7 @@ def next_exercise(
     get_visible_session(db, student, session_id)
     if student.id is None:
         raise ValueError("Student must be persisted")
-    exercises = _student_exercises(db, session_id)
+    exercises = student_exercises(db, session_id)
     every_attempt = _session_attempts(db, student.id, session_id)
     floors = round_floors(db, student.id, session_id)
     attempts = [a for a in every_attempt if a.id is not None and a.id > floors[-1]]
@@ -142,7 +148,7 @@ def next_exercise(
     attempt = next(
         (a for a in attempts if a.exercise_id == pending.id and a.answered_at is None), None
     ) or _serve_once(db, student.id, pending, seed_source(), clock, floor=floors[-1])
-    instance = rebuild_instance(attempt, pending)
+    instance = rebuild_instance(attempt, pending, template_localizer(db, student))
     return progress.model_copy(
         update={
             "attempt_id": attempt.id,
@@ -197,13 +203,16 @@ def _answers_by_exercise(attempts: list[Attempt]) -> dict[int, Attempt]:
     return kept
 
 
-def _status_of(position: int, exercise: Exercise, attempt: Attempt | None) -> ExerciseStatus:
+def _status_of(
+    position: int, exercise: Exercise, attempt: Attempt | None, localize: TemplateLocalizer
+) -> ExerciseStatus:
     """Status of one exercise of the round, with its correction once answered.
 
     Args:
         position: Order of the exercise in the session, starting at 0.
         exercise: The exercise.
         attempt: The student's attempt in the current round, if any.
+        localize: Shows the template in the student's language.
 
     Returns:
         The status; unanswered exercises expose no solution.
@@ -217,7 +226,7 @@ def _status_of(position: int, exercise: Exercise, attempt: Attempt | None) -> Ex
             attempt_id=attempt.id,
             hints_used=attempt.hints_used,
         )
-    instance = rebuild_instance(attempt, exercise)
+    instance = rebuild_instance(attempt, exercise, localize)
     return ExerciseStatus(
         position=position,
         answered=True,
@@ -248,13 +257,14 @@ def session_overview(db: Session, student: User, session_id: int) -> SessionOver
     get_visible_session(db, student, session_id)
     if student.id is None:
         raise ValueError("Student must be persisted")
-    exercises = _student_exercises(db, session_id)
+    exercises = student_exercises(db, session_id)
     every_attempt = _session_attempts(db, student.id, session_id)
     floors = round_floors(db, student.id, session_id)
     current = [a for a in every_attempt if a.id is not None and a.id > floors[-1]]
     by_exercise = _answers_by_exercise(current)
+    localize = template_localizer(db, student)
     items = [
-        _status_of(position, exercise, by_exercise.get(exercise.id))
+        _status_of(position, exercise, by_exercise.get(exercise.id), localize)
         for position, exercise in enumerate(exercises)
         if exercise.id is not None
     ]
@@ -402,7 +412,7 @@ def submit_answer(
         InvalidInputError: If the answer cannot be parsed; nothing is stored then.
     """
     attempt, exercise = _own_pending_attempt(db, student, attempt_id)
-    instance = rebuild_instance(attempt, exercise)
+    instance = rebuild_instance(attempt, exercise, template_localizer(db, student))
     result = check_answer(instance, answer)
     attempt.answer = answer.strip()
     attempt.correct = result.correct
@@ -434,7 +444,7 @@ def reveal_hint(db: Session, student: User, attempt_id: int) -> HintOut:
         ConflictError: If every hint was already revealed.
     """
     attempt, exercise = _own_pending_attempt(db, student, attempt_id)
-    hints = rebuild_instance(attempt, exercise).hints
+    hints = rebuild_instance(attempt, exercise, template_localizer(db, student)).hints
     if attempt.hints_used >= len(hints):
         raise ConflictError("No more hints for this exercise")
     hint = hints[attempt.hints_used]
