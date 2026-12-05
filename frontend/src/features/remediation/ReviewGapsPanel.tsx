@@ -81,7 +81,14 @@ export function ReviewGapsPanel({ sessionId, skills }: { sessionId: number; skil
   const form = useSharedForm<{ skills: string[] }>(
     SHARED_FORM_IDS.reviewGaps,
     () => ({ skills: gaps }),
-    () => catalogFields(SHARED_FORM_IDS.reviewGaps).map((field) => ({ ...field, options: gaps })),
+    {
+      describe: () =>
+        catalogFields(SHARED_FORM_IDS.reviewGaps).map((field) => ({ ...field, options: gaps })),
+      onSubmit: (values) => {
+        const asked = gaps.filter((skill) => values.skills.includes(skill));
+        if (asked.length > 0) void review(asked);
+      },
+    },
   );
   const selected = form.values.skills;
   const [pending, setPending] = useState(false);
@@ -95,11 +102,11 @@ export function ReviewGapsPanel({ sessionId, skills }: { sessionId: number; skil
     );
   }
 
-  async function review() {
+  async function review(reviewed: string[]) {
     setPending(true);
     setError(null);
     try {
-      const created = await startRemediation(sessionId, chosen);
+      const created = await startRemediation(sessionId, reviewed);
       const state: ReviewLocationState = { sent: created.sent_to_model };
       await navigate(reviewPath(created.id), { state });
     } catch (caught) {
@@ -128,7 +135,7 @@ export function ReviewGapsPanel({ sessionId, skills }: { sessionId: number; skil
       <Button
         type="button"
         disabled={pending || chosen.length === 0}
-        onClick={() => void review()}
+        onClick={() => void review(chosen)}
         className="disabled:cursor-not-allowed disabled:bg-slate-400"
       >
         {t(pending ? 'remediation.pending' : 'remediation.start')}

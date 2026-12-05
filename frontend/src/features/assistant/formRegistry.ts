@@ -1,6 +1,5 @@
 import type { AssistantAction, FillFormAction, FormFieldSpec } from '../../api/types';
 import type { RegisteredForm } from './assistantContext';
-import type { FormValues } from './formValues';
 
 /** What to do with a list of actions: one navigation at most, then the fills. */
 export interface ActionPlan {
@@ -31,7 +30,7 @@ export function planActions(actions: AssistantAction[], currentPath: string): Ac
  */
 export class FormRegistry {
   private readonly forms = new Map<string, RegisteredForm>();
-  private readonly waiting = new Map<string, FormValues>();
+  private readonly waiting = new Map<string, FillFormAction>();
 
   /**
    * Adds a mounted form and gives it the fill waiting for it, if any.
@@ -64,17 +63,17 @@ export class FormRegistry {
    */
   fill(fill: FillFormAction, later: boolean): void {
     const form = this.forms.get(fill.form);
-    if (form && !later) form.fill(fill.values);
-    else this.waiting.set(fill.form, fill.values);
+    if (form && !later) form.fill(fill.values, fill.submit ?? false);
+    else this.waiting.set(fill.form, fill);
   }
 
   /** Gives the waiting fills to the forms that are now mounted. */
   flush(): void {
-    for (const [id, values] of this.waiting) {
+    for (const [id, fill] of this.waiting) {
       const form = this.forms.get(id);
       if (form) {
         this.waiting.delete(id);
-        form.fill(values);
+        form.fill(fill.values, fill.submit ?? false);
       }
     }
   }

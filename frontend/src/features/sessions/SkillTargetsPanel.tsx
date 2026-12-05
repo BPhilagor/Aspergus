@@ -32,8 +32,10 @@ export function SkillTargetsPanel({ sessionId, exercises }: SkillTargetsPanelPro
   const form = useSharedForm<{ required: Record<string, number> }>(
     SHARED_FORM_IDS.skillTargets,
     { required: {} },
-    () =>
-      catalogFields(SHARED_FORM_IDS.skillTargets).map((field) => ({ ...field, options: skills })),
+    {
+      describe: () =>
+        catalogFields(SHARED_FORM_IDS.skillTargets).map((field) => ({ ...field, options: skills })),
+    },
   );
   const draft = form.values.required;
   const [saving, setSaving] = useState(false);

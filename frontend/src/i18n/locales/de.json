@@ -374,7 +374,8 @@
     },
     "action": {
       "navigate": "Geöffnete Seite: {{path}}",
-      "fill_form": "Vorausgefülltes Formular: {{form}}"
+      "fill_form": "Vorausgefülltes Formular: {{form}}",
+      "submit_form": "Gesendetes Formular: {{form}}"
     },
     "forms": {
       "create_class": "Klasse erstellen",

@@ -22,6 +22,8 @@ export interface SharedFormDefinition {
   /** Page holding the form, in the backend's `{id}` notation (`site_map.ROUTE_TEMPLATES`). */
   route: string;
   roles: readonly UserRole[];
+  /** The assistant may submit the form when the user asks (D-64); the user submits the others. */
+  submittable?: boolean;
   /** Fields without values; dynamic options are added when the form is on the page. */
   fields: FormFieldSpec[];
 }
@@ -115,6 +117,7 @@ export const FORM_CATALOG: readonly SharedFormDefinition[] = [
     title: 'Review my gaps: choose the skills, not mastered yet, to practise again',
     route: '/sessions/{id}',
     roles: ['student'],
+    submittable: true,
     fields: [{ name: 'skills', kind: 'multiselect', description: 'Skills to review' }],
   },
 ];
@@ -138,6 +141,7 @@ export function describeForms(
       title: form.title,
       route: form.route,
       mounted: fields !== undefined,
+      submittable: form.submittable ?? false,
       fields: fields ?? form.fields,
     };
   });

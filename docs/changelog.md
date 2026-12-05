@@ -2,6 +2,23 @@
 
 Notable changes, newest first.
 
+## 2026-12-05: Assistant navigation and formatting
+- **"Lance ma révision" works (D-64):** the assistant submits "review my gaps" with the
+  skills not mastered, or reopens the unfinished review instead of creating another one.
+  Every student session in the page data lists `skills_to_review` and
+  `open_review_player_path`; code guards keep the actions consistent.
+- **The reply no longer says it cannot act:** the actions done are restated after the
+  user's message, in the reply language.
+- **"Launch the session" works (AST-04):** the class page data gives students the player of
+  each session, the planner opens it for "start", "launch", "practise", "üben"..., and reads the
+  class page first when the session is not on the current page.
+- **Reply after an action:** the reply sees the page the user was taken to, gets the actions
+  in words and no longer tells the user to click a link already followed.
+- **Language:** the reply follows the language of the message (detected by code), else the
+  preferred language.
+- **Formatting:** assistant replies, reminders and tutor replies reviewed by teachers render
+  **bold**, *italic*, `code`, lists and headings (safe Markdown subset, D-63).
+
 ## 2026-12-05: Global Apertus assistant
 - **Assistant everywhere (AST-01):** a button in the corner of every page opens one
   conversation with Apertus, kept across pages, with "New conversation".

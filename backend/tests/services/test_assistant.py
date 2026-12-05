@@ -14,7 +14,7 @@ from app.schemas.assistant import (
     NavigateAction,
 )
 from app.schemas.session import SessionCreateRequest, SessionUpdateRequest
-from app.services.assistant import list_messages, new_conversation
+from app.services.assistant import list_messages, new_conversation, reply_language
 from app.services.documents import UploadedFile, upload_document
 from app.services.sessions import add_exercises, create_session, parse_templates, update_session
 from app.services.solving import next_exercise, submit_answer
@@ -191,7 +191,27 @@ def test_planner_reads_a_page_then_fills_a_form(db: Session, tmp_path: Path) -> 
     assert "Tool result" in second_plan and "numeric" in second_plan
     assert isinstance(final, AssistantReply)
     assert final.message.actions == actions.actions
-    assert "fill_form" in json.dumps(transport.payloads[2], ensure_ascii=False)
+    reply_context = json.dumps(transport.payloads[2], ensure_ascii=False)
+    assert "Prefilled the form 'Create a session'" in reply_context
+    assert "Léa" not in reply_context
+
+
+def test_after_a_navigation_the_reply_sees_the_new_page(db: Session, tmp_path: Path) -> None:
+    _, student, class_id, session_id, _ = setup(db, tmp_path)
+    plan = json.dumps({"tool": None, "actions": [{"type": "navigate", "path": player(session_id)}]})
+    llm, transport = fake_client([plan, "C'est parti !"])
+
+    items = run_assistant(db, llm, SETTINGS, student, "Lance la séance", f"/classes/{class_id}")
+
+    assert items[0] == AssistantActions(actions=[NavigateAction(path=player(session_id))])
+    planner_context = json.dumps(transport.payloads[0], ensure_ascii=False)
+    assert f'"player_path": "{player(session_id)}"' in planner_context.replace('\\"', '"')
+    reply_context = transport.payloads[1]["messages"][1]["content"]  # type: ignore[index]
+    assert "Opened this page for the user" in reply_context
+    assert '"page": "session_player"' in reply_context
+    last = transport.payloads[1]["messages"][-1]["content"]  # type: ignore[index]
+    assert last.startswith("Lance la séance\n\n(Already done by you")
+    assert "Opened this page for the user" in last
 
 
 def test_tools_respect_access_rules_and_are_not_repeated(db: Session, tmp_path: Path) -> None:
@@ -216,4 +236,21 @@ def test_an_invalid_plan_means_no_action_but_a_reply(db: Session, tmp_path: Path
     items = run_assistant(db, llm, SETTINGS, teacher, "Hallo", "/classes")
 
     assert [type(item) for item in items][-1] is AssistantReply
+    assert not any(isinstance(item, AssistantActions) for item in items)
+
+
+def test_the_reply_follows_the_language_of_the_message() -> None:
+    assert reply_language("Ich möchte heute üben, bitte", Language.FR) == "German"
+    assert reply_language("42 ?", Language.IT) == "Italian"
+
+
+def test_a_navigation_to_a_page_the_user_may_not_see_is_dropped(
+    db: Session, tmp_path: Path
+) -> None:
+    _, student, *_ = setup(db, tmp_path)
+    plan = json.dumps({"tool": None, "actions": [{"type": "navigate", "path": "/sessions/999"}]})
+    llm, _ = fake_client([plan, "Désolé."])
+
+    items = run_assistant(db, llm, SETTINGS, student, "Ouvre la séance", "/classes")
+
     assert not any(isinstance(item, AssistantActions) for item in items)

@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { AssistantAction, AssistantMessage, Citation } from '../../api/types';
 import { ApertusBadge } from '../../components/ApertusBadge';
+import { RichText } from '../../components/RichText';
 import { stripCitationMarkers } from '../tutor/citations';
 import { SourceDetails } from '../tutor/SourceDetails';
 
@@ -21,7 +22,7 @@ function ActionNote({ action }: { action: AssistantAction }) {
   return (
     <li>
       ✏️{' '}
-      {t('assistant.action.fill_form', {
+      {t(action.submit ? 'assistant.action.submit_form' : 'assistant.action.fill_form', {
         form: t(`assistant.forms.${action.form}`, { defaultValue: action.form }),
       })}
     </li>
@@ -45,11 +46,15 @@ export function AssistantMessageBubble({
   const fromAssistant = message.role === 'assistant';
   return (
     <li className={`flex flex-col gap-1 ${fromAssistant ? 'items-start' : 'items-end'}`}>
-      <p
-        className={`max-w-[90%] rounded-2xl px-4 py-2 whitespace-pre-line ${fromAssistant ? 'bg-slate-100' : 'bg-accent text-white'}`}
-      >
-        {fromAssistant ? stripCitationMarkers(message.content) : message.content}
-      </p>
+      {fromAssistant ? (
+        <div className="max-w-[90%] rounded-2xl bg-slate-100 px-4 py-2">
+          <RichText text={stripCitationMarkers(message.content)} />
+        </div>
+      ) : (
+        <p className="max-w-[90%] rounded-2xl bg-accent px-4 py-2 whitespace-pre-line text-white">
+          {message.content}
+        </p>
+      )}
       {message.actions.length > 0 && (
         <ul className="flex flex-col gap-0.5 text-xs text-slate-600">
           {message.actions.map((action, index) => (

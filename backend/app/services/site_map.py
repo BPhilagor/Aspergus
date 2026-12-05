@@ -44,7 +44,8 @@ PAGE_DESCRIPTIONS: Final[dict[RouteName, str]] = {
     "'review my gaps' form and course documents",
     RouteName.SESSION_EDITOR: "the teacher's session editor: exercises, exercise generator "
     "form, attempts required per skill form, course documents",
-    RouteName.SESSION_PLAYER: "the exercise player, where a student answers the exercises",
+    RouteName.SESSION_PLAYER: "the exercise player of a session: opening it starts or resumes "
+    "the exercises, one at a time",
     RouteName.REVIEW: "a review session of a student: skills and reminder",
 }
 """What each page shows, for the planner."""

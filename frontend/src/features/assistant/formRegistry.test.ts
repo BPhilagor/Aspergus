@@ -6,11 +6,11 @@ import { FormRegistry, planActions } from './formRegistry';
 
 const FILL: FillFormAction = { type: 'fill_form', form: 'create_class', values: { name: '6P' } };
 
-function form(): RegisteredForm & { fill: Mock<(values: FormValues) => void> } {
+function form(): RegisteredForm & { fill: Mock<(values: FormValues, submit: boolean) => void> } {
   return {
     id: 'create_class',
     describe: () => [{ name: 'name', kind: 'text', value: 'x' }],
-    fill: vi.fn<(values: FormValues) => void>(),
+    fill: vi.fn<(values: FormValues, submit: boolean) => void>(),
   };
 }
 
@@ -31,7 +31,7 @@ describe('FormRegistry', () => {
     const mounted = form();
     registry.register(mounted);
     registry.fill(FILL, false);
-    expect(mounted.fill).toHaveBeenCalledWith({ name: '6P' });
+    expect(mounted.fill).toHaveBeenCalledWith({ name: '6P' }, false);
     expect(registry.describe().get('create_class')).toEqual([
       { name: 'name', kind: 'text', value: 'x' },
     ]);
@@ -42,12 +42,16 @@ describe('FormRegistry', () => {
     registry.fill(FILL, false);
     const later = form();
     registry.register(later);
-    expect(later.fill).toHaveBeenCalledWith({ name: '6P' });
+    expect(later.fill).toHaveBeenCalledWith({ name: '6P' }, false);
 
     registry.fill(FILL, true);
     expect(later.fill).toHaveBeenCalledTimes(1);
     registry.flush();
     expect(later.fill).toHaveBeenCalledTimes(2);
+
+    registry.fill({ ...FILL, submit: true }, true);
+    registry.flush();
+    expect(later.fill).toHaveBeenLastCalledWith({ name: '6P' }, true);
   });
 
   it('forgets unmounted forms and dropped fills', () => {

@@ -1,11 +1,13 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as remediationApi from '../../api/remediation';
 import type { Remediation, SkillStat } from '../../api/types';
 import i18n from '../../i18n';
+import { stubAssistant } from '../../test/stubAssistant';
 import { WithAssistant } from '../../test/WithAssistant';
+import type { RegisteredForm } from '../assistant/assistantContext';
 import { gapSkills } from './gaps';
 import { ReviewGapsPanel } from './ReviewGapsPanel';
 
@@ -50,9 +52,9 @@ function ReviewProbe() {
   return <p>review page, {state?.sent.length ?? 0} sent</p>;
 }
 
-function renderPanel(skills: SkillStat[]) {
+function renderPanel(skills: SkillStat[], state = stubAssistant()) {
   render(
-    <WithAssistant>
+    <WithAssistant state={state}>
       <MemoryRouter initialEntries={['/sessions/12']}>
         <Routes>
           <Route
@@ -89,6 +91,27 @@ describe('ReviewGapsPanel', () => {
     await user.click(screen.getByRole('checkbox', { name: 'fractions.simplify' }));
     await user.click(screen.getByRole('button', { name: 'Review my gaps' }));
     expect(remediationApi.startRemediation).toHaveBeenCalledWith(12, ['fractions.comparison']);
+    expect(await screen.findByText('review page, 1 sent')).toBeInTheDocument();
+  });
+
+  it('starts the review the assistant submits, with the skills not mastered only', async () => {
+    vi.mocked(remediationApi.startRemediation).mockResolvedValue(REVIEW);
+    const registered: RegisteredForm[] = [];
+    renderPanel(
+      MIXED,
+      stubAssistant({
+        registerForm: (form) => {
+          registered.push(form);
+          return () => undefined;
+        },
+      }),
+    );
+    expect(registered[0]?.describe()[0]?.options).toEqual([
+      'fractions.comparison',
+      'fractions.simplify',
+    ]);
+    act(() => registered[0]?.fill({ skills: ['fractions.simplify', 'fractions.addition'] }, true));
+    expect(remediationApi.startRemediation).toHaveBeenCalledWith(12, ['fractions.simplify']);
     expect(await screen.findByText('review page, 1 sent')).toBeInTheDocument();
   });
 

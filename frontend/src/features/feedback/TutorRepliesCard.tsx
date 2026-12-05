@@ -9,6 +9,7 @@ import {
 } from '../../api/feedback';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { useAsync } from '../../lib/useAsync';
+import { RichText } from '../../components/RichText';
 import { stripCitationMarkers } from '../tutor/citations';
 import { FeedbackControls } from './FeedbackControls';
 
@@ -47,9 +48,9 @@ export function TutorRepliesCard({ classId }: { classId: number }) {
               <p>
                 <span className="font-medium">{t('feedback.question')}</span> {reply.question}
               </p>
-              <p className="rounded-xl bg-slate-100 px-3 py-2">
-                {stripCitationMarkers(reply.reply)}
-              </p>
+              <div className="rounded-xl bg-slate-100 px-3 py-2">
+                <RichText text={stripCitationMarkers(reply.reply)} />
+              </div>
               <FeedbackControls
                 kind="tutor_reply"
                 targetId={reply.message_id}

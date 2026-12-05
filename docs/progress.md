@@ -24,8 +24,8 @@ are tracked in [`specification.md`](specification.md).
     page navigation and shared forms the user checks and submits; tutor rules on the player.
   - Benchmark script (`python -m app.bench.run`).
 - **Checks:**
-  - Backend: 240 tests; ruff and `mypy --strict` are clean.
-  - Frontend: 107 tests; ESLint, Prettier and `tsc` are clean.
+  - Backend: 248 tests; ruff and `mypy --strict` are clean.
+  - Frontend: 114 tests; ESLint, Prettier and `tsc` are clean.
   - `docker compose config -q` passes.
   - Non-LLM endpoints answer in < 6 ms at p95 (`architecture.md`).
   - Every LLM feature worked end to end against a local OpenAI-compatible model (llama.cpp,
@@ -228,4 +228,17 @@ When a question is answered, set its status to `Answered`, and record the answer
   7 generator fields (6 s); a student insisting for the answer gets a Socratic step; "show
   my progress" opens the session page. Prompts are cached per process: restart (or touch a
   `.py` file with `--reload`) after editing a prompt.
+- Feedback on the assistant: replies need Markdown, and "launch the exercise session" did not
+  take the student there (the planner opened the session page; the class page data had no
+  player link). Fixed (D-63): `player_path` per session for students, a planner rule for
+  start/launch/practise intents (reading the class page first if needed), actions described in
+  words and the new page's data given to the reply, reply language detected from the message,
+  safe Markdown subset in the chat. Checked against Apertus from `/classes`, `/classes/1` and
+  `/sessions/1` in French and German: every request opens `/sessions/1/play`.
+- Feedback: "lance moi ma session de révision" opened the session page and told the student
+  to click. Fixed (D-64): the "review my gaps" form is submittable by the assistant, page
+  data carries skills to review and the open review, code guards resume an unfinished review
+  and align navigations with forms. Checked against Apertus with a test student with gaps
+  from `/classes`, `/classes/1` and `/sessions/1`: start, then resume, in every run after the
+  guard.
 

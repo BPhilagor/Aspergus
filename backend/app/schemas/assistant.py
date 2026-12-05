@@ -55,6 +55,8 @@ class SharedFormSpec(BaseModel):
     title: str = Field(max_length=MAX_DESCRIPTION_LENGTH)
     route: str = Field(max_length=MAX_PAGE_PATH_LENGTH)
     mounted: bool = False
+    submittable: bool = False
+    """The assistant may submit it when the user asks (D-64); otherwise the user submits."""
     fields: list[FormFieldSpec] = Field(max_length=MAX_FORM_FIELDS)
 
 
@@ -82,11 +84,13 @@ class NavigateAction(BaseModel):
 
 
 class FillFormAction(BaseModel):
-    """Put values in a shared form; the user reviews and submits it."""
+    """Put values in a shared form; the user reviews and submits it, unless `submit`."""
 
     type: Literal["fill_form"] = "fill_form"
     form: str = Field(max_length=MAX_DESCRIPTION_LENGTH)
     values: dict[str, JsonValue]
+    submit: bool = False
+    """Submit the form right away; kept only for submittable forms (D-64)."""
 
 
 AssistantAction = Annotated[NavigateAction | FillFormAction, Field(discriminator="type")]

@@ -17,6 +17,14 @@ export interface SharedForm<T extends FormValues> {
 
 const NOTHING_ASSISTED: ReadonlySet<string> = new Set();
 
+/** Options of `useSharedForm`. */
+export interface SharedFormOptions<T extends FormValues> {
+  /** Fields with dynamic options, if the catalog's are not enough. */
+  describe?: (values: T) => FormFieldSpec[];
+  /** Submits the form with the given values, for forms the assistant may submit (D-64). */
+  onSubmit?: (values: T) => void;
+}
+
 /**
  * Puts the current values in field descriptions.
  *
@@ -54,41 +62,46 @@ export function mergeFilled<T extends FormValues>(
 /**
  * Holds the values of a form that the assistant can also fill (AST-04). The
  * form registers itself while mounted; filled fields are marked until the user
- * edits them, and the user always submits the form.
+ * edits them. The user submits the form, except submittable forms that the
+ * assistant submits when asked (D-64).
  *
  * @param id - Shared form identifier, from `SHARED_FORM_IDS`.
  * @param initial - Initial values, or a function returning them.
- * @param describe - Fields with dynamic options, if the catalog's are not enough.
+ * @param options - Dynamic field description and the submit handler.
  * @returns Values, setters and the fields filled by the assistant.
  */
 export function useSharedForm<T extends FormValues>(
   id: SharedFormId,
   initial: T | (() => T),
-  describe?: (values: T) => FormFieldSpec[],
+  options: SharedFormOptions<T> = {},
 ): SharedForm<T> {
   const { registerForm } = useAssistant();
   const [values, setValues] = useState<T>(initial);
   const [assisted, setAssisted] = useState<ReadonlySet<string>>(NOTHING_ASSISTED);
-  const latest = useRef({ values, describe });
+  const latest = useRef({ values, options });
 
   useEffect(() => {
-    latest.current = { values, describe };
+    latest.current = { values, options };
   });
 
   useEffect(() => {
     const currentFields = () =>
       withValues(
-        latest.current.describe?.(latest.current.values) ?? catalogFields(id),
+        latest.current.options.describe?.(latest.current.values) ?? catalogFields(id),
         latest.current.values,
       );
     return registerForm({
       id,
       describe: currentFields,
-      fill: (filled) => {
-        const kinds = Object.fromEntries(currentFields().map((f) => [f.name, f.kind]));
-        const accepted = acceptedValues(kinds, filled);
-        setValues((current) => mergeFilled(current, accepted, kinds));
+      fill: (filled, submit) => {
+        const fields = currentFields();
+        const kinds = Object.fromEntries(fields.map((f) => [f.name, f.kind]));
+        const accepted = acceptedValues(fields, filled);
+        const merged = mergeFilled(latest.current.values, accepted, kinds);
+        latest.current = { ...latest.current, values: merged };
+        setValues(merged);
         setAssisted(new Set(Object.keys(accepted)));
+        if (submit) latest.current.options.onSubmit?.(merged);
       },
     });
   }, [id, registerForm]);

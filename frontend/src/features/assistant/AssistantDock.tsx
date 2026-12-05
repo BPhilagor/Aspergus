@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/Button';
 import { ErrorMessage } from '../../components/ErrorMessage';
+import { RichText } from '../../components/RichText';
 import { SentToModelDetails } from '../../components/SentToModelDetails';
 import { useStickToBottom } from '../../lib/useStickToBottom';
 import { stripCitationMarkers } from '../tutor/citations';
@@ -80,9 +81,9 @@ function AssistantPanel({ panelId, onClose }: { panelId: string; onClose: () => 
         ))}
         {draft ? (
           <li className="flex flex-col items-start">
-            <p className="max-w-[90%] rounded-2xl bg-slate-100 px-4 py-2 whitespace-pre-line">
-              {stripCitationMarkers(draft)}
-            </p>
+            <div className="max-w-[90%] rounded-2xl bg-slate-100 px-4 py-2">
+              <RichText text={stripCitationMarkers(draft)} />
+            </div>
           </li>
         ) : (
           pending && (

@@ -374,7 +374,8 @@
     },
     "action": {
       "navigate": "Pagina aperta: {{path}}",
-      "fill_form": "Modulo precompilato: {{form}}"
+      "fill_form": "Modulo precompilato: {{form}}",
+      "submit_form": "Modulo inviato: {{form}}"
     },
     "forms": {
       "create_class": "Crea una classe",

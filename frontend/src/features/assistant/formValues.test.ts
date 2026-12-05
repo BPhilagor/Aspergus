@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { describeForms } from './formCatalog';
-import { acceptedValues, fitsKind } from './formValues';
+import { acceptedValues, fitsKind, matchOptions } from './formValues';
 import { mergeFilled } from './useSharedForm';
 
 describe('shared form values', () => {
@@ -12,8 +12,17 @@ describe('shared form values', () => {
     expect(fitsKind('number_map', ['a'])).toBe(false);
     expect(fitsKind('boolean', 'yes')).toBe(false);
     expect(
-      acceptedValues({ title: 'text', count: 'number' }, { title: 'T', count: 'x', z: 1 }),
+      acceptedValues(
+        [
+          { name: 'title', kind: 'text' },
+          { name: 'count', kind: 'number' },
+        ],
+        { title: 'T', count: 'x', z: 1 },
+      ),
     ).toEqual({ title: 'T' });
+    const skills = { name: 'skills', kind: 'multiselect' as const, options: ['frac.add', 'geo'] };
+    expect(acceptedValues([skills], { skills: ['Frac'] })).toEqual({ skills: ['frac.add'] });
+    expect(matchOptions(['geo', 'GEO', 'x'], ['frac.add', 'geo'])).toEqual(['geo']);
   });
 
   it('merges number maps key by key and replaces other values', () => {
@@ -35,6 +44,7 @@ describe('shared form values', () => {
       ['review_gaps', false],
     ]);
     expect(forms[0]?.fields[0]?.value).toBe('AB');
+    expect(forms.map((item) => item.submittable)).toEqual([false, true]);
     expect(describeForms('teacher', new Map()).map((item) => item.id)).not.toContain('join_class');
   });
 });

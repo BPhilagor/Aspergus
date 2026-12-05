@@ -17,12 +17,28 @@ def test_pages_show_what_the_user_may_see_without_solutions(db: Session) -> None
 
     classes = read_page(db, student, "/classes")
     assert classes["classes"] == [
-        {"id": classroom.id, "name": classroom.name, "path": f"/classes/{classroom.id}"}
+        {
+            "id": classroom.id,
+            "name": classroom.name,
+            "path": f"/classes/{classroom.id}",
+            "sessions": [
+                {
+                    "id": session_id,
+                    "title": "S",
+                    "status": "not_done",
+                    "path": f"/sessions/{session_id}",
+                    "player_path": f"/sessions/{session_id}/play",
+                    "skills_to_review": [],
+                }
+            ],
+        }
     ]
     detail = read_page(db, student, f"/classes/{classroom.id}")
     assert detail["sessions"][0]["path"] == f"/sessions/{session_id}"  # type: ignore[index]
     assert "students" not in detail
-    progress = json.dumps(read_page(db, student, f"/sessions/{session_id}"))
+    page = read_page(db, student, f"/sessions/{session_id}")
+    assert page["skills_to_review"] == []
+    progress = json.dumps(page)
     assert "solution" not in progress and "explanation" not in progress
     player = read_page(db, student, f"/sessions/{session_id}/play")
     assert (player["answered"], player["total"]) == (0, 1)

@@ -19,12 +19,13 @@ from sqlmodel import Session, col, select
 from app.core.config import Settings
 from app.llm.client import ChatMessage, ChatRole, LLMClient
 from app.llm.constants import LANGUAGE_NAMES
+from app.llm.language import detect_language
 from app.llm.privacy import Pseudonymizer, map_strings
 from app.llm.prompts import load_prompt
 from app.llm.retrieval import RetrievedChunk, retrieve
 from app.llm.structured import complete_structured
 from app.models.assistant import AssistantConversation, AssistantMessage, AssistantRole
-from app.models.user import User, UserRole
+from app.models.user import Language, User, UserRole
 from app.schemas.assistant import (
     AgentStep,
     AssistantAction,
@@ -35,12 +36,14 @@ from app.schemas.assistant import (
     AssistantRequest,
     AssistantStatus,
     FillFormAction,
+    NavigateAction,
     SharedFormSpec,
     ToolCall,
     ToolName,
 )
-from app.services.assistant_actions import check_actions
+from app.services.assistant_actions import check_actions, describe_action
 from app.services.assistant_pages import read_page, session_of_page
+from app.services.assistant_review import resume_open_review
 from app.services.citations import (
     NO_EXCERPT,
     cited_labels,
@@ -72,6 +75,7 @@ ROLE_NAMES: Final[dict[UserRole, str]] = {
 }
 PLANNER_PROMPT: Final[str] = "assistant_planner"
 REPLY_PROMPT: Final[str] = "assistant_system"
+DONE_PROMPT: Final[str] = "assistant_done"
 
 
 @dataclass
@@ -87,6 +91,8 @@ class _Turn:
     history: list[AssistantMessage]
     retrieved: list[RetrievedChunk] = field(default_factory=list)
     tool_results: list[str] = field(default_factory=list)
+    new_page: str = ""
+    """Data of the page opened by a navigate action, for the reply."""
     sent: list[ChatMessage] = field(default_factory=list)
 
 
@@ -244,7 +250,8 @@ def _context_text(turn: _Turn, actions: list[AssistantAction]) -> str:
         page=turn.page_data,
         exercise=exercise,
         tools="\n\n".join(turn.tool_results) or NOTHING,
-        actions=_as_text([a.model_dump(mode="json") for a in actions]) if actions else NOTHING,
+        actions=_actions_text(turn, actions) or NOTHING,
+        new_page=turn.new_page or NOTHING,
         excerpts=format_excerpts(turn.retrieved) if turn.retrieved else NO_EXCERPT,
     )
 
@@ -375,12 +382,31 @@ def _reidentify(actions: list[AssistantAction], privacy: Pseudonymizer) -> list[
     """Restore real names in the values the planner wrote."""
     return [
         FillFormAction.model_validate(
-            {"form": action.form, "values": map_strings(action.values, privacy.reidentify)}
+            {
+                "form": action.form,
+                "values": map_strings(action.values, privacy.reidentify),
+                "submit": action.submit,
+            }
         )
         if isinstance(action, FillFormAction)
         else action
         for action in actions
     ]
+
+
+def reply_language(message: str, preferred: Language) -> str:
+    """Pick the reply language: the one the user writes in, else their preferred one.
+
+    Args:
+        message: The user's message.
+        preferred: The user's preferred language.
+
+    Returns:
+        The English name of the language, for the prompt.
+    """
+    detected = detect_language(message)
+    language = Language(detected) if detected in set(Language) else preferred
+    return LANGUAGE_NAMES[language]
 
 
 def reply_messages(turn: _Turn, actions: list[AssistantAction]) -> list[ChatMessage]:
@@ -393,10 +419,21 @@ def reply_messages(turn: _Turn, actions: list[AssistantAction]) -> list[ChatMess
     Returns:
         The messages to send (before sanitization by the client).
     """
-    system = load_prompt(REPLY_PROMPT).render(
-        role=ROLE_NAMES[turn.user.role], language=LANGUAGE_NAMES[turn.user.language]
-    )
-    return _conversation(turn, system, _context_text(turn, actions))
+    language = reply_language(turn.request.message, turn.user.language)
+    system = load_prompt(REPLY_PROMPT).render(role=ROLE_NAMES[turn.user.role], language=language)
+    messages = _conversation(turn, system, _context_text(turn, actions))
+    if actions:
+        done = load_prompt(DONE_PROMPT).render(
+            language=language, actions=_actions_text(turn, actions)
+        )
+        last = messages[-1]
+        messages[-1] = last.model_copy(update={"content": f"{last.content}\n\n{done}"})
+    return messages
+
+
+def _actions_text(turn: _Turn, actions: list[AssistantAction]) -> str:
+    """The actions run in the browser, one line each, in words."""
+    return "\n".join(f"- {describe_action(a, turn.request.forms)}" for a in actions)
 
 
 def _display(turn: _Turn, model_text: str) -> str:
@@ -437,10 +474,38 @@ def start_assistant_stream(
     return _run(db, llm, settings, turn)
 
 
+def _open_new_page(
+    db: Session, turn: _Turn, actions: list[AssistantAction]
+) -> list[AssistantAction]:
+    """Read the page a navigation opens, for the reply; drop it if the user may not see it.
+
+    Args:
+        db: Database session.
+        turn: Turn, whose `new_page` is set.
+        actions: Checked actions.
+
+    Returns:
+        The actions, without a navigation to a page the user may not see.
+    """
+    opened = next((a for a in actions if isinstance(a, NavigateAction)), None)
+    if opened is None:
+        return actions
+    try:
+        turn.new_page = _as_text(read_page(db, turn.user, opened.path))
+    except DomainError:
+        logger.info("Assistant action dropped: navigation to %s, not visible", opened.path)
+        return [a for a in actions if a is not opened]
+    return actions
+
+
 def _run(db: Session, llm: LLMClient, settings: Settings, turn: _Turn) -> Iterator[BaseModel]:
     """Plan, send the actions, stream the reply and store the exchange."""
     proposed = yield from _plan(db, llm, settings, turn)
-    actions = _reidentify(check_actions(proposed, turn.request.forms), turn.privacy)
+    checked = check_actions(proposed, turn.request.forms)
+    checked = resume_open_review(
+        db, turn.user, turn.request.message, turn.request.page.path, checked
+    )
+    actions = _open_new_page(db, turn, _reidentify(checked, turn.privacy))
     if actions:
         yield AssistantActions(actions=actions)
     planner_sent = turn.sent
@@ -553,6 +618,7 @@ def exercise_reply_messages(
         exercise=load_prompt("tutor_exercise").render(exercise=exercise_text) + "\n",
         tools=NOTHING,
         actions=NOTHING,
+        new_page=NOTHING,
         excerpts=NO_EXCERPT,
     )
     return [

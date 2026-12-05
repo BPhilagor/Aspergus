@@ -18,13 +18,13 @@ from typing import Final
 from app.bench.cases import GENERATION_CASES, TUTOR_CASES, GenerationCase, TutorCase
 from app.bench.metrics import (
     asks_a_question,
-    detect_language,
     leaks_solution,
     ratio,
     word_count,
 )
 from app.core.config import get_settings
 from app.llm.client import LLMClient, get_llm_client
+from app.llm.language import detect_language
 from app.llm.privacy import Pseudonymizer
 from app.llm.structured import complete_structured
 from app.models.session import Attempt

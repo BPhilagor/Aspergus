@@ -18,7 +18,13 @@ from app.schemas.assistant import (
     NavigateAction,
     SharedFormSpec,
 )
-from app.services.site_map import match_route
+from app.services.site_map import (
+    PAGE_DESCRIPTIONS,
+    ROUTE_TEMPLATES,
+    RouteName,
+    match_route,
+    page_path,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -60,10 +66,22 @@ def _boolean(value: JsonValue) -> bool | None:
     return True if word in TRUE_WORDS else False if word in FALSE_WORDS else None
 
 
+def _matching_options(value: JsonValue, field: FormFieldSpec) -> list[str]:
+    """Options named by a value: the exact option, else every option containing it."""
+    exact = _option(value, field)
+    if exact is not None or not field.options or not isinstance(value, str):
+        return [exact] if exact is not None else []
+    term = value.strip().casefold()
+    return [o for o in field.options if term and term in o.casefold()]
+
+
 def _options(value: JsonValue, field: FormFieldSpec) -> list[JsonValue]:
-    """Keep the known options of a list, in order and without duplicates."""
+    """Keep the options named by a list, in order and without duplicates.
+
+    A word such as ``"fraction"`` selects every option containing it.
+    """
     items = value if isinstance(value, list) else [value]
-    chosen = [o for o in (_option(item, field) for item in items) if o is not None]
+    chosen = [o for item in items for o in _matching_options(item, field)]
     return list(dict.fromkeys(chosen))
 
 
@@ -122,7 +140,9 @@ def _check_fill(action: FillFormAction, forms: dict[str, SharedFormSpec]) -> Fil
             checked = coerce_value(field, action.values[field.name])
             if checked is not None and checked != []:
                 values[field.name] = checked
-    return FillFormAction(form=form.id, values=values) if values else None
+    if not values:
+        return None
+    return FillFormAction(form=form.id, values=values, submit=action.submit and form.submittable)
 
 
 def check_actions(
@@ -149,4 +169,67 @@ def check_actions(
             checked.append(action)
         elif (fill := _check_fill(action, by_id)) is not None:
             checked.append(fill)
-    return checked
+    return _align_navigation(checked, by_id)
+
+
+def _align_navigation(
+    actions: list[AssistantAction], forms: dict[str, SharedFormSpec]
+) -> list[AssistantAction]:
+    """Send the navigation to the page of a form filled after it.
+
+    A form not on the current page is filled once its page opens. When the
+    planner opens another page of the same resource (the player instead of the
+    session page), the navigation is moved to the form's page, so the fill does
+    not wait forever.
+
+    Args:
+        actions: Checked actions.
+        forms: Shared forms by identifier.
+
+    Returns:
+        The actions, with the navigation retargeted if needed.
+    """
+    target = next((a for a in actions if isinstance(a, NavigateAction)), None)
+    match = match_route(target.path) if target else None
+    if target is None or match is None:
+        return actions
+    for action in actions:
+        form = forms.get(action.form) if isinstance(action, FillFormAction) else None
+        if form is None or form.mounted:
+            continue
+        name = _route_name(form.route)
+        if name is not None and name != match.name:
+            moved = NavigateAction(path=page_path(name, match.resource_id))
+            logger.info("Assistant navigation moved to %s for form %s", moved.path, form.id)
+            return [moved if a is target else a for a in actions]
+    return actions
+
+
+def _route_name(template: str) -> RouteName | None:
+    """The page whose path template is `template`, if any."""
+    return next((name for name, t in ROUTE_TEMPLATES.items() if t == template), None)
+
+
+def describe_action(action: AssistantAction, forms: list[SharedFormSpec]) -> str:
+    """Describe a checked action in words, for the reply model.
+
+    Args:
+        action: Checked action, already run in the browser.
+        forms: Shared forms sent by the client, for their titles.
+
+    Returns:
+        One sentence saying what was done.
+    """
+    if isinstance(action, NavigateAction):
+        match = match_route(action.path)
+        page = PAGE_DESCRIPTIONS[match.name] if match else action.path
+        return f"Opened this page for the user, who now sees it: {page}."
+    titles = {form.id: form.title for form in forms}
+    values = "; ".join(f"{name} = {value}" for name, value in action.values.items())
+    title = titles.get(action.form, action.form)
+    if action.submit:
+        return (
+            f"Filled and submitted the form '{title}' for the user: {values}. It is done: "
+            "the platform runs it and takes the user to the result."
+        )
+    return f"Prefilled the form '{title}' (not submitted, the user checks it): {values}."

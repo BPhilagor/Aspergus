@@ -14,8 +14,8 @@ export interface RegisteredForm {
   id: SharedFormId;
   /** Current fields with their values and dynamic options. */
   describe: () => FormFieldSpec[];
-  /** Puts values filled by the assistant in the form. */
-  fill: (values: FormValues) => void;
+  /** Puts values filled by the assistant in the form, and submits it when `submit` (D-64). */
+  fill: (values: FormValues, submit: boolean) => void;
 }
 
 /** State and actions of the global assistant (AST-01). */

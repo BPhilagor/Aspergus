@@ -147,7 +147,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | AST-01 | One Apertus assistant is available on every page after login (replaces the per-page tutor box), with a persistent conversation and a "new conversation" action | P0 | DONE |
 | AST-02 | The assistant sees the data of the page the user is on, with the user's access rights | P0 | DONE |
 | AST-03 | The assistant can read other pages and search the course documents with read-only tools, and shows which tool it uses | P1 | DONE |
-| AST-04 | The assistant can open pages and fill the shared forms (create/join class, create session, generator, required attempts, review my gaps); the user sees the filled fields, can correct them and always submits | P0 | DONE |
+| AST-04 | The assistant can open pages and fill the shared forms (create/join class, create session, generator, required attempts, review my gaps); the user sees the filled fields, can correct them and submits; only "review my gaps" may be submitted by the assistant when asked (D-64) | P0 | DONE |
 | AST-05 | Every action is checked by code (known pages, known fields, typed values) before it reaches the browser | P0 | DONE |
 | AST-06 | Next to an exercise, the assistant follows the tutor rules (TUT-01..06) and never fills or gives the answer | P0 | DONE |
 

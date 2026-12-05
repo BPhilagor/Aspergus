@@ -5,7 +5,12 @@ from app.schemas.assistant import (
     NavigateAction,
     SharedFormSpec,
 )
-from app.services.assistant_actions import MAX_TEXT_VALUE_LENGTH, check_actions, coerce_value
+from app.services.assistant_actions import (
+    MAX_TEXT_VALUE_LENGTH,
+    check_actions,
+    coerce_value,
+    describe_action,
+)
 
 
 def field(kind: FieldKind, **extra: object) -> FormFieldSpec:
@@ -29,6 +34,10 @@ def test_options_must_be_known_and_keep_their_spelling() -> None:
     multi = field(FieldKind.MULTISELECT, options=["numeric", "mcq"])
     assert coerce_value(multi, ["MCQ", "essay", "mcq"]) == ["mcq"]
     assert coerce_value(multi, "numeric") == ["numeric"]
+    skills = field(
+        FieldKind.MULTISELECT, options=["fractions.addition", "fractions.simplify", "geo"]
+    )
+    assert coerce_value(skills, ["Fraction"]) == ["fractions.addition", "fractions.simplify"]
 
 
 def test_texts_booleans_and_maps() -> None:
@@ -49,6 +58,7 @@ def test_check_actions_keeps_known_pages_and_fields_only() -> None:
         id="join_class",
         title="Join",
         route="/classes",
+        mounted=True,
         fields=[FormFieldSpec(name="join_code", kind=FieldKind.TEXT)],
     )
     actions = [
@@ -63,3 +73,29 @@ def test_check_actions_keeps_known_pages_and_fields_only() -> None:
         NavigateAction(path="/classes/2"),
         FillFormAction(form="join_class", values={"join_code": "ABC123"}),
     ]
+
+
+def test_only_submittable_forms_can_be_submitted() -> None:
+    fields = [FormFieldSpec(name="skills", kind=FieldKind.MULTISELECT, options=["a.b"])]
+    review = SharedFormSpec(id="review_gaps", title="R", route="/", submittable=True, fields=fields)
+    other = SharedFormSpec(id="create_class", title="C", route="/", fields=fields)
+    actions = [
+        FillFormAction(form="review_gaps", values={"skills": ["a.b"]}, submit=True),
+        FillFormAction(form="create_class", values={"skills": ["a.b"]}, submit=True),
+    ]
+    checked = check_actions(actions, [review, other])
+    assert [a.submit for a in checked if isinstance(a, FillFormAction)] == [True, False]
+    assert "submitted" in describe_action(checked[0], [review, other])
+    assert "not submitted" in describe_action(checked[1], [review, other])
+
+
+def test_the_navigation_goes_to_the_page_of_a_form_filled_after_it() -> None:
+    fields = [FormFieldSpec(name="skills", kind=FieldKind.MULTISELECT)]
+    review = SharedFormSpec(id="review_gaps", title="R", route="/sessions/{id}", fields=fields)
+    fill = FillFormAction(form="review_gaps", values={"skills": ["a.b"]}, submit=True)
+    to_player = [NavigateAction(path="/sessions/4/play"), fill]
+    assert check_actions(to_player, [review])[0] == NavigateAction(path="/sessions/4")
+    to_form = [NavigateAction(path="/sessions/4"), fill]
+    assert check_actions(to_form, [review])[0] == NavigateAction(path="/sessions/4")
+    mounted = review.model_copy(update={"mounted": True})
+    assert check_actions(to_player, [mounted])[0] == NavigateAction(path="/sessions/4/play")

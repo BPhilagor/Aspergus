@@ -10,12 +10,13 @@ from typing import Final
 from sqlmodel import Session
 
 from app.models.user import User, UserRole
+from app.schemas.stats import SessionStatus
 from app.services import classes as class_service
 from app.services import documents as document_service
 from app.services import sessions as session_service
 from app.services.exceptions import NotFoundError
 from app.services.progress import session_progress
-from app.services.remediation import get_remediation, list_remediations
+from app.services.remediation import get_remediation, list_remediations, reviewable_skills
 from app.services.site_map import RouteName, match_route, page_path
 from app.services.skill_targets import list_skill_targets
 from app.services.solving import session_overview
@@ -45,7 +46,7 @@ def _required_id(resource_id: int | None) -> int:
 
 
 def _classes_page(db: Session, user: User, _: int | None) -> PageData:
-    """List the user's classes."""
+    """List the user's classes with their sessions, so no extra read is needed to find one."""
     return {
         "classes": [
             {
@@ -53,16 +54,68 @@ def _classes_page(db: Session, user: User, _: int | None) -> PageData:
                 "name": classroom.name,
                 "path": page_path(RouteName.CLASS_DETAIL, classroom.id),
                 **({"join_code": classroom.join_code} if user.role == UserRole.TEACHER else {}),
+                "sessions": _session_summaries(db, user, classroom.id),
             }
             for classroom in class_service.list_classes(db, user)
+            if classroom.id is not None
         ]
     }
 
 
-def _session_link(user: User, session_id: int | None) -> str:
-    """Path of the page where the user works on a session."""
-    name = RouteName.SESSION_EDITOR if user.role == UserRole.TEACHER else RouteName.SESSION_DETAIL
-    return page_path(name, session_id)
+def _session_summaries(db: Session, user: User, class_id: int) -> list[PageData]:
+    """Title, status and paths of the sessions of a class, as the user sees them."""
+    summaries: list[PageData] = []
+    for session in session_service.list_sessions(db, user, class_id):
+        out = session_service.to_session_out(db, session, user)
+        summary: PageData = {"id": out.id, "title": out.title, "status": out.status}
+        summaries.append(summary | _session_links(db, user, session.id))
+    return summaries
+
+
+def _session_links(db: Session, user: User, session_id: int | None) -> PageData:
+    """Paths where the user works on a session: the editor, or the session page and player.
+
+    A student also gets what they can review there, so one page holds what the
+    assistant needs to start or resume a review (D-64).
+    """
+    if user.role == UserRole.TEACHER:
+        return {"path": page_path(RouteName.SESSION_EDITOR, session_id)}
+    links: PageData = {
+        "path": page_path(RouteName.SESSION_DETAIL, session_id),
+        "player_path": page_path(RouteName.SESSION_PLAYER, session_id),
+    }
+    if session_id is None or user.id is None:
+        return links
+    return links | _review_state(db, user, user.id, session_id)
+
+
+def _review_state(db: Session, student: User, student_id: int, session_id: int) -> PageData:
+    """Skills a student may review in a session, and the player of an unfinished review."""
+    progress = session_progress(db, student, session_id)
+    state: PageData = {"skills_to_review": sorted(reviewable_skills(progress.skills))}
+    review_id = open_review_session(db, student, student_id, session_id)
+    if review_id is not None:
+        state["open_review_player_path"] = page_path(RouteName.SESSION_PLAYER, review_id)
+    return state
+
+
+def open_review_session(db: Session, student: User, student_id: int, session_id: int) -> int | None:
+    """The latest review of a session the student has not finished yet.
+
+    Args:
+        db: Database session.
+        student: The student.
+        student_id: Their identifier.
+        session_id: Class session the reviews come from.
+
+    Returns:
+        The private session of that review, or `None` when every review is done.
+    """
+    for review in list_remediations(db, student, session_id):
+        status = session_service.student_session_status(db, student_id, review.session_id)
+        if status != SessionStatus.DONE:
+            return review.session_id
+    return None
 
 
 def _class_page(db: Session, user: User, resource_id: int | None) -> PageData:
@@ -73,7 +126,7 @@ def _class_page(db: Session, user: User, resource_id: int | None) -> PageData:
         session_service.to_session_out(db, session, user).model_dump(
             mode="json", exclude={"class_id", "description"}, exclude_none=True
         )
-        | {"path": _session_link(user, session.id)}
+        | _session_links(db, user, session.id)
         for session in session_service.list_sessions(db, user, class_id)
     ]
     data: PageData = {"class": {"id": classroom.id, "name": classroom.name}, "sessions": sessions}
@@ -168,11 +221,17 @@ def _session_page(db: Session, user: User, resource_id: int | None) -> PageData:
         ],
         "documents": _documents(db, user, session_id),
         "reviews": [
-            {"skills": r.skills, "path": page_path(RouteName.REVIEW, r.id)}
+            {
+                "skills": r.skills,
+                "status": session_service.student_session_status(db, user.id, r.session_id)
+                if user.id is not None
+                else None,
+                "path": page_path(RouteName.REVIEW, r.id),
+                "player_path": page_path(RouteName.SESSION_PLAYER, r.session_id),
+            }
             for r in list_remediations(db, user, session_id)
         ],
-        "player_path": page_path(RouteName.SESSION_PLAYER, session_id),
-    }
+    } | _session_links(db, user, session_id)
 
 
 def _player_page(db: Session, user: User, resource_id: int | None) -> PageData:

@@ -53,7 +53,7 @@ describe('AssistantDock', () => {
           {
             id: 1,
             role: 'assistant',
-            content: 'Done.',
+            content: 'Done: **bold** step.',
             page_path: '/classes',
             citations: [],
             actions: [
@@ -71,6 +71,7 @@ describe('AssistantDock', () => {
       '/classes/2',
     );
     expect(screen.getByText(/Prefilled form: Create a session/)).toBeInTheDocument();
+    expect(screen.getByText('bold').tagName).toBe('STRONG');
   });
 
   it('sends the typed message when idle', async () => {

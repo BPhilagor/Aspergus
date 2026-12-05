@@ -1,4 +1,4 @@
-import type { FieldKind, FieldValue } from '../../api/types';
+import type { FieldKind, FieldValue, FormFieldSpec } from '../../api/types';
 
 /** Values of a shared form, by field name. */
 export type FormValues = Record<string, FieldValue>;
@@ -33,20 +33,43 @@ export function fitsKind(kind: FieldKind, value: FieldValue): boolean {
 }
 
 /**
- * Keeps the filled values that belong to known fields and fit their kind.
+ * Maps requested items to the options they name: the exact option (ignoring case),
+ * else every option containing the item, so "fraction" selects the fraction skills.
  *
- * @param kinds - Kind of each field of the form, by name.
+ * @param requested - Items filled by the assistant.
+ * @param options - Options of the field.
+ * @returns The named options, in option order, without duplicates.
+ */
+export function matchOptions(requested: string[], options: string[]): string[] {
+  const named = new Set<string>();
+  for (const item of requested) {
+    const term = item.trim().toLowerCase();
+    const exact = options.find((option) => option.toLowerCase() === term);
+    if (exact !== undefined) named.add(exact);
+    else if (term)
+      options.filter((o) => o.toLowerCase().includes(term)).forEach((o) => named.add(o));
+  }
+  return options.filter((option) => named.has(option));
+}
+
+/**
+ * Keeps the filled values that belong to known fields and fit their kind; list
+ * values of fields with options are mapped to the options they name.
+ *
+ * @param fields - Current fields of the form.
  * @param values - Values filled by the assistant.
  * @returns The values to apply.
  */
-export function acceptedValues(
-  kinds: Readonly<Record<string, FieldKind>>,
-  values: FormValues,
-): FormValues {
-  return Object.fromEntries(
-    Object.entries(values).filter(([name, value]) => {
-      const kind = kinds[name];
-      return kind !== undefined && fitsKind(kind, value);
-    }),
-  );
+export function acceptedValues(fields: FormFieldSpec[], values: FormValues): FormValues {
+  const accepted: FormValues = {};
+  for (const field of fields) {
+    const value = values[field.name];
+    if (value === undefined || !fitsKind(field.kind, value)) continue;
+    const options = field.options ?? [];
+    accepted[field.name] =
+      field.kind === 'multiselect' && Array.isArray(value) && options.length > 0
+        ? matchOptions(value, options)
+        : value;
+  }
+  return accepted;
 }

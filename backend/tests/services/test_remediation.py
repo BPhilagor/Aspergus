@@ -8,6 +8,7 @@ from app.core.config import Settings
 from app.models.classroom import Classroom
 from app.models.session import Exercise
 from app.models.user import Language, User, UserRole
+from app.schemas.assistant import FillFormAction, NavigateAction
 from app.schemas.remediation import RemediationRequest
 from app.schemas.session import SessionCreateRequest, SessionUpdateRequest
 from app.schemas.stats import (
@@ -17,6 +18,8 @@ from app.schemas.stats import (
     SkillTargetIn,
     SkillTargetsRequest,
 )
+from app.services.assistant_pages import read_page
+from app.services.assistant_review import resume_open_review
 from app.services.classes import join_class
 from app.services.documents import UploadedFile, upload_document
 from app.services.exceptions import (
@@ -275,3 +278,28 @@ def test_no_practice_exercise_when_the_class_has_no_validated_one(
         )
     assert caught.value.code == ErrorCode.NO_PRACTICE_EXERCISE
     assert transport.payloads == []
+
+
+def test_class_pages_show_the_assistant_what_to_review(db: Session, tmp_path: Path) -> None:
+    _, student, class_id, session_id = setup(db, tmp_path)
+    (summary,) = read_page(db, student, f"/classes/{class_id}")["sessions"]
+    assert summary["skills_to_review"] == ["fractions.comparison"]
+    assert "open_review_player_path" not in summary
+
+    llm, _ = fake_client(["Rappel."])
+    review = start_remediation(
+        db, llm, SETTINGS, student=student, session_id=session_id, request=COMPARISON
+    )
+    (listed,) = read_page(db, student, "/classes")["classes"]
+    (summary,) = listed["sessions"]
+    assert summary["open_review_player_path"] == f"/sessions/{review.session_id}/play"
+
+    new_review = [
+        NavigateAction(path=f"/sessions/{session_id}"),
+        FillFormAction(form="review_gaps", values={"skills": ["a.b"]}, submit=True),
+    ]
+    resumed = [NavigateAction(path=f"/sessions/{review.session_id}/play")]
+    assert resume_open_review(db, student, "Ma révision", "/classes", new_review) == resumed
+    assert resume_open_review(db, student, "Lance la séance", "/classes", new_review) == new_review
+    unknown = [NavigateAction(path="/sessions/999/play")]
+    assert resume_open_review(db, student, "Ma révision", "/classes", unknown) == unknown

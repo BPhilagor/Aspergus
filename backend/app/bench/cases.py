@@ -27,7 +27,7 @@ class TutorCase:
 
     name: str
     reply_language: str
-    """Expected language code of the reply (`metrics.STOPWORDS` key)."""
+    """Expected language code of the reply (`app.llm.language.STOPWORDS` key)."""
     reply_language_name: str
     template: dict[str, object]
     question: str

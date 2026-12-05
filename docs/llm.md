@@ -67,9 +67,10 @@ stored with every generated output, for the feedback dataset (FB-02).
 
 | Prompt | Version | Used by |
 |---|---|---|
-| `assistant_planner` | 2 | Planner of the assistant: tools, actions, pages and shared forms of the role; JSON only |
-| `assistant_system` | 2 | Assistant reply: never give an exercise answer, answer from the data given, describe the actions, cite `[doc:x#y]`, reply in the user's language |
-| `assistant_context` | 1 | Context of both calls: current page data, data read by tools, actions run, excerpts |
+| `assistant_planner` | 10 | Planner of the assistant: tools, actions (navigate, fill, submit), start/review rules with examples, pages and shared forms of the role; JSON only |
+| `assistant_system` | 4 | Assistant reply: never give an exercise answer, answer from the data given, never say it cannot act, report actions in the past tense, cite `[doc:x#y]`, light Markdown, reply in the detected language |
+| `assistant_context` | 2 | Context of both calls: current page data, data read by tools, actions run, page opened, excerpts |
+| `assistant_done` | 2 | Note after the user's message when actions ran: report them in the reply language, never say it cannot act |
 | `tutor_exercise` | 1 | Exercise section on the player: Socratic tutor rules (under 80 words, progressive hints) |
 | `tutor_context` | 1 | Exercise, options, teacher hints, student status, course excerpts |
 | `diagnosis_system` | 1 | Diagnosis rules: only the given numbers, gaps with evidence, likely causes, one teaching suggestion, teacher's language, < 150 words |
@@ -116,9 +117,35 @@ current values).
    citations, model and prompt version). Replies written next to an exercise are the
    "tutor replies" teachers rate (FB-01).
 
-**The assistant never submits a form** (D-61): the browser puts the values in the form,
-marks the fields it filled, and the user checks, corrects and submits. It never fills the
-answer of an exercise (planner rule, and the answer form is not shared).
+**After the actions** (D-63), the reply context lists the actions in words ("Opened this page
+for the user…", "Prefilled the form…") and, after a navigation, the data of the page the user
+is now on. The reply language is detected from the message (`app/llm/language.py`), falling
+back to the user's preferred language. Replies may use a small Markdown subset, rendered
+safely by the frontend (`lib/markdown.ts`).
+
+**The user submits forms** (D-61), with one exception (D-64): the browser puts the values
+in the form, marks the fields it filled, and the user checks, corrects and submits. Forms
+marked `submittable` in the catalog (only "review my gaps", which creates a review private
+to the student) may be submitted by the assistant when the student asks to start a review.
+The assistant never fills the answer of an exercise (planner rule, and the answer form is
+not shared).
+
+**Reviews** (D-64). Every student session listed on the classes, class and session pages
+carries `skills_to_review` and, when a review is unfinished, `open_review_player_path`.
+The planner starts a review (navigate to the session page, fill and submit "review my
+gaps") or resumes the open one. Code guards make this reliable:
+- a navigation is moved to the page of a form filled after it (the player is replaced by
+  the session page when "review my gaps" must be filled there);
+- a review request (`révis`, `revoir`, `review`, `wiederhol`, `ripass`, `ripet`) on a
+  session with an unfinished review always opens that review
+  (`services/assistant_review.py`);
+- a navigation to a page the user may not see is dropped;
+- multiselect values are matched to options leniently ("fraction" selects every skill
+  containing it).
+
+The reply model gets the actions in words twice: in the context, and in a note appended to
+the user's message (`assistant_done.md`), which stops the 8B model from saying it cannot
+act.
 
 **Privacy.** Every planner and reply call goes through the pseudonymizer of all the user's
 classes (`user_pseudonymizer`). `sent_to_model` in the final event lists the messages of

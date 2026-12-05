@@ -110,9 +110,10 @@ SessionOverview = { total, answered, correct, round_number,
 Document = { id, session_id, title, filename, kind: "pdf" | "md" | "txt", size_bytes, created_at, chunk_count }
 Chunk = { id, document_id, index, text, citation }          // citation: "doc:<document_id>#<index>"
 AssistantRequest = { message (≤ 1000 chars), page: { path, attempt_id: int | null }, forms: SharedForm[] (≤ 12) }
-SharedForm = { id, title, route, mounted, fields: { name, kind: "text" | "textarea" | "number" | "select"
+SharedForm = { id, title, route, mounted, submittable, fields: { name, kind: "text" | "textarea" | "number" | "select"
                | "multiselect" | "boolean" | "number_map", description?, options?, minimum?, maximum?, value? }[] }
-AssistantAction = { type: "navigate", path } | { type: "fill_form", form, values: {field: value} }
+AssistantAction = { type: "navigate", path } | { type: "fill_form", form, values: {field: value}, submit: bool }
+                  // submit is kept only for submittable forms (D-64)
 AssistantMessage = { id, role: "user" | "assistant", content, page_path, citations: string[],
                      actions: AssistantAction[], model, created_at }
 AssistantReply = { message: AssistantMessage, sources: Citation[], sent_to_model: {role, content}[] }

@@ -9,6 +9,7 @@ import { SentToModelDetails } from '../../components/SentToModelDetails';
 import { sessionPath, sessionPlayerPath } from '../../lib/constants';
 import { useAsync } from '../../lib/useAsync';
 import { useNumericParam } from '../../lib/useNumericParam';
+import { RichText } from '../../components/RichText';
 import { stripCitationMarkers } from '../tutor/citations';
 import { SourceDetails } from '../tutor/SourceDetails';
 
@@ -47,7 +48,7 @@ export function RemediationPage() {
         <h2 className="text-lg font-semibold">📘 {t('remediation.reminder')}</h2>
         {review.reminder ? (
           <>
-            <p className="whitespace-pre-line">{stripCitationMarkers(review.reminder)}</p>
+            <RichText text={stripCitationMarkers(review.reminder)} />
             {review.sources.map((source) => (
               <SourceDetails key={source.citation} label={source.citation} source={source} />
             ))}

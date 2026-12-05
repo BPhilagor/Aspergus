@@ -3,9 +3,10 @@ import json
 import pytest
 
 from app.bench.cases import FRACTION_TEMPLATE, GENERATION_CASES, TUTOR_CASES, TutorCase
-from app.bench.metrics import UNKNOWN_LANGUAGE, detect_language, leaks_solution, word_count
+from app.bench.metrics import leaks_solution, word_count
 from app.bench.run import markdown_table, run_generation_case, run_model, run_tutor_case
 from app.llm.client import TransientLLMError
+from app.llm.language import UNKNOWN_LANGUAGE, detect_language
 from tests.factories import mcq_raw, numeric_raw
 from tests.llm.fakes import fake_client
 

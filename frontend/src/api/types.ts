@@ -275,6 +275,8 @@ export interface SharedFormSpec {
   title: string;
   route: string;
   mounted: boolean;
+  /** The assistant may submit it when the user asks (D-64). */
+  submittable: boolean;
   fields: FormFieldSpec[];
 }
 
@@ -302,6 +304,8 @@ export interface FillFormAction {
   type: 'fill_form';
   form: string;
   values: Record<string, FieldValue>;
+  /** Submit the form right away (only for submittable forms, D-64). */
+  submit?: boolean;
 }
 
 /** An action the assistant runs in the browser. */
