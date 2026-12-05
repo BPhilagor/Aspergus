@@ -29,6 +29,7 @@ from app.llm.privacy import Pseudonymizer
 from app.llm.structured import complete_structured
 from app.models.session import Attempt
 from app.schemas.generation import GeneratedBatch
+from app.services.assistant import REPLY_MAX_TOKENS, REPLY_TEMPERATURE, exercise_reply_messages
 from app.services.exceptions import ExternalServiceError
 from app.services.exercise_engine import TemplateError, instantiate, parse_template
 from app.services.generator import (
@@ -37,9 +38,6 @@ from app.services.generator import (
     build_generation_messages,
 )
 from app.services.tutor import (
-    TUTOR_MAX_TOKENS,
-    TUTOR_TEMPERATURE,
-    build_tutor_messages,
     context_message,
 )
 from app.services.verifier import check_generated
@@ -150,9 +148,9 @@ def run_tutor_case(llm: LLMClient, model: str, case: TutorCase) -> TutorScore:
         student_id=0, exercise_id=0, session_id=0, skill="", seed=BENCH_SEED, values={}
     )
     context = context_message(pending, instance, [])
-    messages = build_tutor_messages(case.reply_language_name, context, [], case.question)
+    messages = exercise_reply_messages(case.reply_language_name, context, case.question)
     try:
-        result = llm.complete(messages, model, NO_PRIVATE_DATA, TUTOR_TEMPERATURE, TUTOR_MAX_TOKENS)
+        result = llm.complete(messages, model, NO_PRIVATE_DATA, REPLY_TEMPERATURE, REPLY_MAX_TOKENS)
     except ExternalServiceError:
         score.failed = True
         return score

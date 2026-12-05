@@ -206,12 +206,6 @@
     "uploading": "Caricamento…"
   },
   "tutor": {
-    "title": "Tutor",
-    "intro": "Fai una domanda: il tutor ti aiuta a trovare da solo, senza dare la risposta.",
-    "questionLabel": "La tua domanda",
-    "placeholder": "Non capisco…",
-    "send": "Invia",
-    "thinking": "Il tutor sta pensando…",
     "source": "Fonte: {{title}}, passaggio {{index}}",
     "openDocument": "Apri il documento",
     "sentToModel": "Cosa è stato inviato al modello",
@@ -363,5 +357,36 @@
     "requiredFor": "Tentativi per convalidare {{skill}}",
     "save": "Salva",
     "saving": "Salvataggio…"
+  },
+  "assistant": {
+    "title": "Assistente Apertus",
+    "open": "Apri l'assistente",
+    "close": "Chiudi l'assistente",
+    "intro": "Fai una domanda su qualsiasi pagina. L'assistente legge i dati che vedi, può aprire una pagina o precompilare un modulo: tu controlli e invii.",
+    "messageLabel": "Il tuo messaggio",
+    "placeholder": "Scrivi la tua richiesta…",
+    "send": "Invia",
+    "newConversation": "Nuova conversazione",
+    "thinking": "L'assistente sta pensando…",
+    "status": {
+      "read_page": "Lettura della pagina {{target}}…",
+      "search_course": "Ricerca nel corso: «{{target}}»…"
+    },
+    "action": {
+      "navigate": "Pagina aperta: {{path}}",
+      "fill_form": "Modulo precompilato: {{form}}"
+    },
+    "forms": {
+      "create_class": "Crea una classe",
+      "join_class": "Unisciti a una classe",
+      "create_session": "Crea una sessione",
+      "generate_exercises": "Genera con Apertus",
+      "skill_targets": "Competenze della sessione",
+      "review_gaps": "Ripassa le mie lacune"
+    },
+    "assistedNotice": "✨ Precompilato dall'assistente: controlla, correggi se serve, poi invia tu stesso.",
+    "exerciseHelpTitle": "Hai bisogno di aiuto?",
+    "exerciseHelp": "L'assistente vede questo esercizio e ti aiuta passo dopo passo, senza darti la risposta.",
+    "askAboutExercise": "Chiedi all'assistente"
   }
 }

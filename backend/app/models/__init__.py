@@ -4,6 +4,7 @@ Importing this package registers every table on the shared metadata, which
 `init_db` relies on to create the schema.
 """
 
+from app.models.assistant import AssistantConversation, AssistantMessage, AssistantRole
 from app.models.classroom import ClassMembership, Classroom
 from app.models.document import Document, DocumentChunk, DocumentKind
 from app.models.feedback import Feedback, FeedbackKind, Rating
@@ -17,10 +18,12 @@ from app.models.session import (
     SessionRound,
     SessionSkill,
 )
-from app.models.tutor import TutorMessage
 from app.models.user import AuthSession, Language, User, UserRole
 
 __all__ = [
+    "AssistantConversation",
+    "AssistantMessage",
+    "AssistantRole",
     "Attempt",
     "AuthSession",
     "ClassMembership",
@@ -40,7 +43,6 @@ __all__ = [
     "Remediation",
     "SessionRound",
     "SessionSkill",
-    "TutorMessage",
     "User",
     "UserRole",
 ]

@@ -2,6 +2,22 @@
 
 Notable changes, newest first.
 
+## 2026-12-05: Global Apertus assistant
+- **Assistant everywhere (AST-01):** a button in the corner of every page opens one
+  conversation with Apertus, kept across pages, with "New conversation".
+- **Reads and acts (AST-02..05):** it sees the data of the current page, can read other pages
+  and search the course (shown while it works), opens pages and **prefills shared forms**:
+  create or join a class, create a session, generate exercises, attempts required per skill,
+  review my gaps. Filled fields are marked; the user corrects them and submits (D-61).
+- **Tutor (AST-06):** on the player, the same assistant follows the tutor rules (no answer,
+  solution never sent while pending, redaction); the tutor box is replaced by a "Need help?"
+  card that opens it.
+- **API:** `GET /api/assistant/messages`, `POST /api/assistant/conversations`,
+  `POST /api/assistant/stream` (`status`, `actions`, `delta`, `done` events). Removed:
+  `/api/attempts/{id}/tutor`, `/tutor/stream`.
+- **Config:** `LLM_MODEL_AGENT` (planner, default Apertus 70B).
+- **Schema:** `assistantconversation` and `assistantmessage` replace `tutormessage`.
+
 ## 2026-12-05: Required attempts per skill, evolution per stage
 - **Session editor (SES-07):** a "Skills of the session" table lists every skill with its
   number of exercises and the attempts needed to validate it, editable (1–30).

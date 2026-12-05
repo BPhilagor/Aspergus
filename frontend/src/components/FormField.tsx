@@ -1,17 +1,20 @@
 import { useId, type InputHTMLAttributes } from 'react';
+import { assistedClasses } from '../features/assistant/assisted';
 
 /** Props of `FormField`: a label plus every native input attribute. */
 export interface FormFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
   hint?: string;
+  /** The assistant filled the value and the user did not edit it since (AST-04). */
+  assisted?: boolean;
 }
 
 /**
  * Labelled text input with an optional hint, accessible by default.
  *
- * @param props - Label, optional hint and native input attributes.
+ * @param props - Label, optional hint, assisted flag and native input attributes.
  */
-export function FormField({ label, hint, ...inputProps }: FormFieldProps) {
+export function FormField({ label, hint, assisted = false, ...inputProps }: FormFieldProps) {
   const id = useId();
   const hintId = `${id}-hint`;
   return (
@@ -22,7 +25,7 @@ export function FormField({ label, hint, ...inputProps }: FormFieldProps) {
       <input
         id={id}
         aria-describedby={hint ? hintId : undefined}
-        className="rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
+        className={`rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-accent focus:ring-2 focus:ring-accent/30 ${assistedClasses(assisted)}`}
         {...inputProps}
       />
       {hint && (

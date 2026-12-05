@@ -5,6 +5,7 @@ from typing import Final
 from fastapi import APIRouter
 
 from app.api import (
+    assistant,
     auth,
     classes,
     documents,
@@ -15,7 +16,6 @@ from app.api import (
     sessions,
     solving,
     stats,
-    tutor,
 )
 
 API_PREFIX: Final[str] = "/api"
@@ -27,7 +27,7 @@ api_router.include_router(classes.router)
 api_router.include_router(sessions.router)
 api_router.include_router(solving.router)
 api_router.include_router(documents.router)
-api_router.include_router(tutor.router)
+api_router.include_router(assistant.router)
 api_router.include_router(generation.router)
 api_router.include_router(stats.router)
 api_router.include_router(remediation.router)

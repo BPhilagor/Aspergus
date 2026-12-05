@@ -14,10 +14,10 @@ from sqlmodel import Session, col, select
 
 from app.core.clock import Clock, utc_now
 from app.llm.privacy import PSEUDONYM_PREFIX, Pseudonymizer, map_strings
+from app.models.assistant import AssistantMessage, AssistantRole
 from app.models.feedback import Feedback, FeedbackKind
 from app.models.generation import GeneratedTemplate, GenerationRun
 from app.models.session import Attempt, Exercise, ExerciseOrigin, ExerciseSession
-from app.models.tutor import TutorMessage
 from app.models.user import User
 from app.schemas.feedback import FeedbackOut, FeedbackRequest, TutorReplyReview
 from app.services.classes import get_owned_class
@@ -25,7 +25,6 @@ from app.services.exceptions import InvalidInputError, NotFoundError
 from app.services.privacy import class_pseudonymizer
 from app.services.sessions import get_owned_exercise
 from app.services.solving import rebuild_instance
-from app.services.tutor import TutorRole
 
 MAX_REVIEWED_REPLIES: Final[int] = 20
 ANONYMOUS_STUDENT: Final[str] = "Student"
@@ -94,9 +93,9 @@ def _tutor_snapshot(db: Session, teacher: User, message_id: int) -> _Snapshot:
     Raises:
         NotFoundError: If the reply does not exist or is not in the teacher's class.
     """
-    message = db.get(TutorMessage, message_id)
-    attempt = db.get(Attempt, message.attempt_id) if message else None
-    if message is None or attempt is None or message.role != TutorRole.TUTOR:
+    message = db.get(AssistantMessage, message_id)
+    attempt = db.get(Attempt, message.attempt_id) if message and message.attempt_id else None
+    if message is None or attempt is None or message.role != AssistantRole.ASSISTANT:
         raise NotFoundError("Tutor reply not found")
     review = _review(db, teacher, message, attempt)
     privacy = class_pseudonymizer(db, _class_of(db, attempt))
@@ -129,7 +128,7 @@ def _class_of(db: Session, attempt: Attempt) -> int:
 
 
 def _review(
-    db: Session, teacher: User, message: TutorMessage, attempt: Attempt
+    db: Session, teacher: User, message: AssistantMessage, attempt: Attempt
 ) -> TutorReplyReview:
     """Describe a tutor reply for its class teacher.
 
@@ -148,13 +147,13 @@ def _review(
     if exercise is None or student is None or message.id is None:
         raise NotFoundError("Tutor reply not found")
     question = db.exec(
-        select(TutorMessage)
+        select(AssistantMessage)
         .where(
-            TutorMessage.attempt_id == attempt.id,
-            TutorMessage.role == TutorRole.STUDENT,
-            col(TutorMessage.id) < message.id,
+            AssistantMessage.conversation_id == message.conversation_id,
+            AssistantMessage.role == AssistantRole.USER,
+            col(AssistantMessage.id) < message.id,
         )
-        .order_by(col(TutorMessage.id).desc())
+        .order_by(col(AssistantMessage.id).desc())
     ).first()
     return TutorReplyReview(
         message_id=message.id,
@@ -252,11 +251,14 @@ def list_tutor_replies(db: Session, teacher: User, class_id: int) -> list[TutorR
     """
     get_owned_class(db, teacher, class_id)
     statement = (
-        select(TutorMessage, Attempt)
-        .join(Attempt, col(Attempt.id) == col(TutorMessage.attempt_id))
+        select(AssistantMessage, Attempt)
+        .join(Attempt, col(Attempt.id) == col(AssistantMessage.attempt_id))
         .join(ExerciseSession, col(ExerciseSession.id) == col(Attempt.session_id))
-        .where(ExerciseSession.class_id == class_id, TutorMessage.role == TutorRole.TUTOR)
-        .order_by(col(TutorMessage.id).desc())
+        .where(
+            ExerciseSession.class_id == class_id,
+            AssistantMessage.role == AssistantRole.ASSISTANT,
+        )
+        .order_by(col(AssistantMessage.id).desc())
         .limit(MAX_REVIEWED_REPLIES)
     )
     return [_review(db, teacher, message, attempt) for message, attempt in db.exec(statement)]

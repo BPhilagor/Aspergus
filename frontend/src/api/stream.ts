@@ -6,12 +6,12 @@ const FINAL_EVENTS = { done: 'done', error: 'error' } as const;
 
 /**
  * Posts a JSON body to a server-sent events endpoint and reads the stream until
- * its `done` event (TUT-05, generation progress).
+ * its `done` event (TUT-05, AST-01, generation progress).
  *
  * @param path - Route under `/api`.
  * @param body - JSON request body.
- * @param partialEvent - Name of the intermediate events (`delta`, `progress`).
- * @param onPartial - Called with the parsed data of each intermediate event.
+ * @param handlers - Handler of each intermediate event (`delta`, `progress`, `status`...),
+ *   called with its parsed data; other events are ignored.
  * @returns The data of the `done` event.
  * @throws {ApiError} With the server's error body for an `error` event, a normal HTTP
  *   error before the stream starts, or `network_error` when the stream is cut.
@@ -19,8 +19,7 @@ const FINAL_EVENTS = { done: 'done', error: 'error' } as const;
 export async function postEventStream<TDone>(
   path: string,
   body: unknown,
-  partialEvent: string,
-  onPartial: (data: unknown) => void,
+  handlers: Partial<Record<string, (data: unknown) => void>>,
 ): Promise<TDone> {
   const response = await apiFetch(path, { method: 'POST', body });
   if (!response.body) throw networkError();
@@ -33,7 +32,7 @@ export async function postEventStream<TDone>(
     buffer = parsed.rest;
     for (const { event, data } of parsed.events) {
       const payload: unknown = JSON.parse(data);
-      if (event === partialEvent) onPartial(payload);
+      handlers[event]?.(payload);
       if (event === FINAL_EVENTS.done) return payload as TDone;
       if (event === FINAL_EVENTS.error && isErrorBody(payload)) {
         throw new ApiError(response.status, { ...payload, details: payload.details ?? [] });

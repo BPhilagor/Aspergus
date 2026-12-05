@@ -134,12 +134,22 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 ### 3.8 AI Tutor (TUT)
 | ID | Requirement | Prio | Status |
 |---|---|---|---|
-| TUT-01 | A student can chat with the tutor next to the current exercise | P0 | DONE |
+| TUT-01 | A student can chat with the tutor next to the current exercise (now the global assistant on the player page, AST-06) | P0 | DONE |
 | TUT-02 | The tutor **guides without giving the final answer** (Socratic hints, progressive) | P0 | DONE |
 | TUT-03 | The tutor retrieves relevant teacher document chunks (BM25) and **cites them** by chunk ID | P0 | DONE |
 | TUT-04 | The tutor answers in the student's language, even if documents are in another language | P1 | DONE |
 | TUT-05 | Responses are streamed (SSE) | P1 | DONE |
 | TUT-06 | The tutor knows the current exercise and the student's previous answer, but not the solution unless the solution is needed to give hints. In that case, it still must not reveal it | P0 | DONE |
+
+### 3.8b Global Assistant (AST)
+| ID | Requirement | Prio | Status |
+|---|---|---|---|
+| AST-01 | One Apertus assistant is available on every page after login (replaces the per-page tutor box), with a persistent conversation and a "new conversation" action | P0 | DONE |
+| AST-02 | The assistant sees the data of the page the user is on, with the user's access rights | P0 | DONE |
+| AST-03 | The assistant can read other pages and search the course documents with read-only tools, and shows which tool it uses | P1 | DONE |
+| AST-04 | The assistant can open pages and fill the shared forms (create/join class, create session, generator, required attempts, review my gaps); the user sees the filled fields, can correct them and always submits | P0 | DONE |
+| AST-05 | Every action is checked by code (known pages, known fields, typed values) before it reaches the browser | P0 | DONE |
+| AST-06 | Next to an exercise, the assistant follows the tutor rules (TUT-01..06) and never fills or gives the answer | P0 | DONE |
 
 ### 3.9 Statistics and Diagnosis (STAT)
 | ID | Requirement | Prio | Status |

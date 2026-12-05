@@ -2,9 +2,16 @@ import { useState, type FormEvent, type InputHTMLAttributes } from 'react';
 import { Button } from '../../components/Button';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { FormField } from '../../components/FormField';
+import { AssistedNotice } from '../assistant/AssistantDock';
+import type { SharedFormId } from '../assistant/formCatalog';
+import { useSharedForm } from '../assistant/useSharedForm';
 
 /** Props of `SingleFieldForm`. */
 export interface SingleFieldFormProps {
+  /** Shared form identifier, so the assistant can fill the field (AST-04). */
+  formId: SharedFormId;
+  /** Name of the field in the shared form catalog. */
+  fieldName: string;
   title: string;
   label: string;
   submitLabel: string;
@@ -13,19 +20,22 @@ export interface SingleFieldFormProps {
 }
 
 /**
- * Small form with one text field, used to create or join a class.
- * Clears the field on success and shows a translated error on failure.
+ * Small form with one text field, used to create or join a class; the assistant
+ * can fill it too. Clears the field on success and shows a translated error on failure.
  *
- * @param props - Title, labels, submit handler and extra input attributes.
+ * @param props - Shared form id and field, title, labels, submit handler and input attributes.
  */
 export function SingleFieldForm({
+  formId,
+  fieldName,
   title,
   label,
   submitLabel,
   onSubmit,
   inputProps,
 }: SingleFieldFormProps) {
-  const [value, setValue] = useState('');
+  const form = useSharedForm<Record<string, string>>(formId, { [fieldName]: '' });
+  const value = form.values[fieldName] ?? '';
   const [error, setError] = useState<unknown>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -35,7 +45,7 @@ export function SingleFieldForm({
     setError(null);
     try {
       await onSubmit(value.trim());
-      setValue('');
+      form.reset({ [fieldName]: '' });
     } catch (caught) {
       setError(caught);
     } finally {
@@ -51,9 +61,11 @@ export function SingleFieldForm({
           label={label}
           required
           value={value}
-          onChange={(event) => setValue(event.target.value)}
+          onChange={(event) => form.setValue(fieldName, event.target.value)}
+          assisted={form.assisted.has(fieldName)}
           {...inputProps}
         />
+        <AssistedNotice count={form.assisted.size} />
         <ErrorMessage error={error} />
         <Button type="submit" disabled={submitting || value.trim() === ''}>
           {submitLabel}

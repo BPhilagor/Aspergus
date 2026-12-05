@@ -14,6 +14,10 @@ import {
   MAX_GENERATED_EXERCISES,
   MIN_DIFFICULTY,
 } from './constants';
+import { AssistedNotice } from '../assistant/AssistantDock';
+import { assistedClasses } from '../assistant/assisted';
+import { SHARED_FORM_IDS } from '../assistant/formCatalog';
+import { useSharedForm } from '../assistant/useSharedForm';
 import { GenerationReport } from './GenerationReport';
 import { parseSkills } from './skills';
 
@@ -22,6 +26,17 @@ const DIFFICULTIES = Array.from(
   { length: MAX_DIFFICULTY - MIN_DIFFICULTY + 1 },
   (_, offset) => MIN_DIFFICULTY + offset,
 );
+
+/** Values of the generator form, shared with the assistant (AST-04). */
+type GeneratorValues = {
+  objectives: string;
+  skills: string;
+  count: number;
+  difficulty: number;
+  types: ExerciseType[];
+  language: Language;
+  use_documents: boolean;
+};
 
 /** Props of `GeneratorForm`. */
 export interface GeneratorFormProps {
@@ -32,7 +47,8 @@ export interface GeneratorFormProps {
 
 /**
  * Asks Apertus to write exercises from the teacher's objectives and course
- * documents (GEN-01, GEN-05), then reports what the verifier kept (GEN-02).
+ * documents (GEN-01, GEN-05), then reports what the verifier kept (GEN-02). The
+ * assistant can fill the form; the teacher checks it and submits (AST-04).
  *
  * @param props - Session, its language (default for the exercises) and a reload callback.
  */
@@ -40,21 +56,26 @@ export function GeneratorForm({ sessionId, language, onGenerated }: GeneratorFor
   const { t } = useTranslation();
   const objectivesId = useId();
   const difficultyId = useId();
-  const [objectives, setObjectives] = useState('');
-  const [skills, setSkills] = useState('');
-  const [count, setCount] = useState(DEFAULT_GENERATED_EXERCISES);
-  const [difficulty, setDifficulty] = useState(DEFAULT_GENERATED_DIFFICULTY);
-  const [types, setTypes] = useState<ExerciseType[]>([...EXERCISE_TYPES]);
-  const [targetLanguage, setTargetLanguage] = useState(language);
-  const [useDocuments, setUseDocuments] = useState(true);
+  const form = useSharedForm<GeneratorValues>(SHARED_FORM_IDS.generateExercises, () => ({
+    objectives: '',
+    skills: '',
+    count: DEFAULT_GENERATED_EXERCISES,
+    difficulty: DEFAULT_GENERATED_DIFFICULTY,
+    types: [...EXERCISE_TYPES],
+    language,
+    use_documents: true,
+  }));
+  const { objectives, skills, count, difficulty, types } = form.values;
+  const assisted = (name: keyof GeneratorValues) => form.assisted.has(name);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [result, setResult] = useState<GenerationResult | null>(null);
   const [progress, setProgress] = useState<GenerationProgress | null>(null);
 
   function toggleType(type: ExerciseType) {
-    setTypes((current) =>
-      current.includes(type) ? current.filter((item) => item !== type) : [...current, type],
+    form.setValue(
+      'types',
+      types.includes(type) ? types.filter((item) => item !== type) : [...types, type],
     );
   }
 
@@ -73,8 +94,8 @@ export function GeneratorForm({ sessionId, language, onGenerated }: GeneratorFor
           count,
           difficulty,
           types,
-          language: targetLanguage,
-          use_documents: useDocuments,
+          language: form.values.language,
+          use_documents: form.values.use_documents,
         },
         setProgress,
       );
@@ -99,17 +120,18 @@ export function GeneratorForm({ sessionId, language, onGenerated }: GeneratorFor
         <textarea
           id={objectivesId}
           value={objectives}
-          onChange={(event) => setObjectives(event.target.value)}
+          onChange={(event) => form.setValue('objectives', event.target.value)}
           placeholder={t('generator.objectivesPlaceholder')}
           rows={3}
           required
-          className="rounded-lg border border-slate-300 p-3"
+          className={`rounded-lg border border-slate-300 p-3 ${assistedClasses(assisted('objectives'))}`}
         />
         <FormField
           label={t('generator.skills')}
           hint={t('generator.skillsHint')}
           value={skills}
-          onChange={(event) => setSkills(event.target.value)}
+          onChange={(event) => form.setValue('skills', event.target.value)}
+          assisted={assisted('skills')}
         />
         <div className="grid grid-cols-2 gap-3">
           <FormField
@@ -118,7 +140,8 @@ export function GeneratorForm({ sessionId, language, onGenerated }: GeneratorFor
             min={1}
             max={MAX_GENERATED_EXERCISES}
             value={count}
-            onChange={(event) => setCount(Number(event.target.value))}
+            onChange={(event) => form.setValue('count', Number(event.target.value))}
+            assisted={assisted('count')}
           />
           <div className="flex flex-col gap-1">
             <label htmlFor={difficultyId} className="text-sm font-medium text-slate-700">
@@ -127,8 +150,8 @@ export function GeneratorForm({ sessionId, language, onGenerated }: GeneratorFor
             <select
               id={difficultyId}
               value={difficulty}
-              onChange={(event) => setDifficulty(Number(event.target.value))}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2"
+              onChange={(event) => form.setValue('difficulty', Number(event.target.value))}
+              className={`rounded-lg border border-slate-300 px-3 py-2 ${assisted('difficulty') ? assistedClasses(true) : 'bg-white'}`}
             >
               {DIFFICULTIES.map((level) => (
                 <option key={level} value={level}>
@@ -140,10 +163,13 @@ export function GeneratorForm({ sessionId, language, onGenerated }: GeneratorFor
         </div>
         <LanguageSelect
           label={t('generator.language')}
-          value={targetLanguage}
-          onChange={setTargetLanguage}
+          value={form.values.language}
+          onChange={(next) => form.setValue('language', next)}
+          assisted={assisted('language')}
         />
-        <fieldset className="flex flex-wrap gap-4 text-sm">
+        <fieldset
+          className={`flex flex-wrap gap-4 rounded-lg text-sm ${assistedClasses(assisted('types'))}`}
+        >
           <legend className="mb-1 font-medium text-slate-700">{t('generator.types')}</legend>
           {EXERCISE_TYPES.map((type) => (
             <label key={type} className="flex items-center gap-2">
@@ -156,14 +182,17 @@ export function GeneratorForm({ sessionId, language, onGenerated }: GeneratorFor
             </label>
           ))}
         </fieldset>
-        <label className="flex items-center gap-2 text-sm">
+        <label
+          className={`flex items-center gap-2 rounded-lg text-sm ${assistedClasses(assisted('use_documents'))}`}
+        >
           <input
             type="checkbox"
-            checked={useDocuments}
-            onChange={(event) => setUseDocuments(event.target.checked)}
+            checked={form.values.use_documents}
+            onChange={(event) => form.setValue('use_documents', event.target.checked)}
           />
           {t('generator.useDocuments')}
         </label>
+        <AssistedNotice count={form.assisted.size} />
         <Button type="submit" disabled={!canSubmit}>
           {t(pending ? 'generator.pending' : 'generator.submit')}
         </Button>

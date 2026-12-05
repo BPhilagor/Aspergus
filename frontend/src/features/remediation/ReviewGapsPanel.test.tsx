@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as remediationApi from '../../api/remediation';
 import type { Remediation, SkillStat } from '../../api/types';
 import i18n from '../../i18n';
+import { WithAssistant } from '../../test/WithAssistant';
 import { gapSkills } from './gaps';
 import { ReviewGapsPanel } from './ReviewGapsPanel';
 
@@ -51,15 +52,17 @@ function ReviewProbe() {
 
 function renderPanel(skills: SkillStat[]) {
   render(
-    <MemoryRouter initialEntries={['/sessions/12']}>
-      <Routes>
-        <Route
-          path="/sessions/:sessionId"
-          element={<ReviewGapsPanel sessionId={12} skills={skills} />}
-        />
-        <Route path="/reviews/:remediationId" element={<ReviewProbe />} />
-      </Routes>
-    </MemoryRouter>,
+    <WithAssistant>
+      <MemoryRouter initialEntries={['/sessions/12']}>
+        <Routes>
+          <Route
+            path="/sessions/:sessionId"
+            element={<ReviewGapsPanel sessionId={12} skills={skills} />}
+          />
+          <Route path="/reviews/:remediationId" element={<ReviewProbe />} />
+        </Routes>
+      </MemoryRouter>
+    </WithAssistant>,
   );
 }
 

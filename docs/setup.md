@@ -47,10 +47,10 @@ docker run --rm -it --device /dev/dri \
 ```
 
 Then set `PUBLICAI_BASE_URL=http://<address reachable from the backend>:8080/v1`, any non-empty
-`PUBLICAI_API_KEY`, both `LLM_MODEL_*` to the alias and a longer `LLM_TIMEOUT_SECONDS` (300).
+`PUBLICAI_API_KEY`, every `LLM_MODEL_*` to the alias and a longer `LLM_TIMEOUT_SECONDS` (300).
 Publish the port on the Docker bridge address (here `172.18.0.1`), not `127.0.0.1`, so that
 containers reach it without exposing it to the local network. Turn off "thinking" for
-reasoning models: it would use up the tutor's token budget. The model directory stays out of git.
+reasoning models: it would use up the assistant's token budget. The model directory stays out of git.
 
 ## Demo data (DEMO-01)
 

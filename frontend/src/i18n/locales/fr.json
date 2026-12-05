@@ -206,12 +206,6 @@
     "uploading": "Envoi…"
   },
   "tutor": {
-    "title": "Tuteur",
-    "intro": "Pose une question : le tuteur t'aide à trouver toi-même, sans donner la réponse.",
-    "questionLabel": "Ta question",
-    "placeholder": "Je ne comprends pas…",
-    "send": "Envoyer",
-    "thinking": "Le tuteur réfléchit…",
     "source": "Source : {{title}}, passage {{index}}",
     "openDocument": "Ouvrir le document",
     "sentToModel": "Ce qui a été envoyé au modèle",
@@ -363,5 +357,36 @@
     "requiredFor": "Essais pour valider {{skill}}",
     "save": "Enregistrer",
     "saving": "Enregistrement…"
+  },
+  "assistant": {
+    "title": "Assistant Apertus",
+    "open": "Ouvrir l'assistant",
+    "close": "Fermer l'assistant",
+    "intro": "Pose une question sur n'importe quelle page. L'assistant lit les données que tu vois, peut ouvrir une page ou préremplir un formulaire : tu vérifies et tu valides toi-même.",
+    "messageLabel": "Ton message",
+    "placeholder": "Écris ta demande…",
+    "send": "Envoyer",
+    "newConversation": "Nouvelle conversation",
+    "thinking": "L'assistant réfléchit…",
+    "status": {
+      "read_page": "Lecture de la page {{target}}…",
+      "search_course": "Recherche dans le cours : « {{target}} »…"
+    },
+    "action": {
+      "navigate": "Page ouverte : {{path}}",
+      "fill_form": "Formulaire prérempli : {{form}}"
+    },
+    "forms": {
+      "create_class": "Créer une classe",
+      "join_class": "Rejoindre une classe",
+      "create_session": "Créer une séance",
+      "generate_exercises": "Générer avec Apertus",
+      "skill_targets": "Compétences de la séance",
+      "review_gaps": "Revoir mes lacunes"
+    },
+    "assistedNotice": "✨ Prérempli par l'assistant : vérifie, corrige si besoin, puis valide toi-même.",
+    "exerciseHelpTitle": "Besoin d'aide ?",
+    "exerciseHelp": "L'assistant voit cet exercice et t'aide pas à pas, sans te donner la réponse.",
+    "askAboutExercise": "Demander à l'assistant"
   }
 }

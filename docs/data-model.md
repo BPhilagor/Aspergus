@@ -128,17 +128,27 @@ changed the default (the number of validated exercises of the skill in the sessi
 | index | int | Order in the document; citation label `doc:<document_id>#<index>` |
 | text | str | About 200–1200 characters |
 
-### `tutormessage`
+### `assistantconversation`
 | Column | Type | Notes |
 |---|---|---|
 | id | int PK | |
-| attempt_id | FK → attempt | cascade |
-| student_id | FK → user | cascade |
-| role | `student` \| `tutor` | |
-| content | str | As shown to the student (real names; only the sanitized text is sent to the model) |
-| citations | JSON list | Chunk labels cited in a tutor reply |
-| model | str, nullable | Model ID of a tutor reply |
-| prompt_version | str, nullable | e.g. `tutor_system@1` |
+| user_id | FK → user | cascade; the latest conversation is the current one |
+| created_at | datetime | |
+
+### `assistantmessage`
+| Column | Type | Notes |
+|---|---|---|
+| id | int PK | |
+| conversation_id | FK → assistantconversation | cascade |
+| user_id | FK → user | cascade |
+| role | `user` \| `assistant` | |
+| content | str | As shown to the user (real names; only the sanitized text is sent to the model) |
+| page_path | str (≤ 200) | Page the message was written on |
+| attempt_id | FK → attempt, nullable | Set next to an exercise: the tutor rules applied (TUT-06); cascade |
+| citations | JSON list | Chunk labels cited in a reply |
+| actions | JSON list | Checked actions of a reply (`navigate`, `fill_form`) |
+| model | str, nullable | Model ID of a reply |
+| prompt_version | str, nullable | e.g. `assistant_system@2` |
 | created_at | datetime | |
 
 ### `generationrun`
@@ -187,7 +197,7 @@ delete an older SQLite database (the `app-data` volume) to recreate the schema.
 | class_id | FK → classroom | cascade |
 | teacher_id | FK → user | cascade; unique with `kind` and `target_id` |
 | kind | `exercise` \| `tutor_reply` | |
-| target_id | int | Exercise id or tutor message id |
+| target_id | int | Exercise id or assistant message id (a reply written next to an exercise) |
 | rating | `up` \| `down` | |
 | comment | str ≤ 2000 | Teacher's comment or correction (pseudonymized at export) |
 | model, prompt_version | str, nullable | Provenance of the rated output |

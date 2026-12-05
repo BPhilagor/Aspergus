@@ -28,8 +28,7 @@ from app.services.sessions import (
     update_session,
 )
 from app.services.solving import next_exercise
-from app.services.tutor import ask_tutor
-from tests.factories import make_class, make_user, mcq_raw, numeric_raw
+from tests.factories import NO_PLAN, make_class, make_user, mcq_raw, numeric_raw, run_assistant
 from tests.llm.fakes import fake_client
 
 SETTINGS = Settings(llm_model_generation="apertus-gen-test", llm_model_chat="apertus-chat-test")
@@ -103,8 +102,19 @@ def test_tutor_reply_review_and_feedback(db: Session, tmp_path: Path) -> None:
     update_session(db, teacher, session_id, SessionUpdateRequest(published=True))
     attempt_id = next_exercise(db, student, session_id).attempt_id
     assert attempt_id is not None
-    llm, _ = fake_client(["Student_2, regarde les dénominateurs."])
-    ask_tutor(db, llm, SETTINGS, student=student, attempt_id=attempt_id, question="Je suis Léa")
+    llm, _ = fake_client([NO_PLAN, "Student_2, regarde les dénominateurs."])
+    run_assistant(
+        db,
+        llm,
+        SETTINGS,
+        student,
+        "Je suis Léa",
+        f"/sessions/{session_id}/play",
+        attempt_id=attempt_id,
+    )
+    run_assistant(
+        db, fake_client([NO_PLAN, "Hors exercice."])[0], SETTINGS, student, "?", "/classes"
+    )
 
     (review,) = list_tutor_replies(db, teacher, class_id)
     assert (review.student_name, review.question) == ("Léa Müller", "Je suis Léa")

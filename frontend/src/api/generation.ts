@@ -19,10 +19,7 @@ export function generateExercises(
   payload: GenerationPayload,
   onProgress: (progress: GenerationProgress) => void,
 ): Promise<GenerationResult> {
-  return postEventStream<GenerationResult>(
-    `/sessions/${sessionId}/generate/stream`,
-    payload,
-    PROGRESS_EVENT,
-    (data) => onProgress(data as GenerationProgress),
-  );
+  return postEventStream<GenerationResult>(`/sessions/${sessionId}/generate/stream`, payload, {
+    [PROGRESS_EVENT]: (data) => onProgress(data as GenerationProgress),
+  });
 }

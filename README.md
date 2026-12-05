@@ -1,8 +1,10 @@
 # Apertus Learning
 
 A learning platform for schools, built on **public AI infrastructure**: teachers create
-exercise sessions, and students solve them with a Socratic tutor powered by
-[Apertus](https://www.swiss-ai.org/apertus) through the Public AI Inference Utility.
+exercise sessions, and students solve them with help from a global assistant powered by
+[Apertus](https://www.swiss-ai.org/apertus) through the Public AI Inference Utility. The
+assistant reads the page, opens pages and prefills forms that the user checks and submits,
+and acts as a Socratic tutor next to an exercise.
 Student data stays in Switzerland and is pseudonymized before it reaches the model.
 
 Built for the Swiss {ai} Weeks Lausanne Hackathon (*Public AI* challenge).

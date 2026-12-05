@@ -5,6 +5,7 @@ import { ErrorMessage } from '../../components/ErrorMessage';
 import { Link } from 'react-router';
 import { classPath, JOIN_CODE_LENGTH } from '../../lib/constants';
 import { useAuth } from '../auth/authContext';
+import { SHARED_FORM_IDS } from '../assistant/formCatalog';
 import { SingleFieldForm } from './SingleFieldForm';
 import { useClasses } from './useClasses';
 
@@ -62,6 +63,8 @@ export function ClassesPage() {
       <aside>
         {isTeacher ? (
           <SingleFieldForm
+            formId={SHARED_FORM_IDS.createClass}
+            fieldName="name"
             title={t('classes.createTitle')}
             label={t('classes.nameLabel')}
             submitLabel={t('classes.create')}
@@ -69,6 +72,8 @@ export function ClassesPage() {
           />
         ) : (
           <SingleFieldForm
+            formId={SHARED_FORM_IDS.joinClass}
+            fieldName="join_code"
             title={t('classes.joinTitle')}
             label={t('classes.codeLabel')}
             submitLabel={t('classes.join')}

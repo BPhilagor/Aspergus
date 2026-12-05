@@ -206,12 +206,6 @@
     "uploading": "Uploading…"
   },
   "tutor": {
-    "title": "Tutor",
-    "intro": "Ask a question: the tutor helps you find it yourself, without giving the answer.",
-    "questionLabel": "Your question",
-    "placeholder": "I don't understand…",
-    "send": "Send",
-    "thinking": "The tutor is thinking…",
     "source": "Source: {{title}}, excerpt {{index}}",
     "openDocument": "Open the document",
     "sentToModel": "What was sent to the model",
@@ -363,5 +357,36 @@
     "requiredFor": "Attempts to validate {{skill}}",
     "save": "Save",
     "saving": "Saving…"
+  },
+  "assistant": {
+    "title": "Apertus assistant",
+    "open": "Open the assistant",
+    "close": "Close the assistant",
+    "intro": "Ask a question on any page. The assistant reads the data you see, can open a page or prefill a form: you check it and submit it yourself.",
+    "messageLabel": "Your message",
+    "placeholder": "Write your request…",
+    "send": "Send",
+    "newConversation": "New conversation",
+    "thinking": "The assistant is thinking…",
+    "status": {
+      "read_page": "Reading the page {{target}}…",
+      "search_course": "Searching the course: “{{target}}”…"
+    },
+    "action": {
+      "navigate": "Opened page: {{path}}",
+      "fill_form": "Prefilled form: {{form}}"
+    },
+    "forms": {
+      "create_class": "Create a class",
+      "join_class": "Join a class",
+      "create_session": "Create a session",
+      "generate_exercises": "Generate with Apertus",
+      "skill_targets": "Skills of the session",
+      "review_gaps": "Review my gaps"
+    },
+    "assistedNotice": "✨ Prefilled by the assistant: check it, correct it if needed, then submit it yourself.",
+    "exerciseHelpTitle": "Need help?",
+    "exerciseHelp": "The assistant sees this exercise and helps you step by step, without giving you the answer.",
+    "askAboutExercise": "Ask the assistant"
   }
 }

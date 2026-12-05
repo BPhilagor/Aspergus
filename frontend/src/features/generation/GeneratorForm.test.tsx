@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/client';
 import * as generationApi from '../../api/generation';
 import i18n from '../../i18n';
+import { WithAssistant } from '../../test/WithAssistant';
 import { GeneratorForm } from './GeneratorForm';
 
 vi.mock('../../api/generation');
@@ -37,7 +38,9 @@ describe('GeneratorForm', () => {
   it('sends the request and reports rejected templates and sources', async () => {
     vi.mocked(generationApi.generateExercises).mockResolvedValue(RESULT);
     const onGenerated = vi.fn().mockResolvedValue(undefined);
-    render(<GeneratorForm sessionId={3} language="fr" onGenerated={onGenerated} />);
+    render(<GeneratorForm sessionId={3} language="fr" onGenerated={onGenerated} />, {
+      wrapper: WithAssistant,
+    });
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Learning objectives'), 'Add fractions');
     await user.type(screen.getByLabelText('Skill tags (optional)'), 'Fractions.Addition, geo.area');
@@ -70,7 +73,9 @@ describe('GeneratorForm', () => {
         return new Promise(() => undefined);
       },
     );
-    render(<GeneratorForm sessionId={3} language="fr" onGenerated={vi.fn()} />);
+    render(<GeneratorForm sessionId={3} language="fr" onGenerated={vi.fn()} />, {
+      wrapper: WithAssistant,
+    });
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Learning objectives'), 'Add fractions');
     await user.click(screen.getByRole('button', { name: 'Generate' }));
@@ -81,7 +86,9 @@ describe('GeneratorForm', () => {
   });
 
   it('cannot be sent without objectives or types', async () => {
-    render(<GeneratorForm sessionId={3} language="fr" onGenerated={vi.fn()} />);
+    render(<GeneratorForm sessionId={3} language="fr" onGenerated={vi.fn()} />, {
+      wrapper: WithAssistant,
+    });
     const user = userEvent.setup();
     expect(screen.getByRole('button', { name: 'Generate' })).toBeDisabled();
     await user.type(screen.getByLabelText('Learning objectives'), 'Add fractions');
@@ -94,7 +101,9 @@ describe('GeneratorForm', () => {
     vi.mocked(generationApi.generateExercises).mockRejectedValue(
       new ApiError(503, { code: 'llm_unavailable', message: 'down', details: [] }),
     );
-    render(<GeneratorForm sessionId={3} language="fr" onGenerated={vi.fn()} />);
+    render(<GeneratorForm sessionId={3} language="fr" onGenerated={vi.fn()} />, {
+      wrapper: WithAssistant,
+    });
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Learning objectives'), 'Add fractions');
     await user.click(screen.getByRole('button', { name: 'Generate' }));

@@ -206,12 +206,6 @@
     "uploading": "Wird hochgeladen…"
   },
   "tutor": {
-    "title": "Tutor",
-    "intro": "Stell eine Frage: Der Tutor hilft dir, selbst auf die Lösung zu kommen, ohne sie zu verraten.",
-    "questionLabel": "Deine Frage",
-    "placeholder": "Ich verstehe nicht…",
-    "send": "Senden",
-    "thinking": "Der Tutor denkt nach…",
     "source": "Quelle: {{title}}, Abschnitt {{index}}",
     "openDocument": "Unterlage öffnen",
     "sentToModel": "Was an das Modell gesendet wurde",
@@ -363,5 +357,36 @@
     "requiredFor": "Versuche zum Bestehen von {{skill}}",
     "save": "Speichern",
     "saving": "Wird gespeichert…"
+  },
+  "assistant": {
+    "title": "Apertus-Assistent",
+    "open": "Assistenten öffnen",
+    "close": "Assistenten schliessen",
+    "intro": "Stelle auf jeder Seite eine Frage. Der Assistent liest die Daten, die du siehst, kann eine Seite öffnen oder ein Formular vorausfüllen: Du prüfst und sendest es selbst.",
+    "messageLabel": "Deine Nachricht",
+    "placeholder": "Schreib deine Anfrage…",
+    "send": "Senden",
+    "newConversation": "Neues Gespräch",
+    "thinking": "Der Assistent denkt nach…",
+    "status": {
+      "read_page": "Lese die Seite {{target}}…",
+      "search_course": "Suche im Kurs: «{{target}}»…"
+    },
+    "action": {
+      "navigate": "Geöffnete Seite: {{path}}",
+      "fill_form": "Vorausgefülltes Formular: {{form}}"
+    },
+    "forms": {
+      "create_class": "Klasse erstellen",
+      "join_class": "Klasse beitreten",
+      "create_session": "Sitzung erstellen",
+      "generate_exercises": "Mit Apertus generieren",
+      "skill_targets": "Kompetenzen der Sitzung",
+      "review_gaps": "Meine Lücken wiederholen"
+    },
+    "assistedNotice": "✨ Vom Assistenten vorausgefüllt: prüfe es, korrigiere bei Bedarf und sende es selbst.",
+    "exerciseHelpTitle": "Brauchst du Hilfe?",
+    "exerciseHelp": "Der Assistent sieht diese Aufgabe und hilft dir Schritt für Schritt, ohne dir die Lösung zu verraten.",
+    "askAboutExercise": "Den Assistenten fragen"
   }
 }

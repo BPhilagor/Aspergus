@@ -236,7 +236,7 @@ export interface CourseDocument {
   chunk_count: number;
 }
 
-/** A course excerpt cited by the tutor (`CitationOut`). */
+/** A course excerpt cited by the assistant or a reminder (`CitationOut`). */
 export interface Citation {
   citation: string;
   document_id: number;
@@ -245,30 +245,92 @@ export interface Citation {
   text: string;
 }
 
-/** A message of the tutor conversation (`TutorMessageOut`). */
-export interface TutorMessage {
-  id: number;
-  role: 'student' | 'tutor';
-  content: string;
-  citations: string[];
-  model: string | null;
-  created_at: string;
-}
-
 /** A sanitized message as sent to the model (`ChatMessage`). */
 export interface SentMessage {
   role: 'system' | 'user' | 'assistant';
   content: string;
 }
 
-/** A piece of a streamed tutor reply (`TutorDelta`, TUT-05). */
-export interface TutorDelta {
-  text: string;
+/** Kind of a shared form field (`FieldKind`), which decides how a filled value is checked. */
+export type FieldKind =
+  'text' | 'textarea' | 'number' | 'select' | 'multiselect' | 'boolean' | 'number_map';
+
+/** Value of a shared form field. */
+export type FieldValue = string | number | boolean | string[] | Record<string, number>;
+
+/** A field of a shared form, as described to the assistant (`FormFieldSpec`). */
+export interface FormFieldSpec {
+  name: string;
+  kind: FieldKind;
+  description?: string;
+  options?: string[];
+  minimum?: number;
+  maximum?: number;
+  value?: FieldValue;
 }
 
-/** The tutor's answer (`TutorReply`). */
-export interface TutorReply {
-  message: TutorMessage;
+/** A form the user and the assistant both fill (`SharedFormSpec`, AST-04). */
+export interface SharedFormSpec {
+  id: string;
+  title: string;
+  route: string;
+  mounted: boolean;
+  fields: FormFieldSpec[];
+}
+
+/** The page the user writes from (`PageIn`). */
+export interface AssistantPage {
+  path: string;
+  attempt_id: number | null;
+}
+
+/** Payload of `POST /api/assistant/stream` (`AssistantRequest`). */
+export interface AssistantRequest {
+  message: string;
+  page: AssistantPage;
+  forms: SharedFormSpec[];
+}
+
+/** Opens a page of the application (`NavigateAction`). */
+export interface NavigateAction {
+  type: 'navigate';
+  path: string;
+}
+
+/** Puts checked values in a shared form (`FillFormAction`). */
+export interface FillFormAction {
+  type: 'fill_form';
+  form: string;
+  values: Record<string, FieldValue>;
+}
+
+/** An action the assistant runs in the browser. */
+export type AssistantAction = NavigateAction | FillFormAction;
+
+/** Read-only tool used by the assistant's planner (`ToolName`). */
+export type AssistantTool = 'read_page' | 'search_course';
+
+/** The planner is using a tool (`AssistantStatus`). */
+export interface AssistantStatus {
+  tool: AssistantTool;
+  target: string;
+}
+
+/** A message of the assistant conversation (`AssistantMessageOut`). */
+export interface AssistantMessage {
+  id: number;
+  role: 'user' | 'assistant';
+  content: string;
+  page_path: string;
+  citations: string[];
+  actions: AssistantAction[];
+  model: string | null;
+  created_at: string;
+}
+
+/** The assistant's stored reply (`AssistantReply`). */
+export interface AssistantReply {
+  message: AssistantMessage;
   sources: Citation[];
   sent_to_model: SentMessage[];
 }

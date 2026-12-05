@@ -11,11 +11,31 @@ import { FeedbackPanel } from './FeedbackPanel';
 import { ReviewPanel } from './ReviewPanel';
 import { RestartControl } from './RestartControl';
 import { RoundOverview } from './RoundOverview';
-import { TutorPanel } from '../tutor/TutorPanel';
+import { useAssistant } from '../assistant/assistantContext';
+import { useAssistantAttempt } from '../assistant/useAssistantAttempt';
 import { ProgressBar } from './ProgressBar';
 import { usePlayer } from './usePlayer';
 
 const SLIDE_OFFSET_PX = 24;
+
+/** Invitation to ask the global assistant, which follows the tutor rules here (TUT-01, AST-01). */
+function ExerciseHelp() {
+  const { t } = useTranslation();
+  const { setOpen } = useAssistant();
+  return (
+    <aside className="flex flex-col gap-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+      <h2 className="text-lg font-semibold">{t('assistant.exerciseHelpTitle')}</h2>
+      <p className="text-sm text-slate-500">{t('assistant.exerciseHelp')}</p>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="self-start rounded-lg bg-accent px-4 py-2 font-semibold text-white hover:brightness-110"
+      >
+        ✨ {t('assistant.askAboutExercise')}
+      </button>
+    </aside>
+  );
+}
 
 /** Student exercise player: one exercise at a time with hints and feedback (UI-07). */
 export function PlayerPage() {
@@ -25,6 +45,7 @@ export function PlayerPage() {
   const { next, overview, result, hints, error, busy, answer, hint, proceed, restart } =
     usePlayer(sessionId);
   const [review, setReview] = useState<ExerciseStatus | null>(null);
+  useAssistantAttempt(next && !review ? next.attempt_id : null);
 
   if (!next) {
     return error ? (
@@ -139,9 +160,7 @@ export function PlayerPage() {
               <ErrorMessage error={error} />
             </motion.section>
           </AnimatePresence>
-          {next.attempt_id !== null && !review && (
-            <TutorPanel key={next.attempt_id} attemptId={next.attempt_id} />
-          )}
+          {next.attempt_id !== null && !review && <ExerciseHelp />}
         </div>
       )}
     </div>

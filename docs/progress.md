@@ -20,17 +20,21 @@ are tracked in [`specification.md`](specification.md).
     with progress, mastery evolution chart, skill choice for reviews and session documents.
   - Required attempts per skill set by the teacher, mastery over them, grey bars for missing
     attempts, evolution chart per stage (D-59, SES-07).
+  - **Global assistant** on every page (AST-01..06, D-60..D-62): planner with read-only tools,
+    page navigation and shared forms the user checks and submits; tutor rules on the player.
   - Benchmark script (`python -m app.bench.run`).
 - **Checks:**
-  - Backend: 229 tests; ruff and `mypy --strict` are clean.
-  - Frontend: 97 tests; ESLint, Prettier and `tsc` are clean.
+  - Backend: 240 tests; ruff and `mypy --strict` are clean.
+  - Frontend: 107 tests; ESLint, Prettier and `tsc` are clean.
   - `docker compose config -q` passes.
   - Non-LLM endpoints answer in < 6 ms at p95 (`architecture.md`).
-  - Every LLM feature works end to end against a **local OpenAI-compatible model**
-    (llama.cpp, Qwen 3.6 35B-A3B, see `setup.md`), but **not yet against Apertus** (no key).
+  - Every LLM feature worked end to end against a local OpenAI-compatible model (llama.cpp,
+    see `setup.md`); the assistant (planner + streamed reply) is tested against **Apertus**
+    through the Public AI key (2026-12-05). Generation, diagnosis and reminder not yet.
 - **In progress:** none.
-- **Next steps (all blocked on the key or a human):**
-  1. **Human:** provide `PUBLICAI_API_KEY` and run `docker compose up --build` (NFR-01, M0).
+- **Next steps:**
+  1. **Human:** test the global assistant in the browser (not checked visually by the agent),
+     and run `docker compose up --build` (NFR-01, M0).
   2. With the key:
      - ~~Check the request format and the streaming~~: done 2026-12-05, standard OpenAI SSE
        chunks, works end to end through the tutor.
@@ -42,6 +46,8 @@ are tracked in [`specification.md`](specification.md).
   3. Tune `generator_system` if the verifier pass rate is low; record the demo cache (DEMO-02).
   4. Pitch rehearsal and submission (M5, M6).
 - **Blockers:** no Docker daemon (by design).
+- **Schema:** `tutormessage` is gone (D-60); an existing database keeps the orphan table,
+  harmless; the new `assistant*` tables are created at startup.
 - **Notes:**
   - "Apertus Learning" is a placeholder name until Q-02 is settled.
   - In the agent container, use `npx -y npm@10 install` (npm 9 crashes, see `setup.md`).
@@ -208,3 +214,18 @@ When a question is answered, set its status to `Answered`, and record the answer
 - Public AI key received and set in `.env` (Apertus `v1.5-70b` generation, `v1.5-8b` chat).
   Tutor tested end to end against Apertus: streaming works (first token 0.4–0.6 s, reply
   ~6 s, 63 deltas), citation `doc:1#3` kept, Socratic reply in French (NFR-05 met).
+- User request: one global assistant instead of a chat box per page, able to read and
+  navigate the whole site and to fill forms shared with the user (D-60..D-62, AST-01..06).
+  Backend: `services/assistant.py` (planner JSON with `read_page` and `search_course`, checked
+  `navigate` / `fill_form` actions, streamed reply), `assistant_pages.py` (page data through
+  the services), `assistant_actions.py`, `site_map.py`; the tutor became the exercise rules
+  of the assistant; `tutormessage` and `/attempts/{id}/tutor*` removed; teacher review of
+  tutor replies reads `assistantmessage`. Frontend: `AssistantProvider` + dock in the layout,
+  `useSharedForm` on six forms (create/join class, create session, generator, required
+  attempts, review my gaps), filled fields marked until edited.
+- Tested against Apertus: teacher "prepare a session on percentages" fills the session
+  form; "go to the fractions session and prepare 4 easy MCQs" opens the editor and fills the
+  7 generator fields (6 s); a student insisting for the answer gets a Socratic step; "show
+  my progress" opens the session page. Prompts are cached per process: restart (or touch a
+  `.py` file with `--reload`) after editing a prompt.
+

@@ -1,19 +1,21 @@
 # LLM: Models, Agents, Prompts and Privacy
 
 > Code: `backend/app/llm/` (client, privacy, prompts, retrieval, structured
-> outputs) and the services that use it (`backend/app/services/tutor.py`).
+> outputs) and the services that use it (`backend/app/services/assistant.py`, `tutor.py`,
+> `generator.py`...).
 
 ## Models
 
 | Use | Setting | Default | Why |
 |---|---|---|---|
-| Tutor chat | `LLM_MODEL_CHAT` | `swiss-ai/apertus-v1.5-8b` | Latency matters in a conversation |
+| Assistant reply (and tutor) | `LLM_MODEL_CHAT` | `swiss-ai/apertus-v1.5-8b` | Latency matters in a conversation |
+| Assistant planner | `LLM_MODEL_AGENT` | `swiss-ai/apertus-v1.5-70b` | Reliable JSON plans; short outputs keep it under 1.5 s |
 | Generation, diagnosis | `LLM_MODEL_GENERATION` | `swiss-ai/apertus-v1.5-70b` | Quality matters more than speed |
 
 All models are served by the **Public AI Inference Utility**
 (`PUBLICAI_BASE_URL`, OpenAI-compatible `POST /chat/completions`). Model IDs come
-only from settings (D-08). The defaults are not measured yet (Q-05): the API key
-has not been tested in the agent environment.
+only from settings (D-08). Measured with the Public AI key on 2026-12-05: see the
+assistant section below.
 
 ## The single client (`app/llm/client.py`)
 
@@ -65,7 +67,10 @@ stored with every generated output, for the feedback dataset (FB-02).
 
 | Prompt | Version | Used by |
 |---|---|---|
-| `tutor_system` | 1 | Tutor rules: never give the answer, Socratic steps, cite `[doc:x#y]`, reply in the student's language |
+| `assistant_planner` | 2 | Planner of the assistant: tools, actions, pages and shared forms of the role; JSON only |
+| `assistant_system` | 2 | Assistant reply: never give an exercise answer, answer from the data given, describe the actions, cite `[doc:x#y]`, reply in the user's language |
+| `assistant_context` | 1 | Context of both calls: current page data, data read by tools, actions run, excerpts |
+| `tutor_exercise` | 1 | Exercise section on the player: Socratic tutor rules (under 80 words, progressive hints) |
 | `tutor_context` | 1 | Exercise, options, teacher hints, student status, course excerpts |
 | `diagnosis_system` | 1 | Diagnosis rules: only the given numbers, gaps with evidence, likely causes, one teaching suggestion, teacher's language, < 150 words |
 | `diagnosis_context` | 1 | Class statistics: skills, weak skills, misconceptions, repeated wrong answers, students with weak skills |
@@ -77,35 +82,50 @@ stored with every generated output, for the feedback dataset (FB-02).
 
 ## Agents
 
-### Tutor (`services/tutor.py`, TUT-01..04, TUT-06)
+### Global assistant (`services/assistant.py`, AST-01..06, TUT-01..06, D-60..D-62)
 
-`POST /api/attempts/{id}/tutor`:
+One assistant, on every page after login, replaces the per-page tutor box. A user has a
+current conversation (`assistantconversation`); "New conversation" starts another one and
+keeps the old messages. Each message (`POST /api/assistant/stream`) carries the page path,
+the attempt shown by the player (if any) and the **shared forms** of the user's role
+(catalog in `frontend/src/features/assistant/formCatalog.ts`; forms on the page carry their
+current values).
 
-1. Rebuild the student's exact instance from the attempt seed.
-2. **Retrieve** course excerpts with BM25 (see below). The query is the exercise
-   prompt, the skill words, the teacher's hints and the question. Hints and skills
-   are usually in the course language, which helps when the student asks in
-   another language.
-3. Build the messages: system rules (reply language = the student's preferred
-   language), context, the last 8 messages, then the question.
-4. **While the exercise is pending, the model never receives the solution or the
-   explanation**, and every number in the reply equal to the numeric solution is
-   replaced with `[…]` (TUT-02 guard). After the answer, the model receives the
-   expected answer and the explanation, so it can explain the mistake.
-5. Keep only citations of excerpts that were actually provided, store the
-   question and the reply (with model ID and prompt version), and return the
-   sources and the sanitized payload.
+1. **Context, built by code.** `read_page(path)` (`services/assistant_pages.py`) returns the
+   data the user sees on the current page, through the regular services, so the access
+   rules apply and student views never contain solutions. On the player, the **tutor rules**
+   apply: `services/tutor.py` rebuilds the exercise, without solution or explanation while it
+   is pending (TUT-06), and retrieves course excerpts (BM25) for the question. On another
+   session page, excerpts of that session's course are retrieved for the message.
+2. **Planner** (`assistant_planner` prompt, `LLM_MODEL_AGENT`, default Apertus 70B,
+   temperature 0.1). It answers JSON validated against `AgentStep` (with the usual two
+   validation retries): either a **read-only tool** — `read_page(path)` or
+   `search_course(session_id, query)` — or the final list of **actions**: `navigate(path)`
+   (one at most) and `fill_form(form, values)`. Tool results are fed back; at most 3 tool
+   calls, never the same call twice. An invalid plan means no action, not an error.
+3. **Action check** (`services/assistant_actions.py`): paths must be known pages
+   (`services/site_map.py`, mirror of the frontend routes); a fill keeps only the fields of
+   a form that was sent, with values coerced to the field kind (numbers clamped, options
+   matched, texts truncated). Pseudonyms in values are re-identified. The checked actions are
+   sent as an `actions` event **before** the reply, so the page changes while it is written.
+4. **Reply** (`assistant_system` + `assistant_context` prompts, `LLM_MODEL_CHAT`, Apertus 8B,
+   temperature 0.4, ≤ 400 tokens) is streamed with the same safe cutting as before (D-48):
+   names restored and, next to a pending exercise, numbers equal to the solution replaced
+   with `[…]`. Only citations of excerpts actually given are kept.
+5. The message and the reply are stored (`assistantmessage`, with page, attempt, actions,
+   citations, model and prompt version). Replies written next to an exercise are the
+   "tutor replies" teachers rate (FB-01).
 
-Temperature 0.4, at most 300 tokens per reply.
+**The assistant never submits a form** (D-61): the browser puts the values in the form,
+marks the fields it filled, and the user checks, corrects and submits. It never fills the
+answer of an exercise (planner rule, and the answer form is not shared).
 
-**Streaming (TUT-05).** The player uses `POST /api/attempts/{id}/tutor/stream`, which runs
-the same steps but sends the reply as server-sent events while the model writes it
-(`stream: true` upstream). Text is cut only after a whitespace that follows neither a digit
-nor a slash, so a number (`3 / 4`) or a pseudonym (`Student_12`) is never split: the
-redaction and the name restoration are applied per segment and give exactly the stored
-text (D-48). Transient failures are retried only before the first token; the log records
-`first_token_ms` and `latency_ms` (NFR-05). A cached response is replayed as one delta;
-streamed and plain calls share the cache.
+**Privacy.** Every planner and reply call goes through the pseudonymizer of all the user's
+classes (`user_pseudonymizer`). `sent_to_model` in the final event lists the messages of
+the last planner call and of the reply (PRIV-03).
+
+**Measured with Apertus (2026-12-05).** Planner call 0.7–1.5 s (70B), reply first token
+0.3–0.6 s (8B); a message with one tool call and actions takes 6–8 s in total.
 
 ### Generator and verifier (`services/generator.py`, `services/verifier.py`, GEN-01..05)
 
@@ -190,7 +210,7 @@ accounts. Record format (`dataset_version` 1):
 
 ```json
 {"dataset_version": 1, "kind": "tutor_reply", "model": "swiss-ai/apertus-v1.5-8b",
- "prompt_version": "tutor_system@1", "input": {"exercise": "...", "question": "..."},
+ "prompt_version": "assistant_system@2", "input": {"exercise": "...", "question": "..."},
  "output": "...", "rating": "down", "comment": "...", "correction": null, "date": "2026-12-04"}
 ```
 

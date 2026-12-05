@@ -2,12 +2,17 @@
 
 from typing import Any
 
+from pydantic import BaseModel
 from sqlmodel import Session
 
+from app.core.config import Settings
+from app.llm.client import LLMClient
 from app.models.classroom import Classroom
 from app.models.user import Language, User, UserRole
+from app.schemas.assistant import AssistantRequest
 from app.schemas.auth import RegisterRequest
 from app.schemas.session import SessionCreateRequest, SessionUpdateRequest
+from app.services.assistant import start_assistant_stream
 from app.services.auth import register_user
 from app.services.classes import create_class, join_class
 from app.services.sessions import add_exercises, create_session, parse_templates, update_session
@@ -78,3 +83,29 @@ def make_published_session(
     add_exercises(db, teacher, session.id, parse_templates(raws))
     update_session(db, teacher, session.id, SessionUpdateRequest(published=True))
     return session.id
+
+
+NO_PLAN = '{"tool": null, "actions": []}'
+"""Planner answer of the assistant that calls no tool and runs no action."""
+
+
+def run_assistant(  # noqa: PLR0917  # Test helper mirroring the request fields.
+    db: Session,
+    llm: LLMClient,
+    settings: Settings,
+    user: User,
+    message: str,
+    path: str,
+    *,
+    attempt_id: int | None = None,
+    forms: list[dict[str, object]] | None = None,
+) -> list[BaseModel]:
+    """Send a message to the assistant and collect every streamed item."""
+    request = AssistantRequest.model_validate(
+        {
+            "message": message,
+            "page": {"path": path, "attempt_id": attempt_id},
+            "forms": forms or [],
+        }
+    )
+    return list(start_assistant_stream(db, llm, settings, user=user, request=request))

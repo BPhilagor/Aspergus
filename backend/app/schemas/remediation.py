@@ -6,7 +6,7 @@ from typing import Final
 from pydantic import BaseModel, Field
 
 from app.llm.client import ChatMessage
-from app.schemas.tutor import CitationOut
+from app.schemas.citation import CitationOut
 
 MAX_REMEDIATION_SKILLS: Final[int] = 10
 

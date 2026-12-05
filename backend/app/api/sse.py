@@ -3,7 +3,7 @@
 import logging
 import queue
 import threading
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final
@@ -29,6 +29,8 @@ class StreamEvent(StrEnum):
 
     DELTA = "delta"
     PROGRESS = "progress"
+    STATUS = "status"
+    ACTIONS = "actions"
     DONE = "done"
     ERROR = "error"
 
@@ -51,8 +53,11 @@ def sse_response(
     *,
     final: type[BaseModel],
     partial: StreamEvent = StreamEvent.DELTA,
+    kinds: Mapping[type[BaseModel], StreamEvent] | None = None,
 ) -> StreamingResponse:
-    """Stream items as events: `final` instances are ``done``, others `partial`.
+    """Stream items as events: `final` instances are ``done``, others as `kinds` names them.
+
+    Items whose type is not in `kinds` are `partial` events.
 
     A domain error raised while streaming becomes an ``error`` event with the
     common error body, since the HTTP status is already sent.
@@ -61,6 +66,7 @@ def sse_response(
         items: Items produced by a service.
         final: Type of the last item.
         partial: Event name of the other items.
+        kinds: Event name of other item types, for streams that mix several.
 
     Returns:
         The streaming response.
@@ -69,7 +75,8 @@ def sse_response(
     def events() -> Iterator[str]:
         try:
             for item in items:
-                kind = StreamEvent.DONE if isinstance(item, final) else partial
+                named = (kinds or {}).get(type(item), partial)
+                kind = StreamEvent.DONE if isinstance(item, final) else named
                 yield format_event(kind, item)
         except DomainError as error:
             logger.warning("Stream failed: %s", error.code)

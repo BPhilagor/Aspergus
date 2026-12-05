@@ -3,13 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as solvingApi from '../../api/solving';
-import * as tutorApi from '../../api/tutor';
 import type { NextExercise, SessionOverview } from '../../api/types';
 import i18n from '../../i18n';
+import { WithAssistant } from '../../test/WithAssistant';
 import { PlayerPage } from './PlayerPage';
 
 vi.mock('../../api/solving');
-vi.mock('../../api/tutor');
 
 const PENDING: NextExercise = {
   done: false,
@@ -80,18 +79,19 @@ const ANSWERED: SessionOverview = {
 
 function renderPlayer() {
   render(
-    <MemoryRouter initialEntries={['/sessions/3/play']}>
-      <Routes>
-        <Route path="/sessions/:sessionId/play" element={<PlayerPage />} />
-      </Routes>
-    </MemoryRouter>,
+    <WithAssistant>
+      <MemoryRouter initialEntries={['/sessions/3/play']}>
+        <Routes>
+          <Route path="/sessions/:sessionId/play" element={<PlayerPage />} />
+        </Routes>
+      </MemoryRouter>
+    </WithAssistant>,
   );
 }
 
 describe('PlayerPage', () => {
   beforeEach(async () => {
     vi.resetAllMocks();
-    vi.mocked(tutorApi.fetchTutorMessages).mockResolvedValue([]);
     vi.mocked(solvingApi.fetchNextExercise).mockResolvedValue(PENDING);
     vi.mocked(solvingApi.fetchSessionOverview).mockResolvedValue(START);
     await i18n.changeLanguage('en');

@@ -11,7 +11,7 @@ from sqlmodel import Session, select
 
 from app.llm.retrieval import RetrievedChunk
 from app.models.document import Document, DocumentChunk
-from app.schemas.tutor import CitationOut
+from app.schemas.citation import CitationOut
 from app.services.documents import citation_for
 
 CITATION_PATTERN: Final[re.Pattern[str]] = re.compile(r"\[(doc:\d+#\d+)\]")

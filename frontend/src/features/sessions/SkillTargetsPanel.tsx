@@ -5,6 +5,10 @@ import type { Exercise } from '../../api/types';
 import { Button } from '../../components/Button';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { useAsync } from '../../lib/useAsync';
+import { AssistedNotice } from '../assistant/AssistantDock';
+import { assistedClasses } from '../assistant/assisted';
+import { catalogFields, SHARED_FORM_IDS } from '../assistant/formCatalog';
+import { useSharedForm } from '../assistant/useSharedForm';
 import { changedTargets, MAX_REQUIRED_ATTEMPTS, MIN_REQUIRED_ATTEMPTS } from './skillTargets';
 
 interface SkillTargetsPanelProps {
@@ -15,7 +19,8 @@ interface SkillTargetsPanelProps {
 
 /**
  * Summary of the skills of a session (D-59): for each one, the validated
- * exercises it has and how many attempts a student needs to validate it.
+ * exercises it has and how many attempts a student needs to validate it. The
+ * assistant can propose the numbers; the teacher saves them (AST-04).
  *
  * @param props - Session and its exercises.
  */
@@ -23,7 +28,14 @@ export function SkillTargetsPanel({ sessionId, exercises }: SkillTargetsPanelPro
   const { t } = useTranslation();
   const load = useCallback(() => fetchSkillTargets(sessionId), [sessionId]);
   const targets = useAsync(load);
-  const [draft, setDraft] = useState<Record<string, number>>({});
+  const skills = (targets.data ?? []).map((target) => target.skill);
+  const form = useSharedForm<{ required: Record<string, number> }>(
+    SHARED_FORM_IDS.skillTargets,
+    { required: {} },
+    () =>
+      catalogFields(SHARED_FORM_IDS.skillTargets).map((field) => ({ ...field, options: skills })),
+  );
+  const draft = form.values.required;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const { reload } = targets;
@@ -40,7 +52,7 @@ export function SkillTargetsPanel({ sessionId, exercises }: SkillTargetsPanelPro
     setError(null);
     try {
       await saveSkillTargets(sessionId, changes);
-      setDraft({});
+      form.reset({ required: {} });
       await reload();
     } catch (caught) {
       setError(caught);
@@ -89,18 +101,19 @@ export function SkillTargetsPanel({ sessionId, exercises }: SkillTargetsPanelPro
                       aria-label={t('skillTargets.requiredFor', { skill: target.skill })}
                       value={draft[target.skill] ?? target.required}
                       onChange={(event) =>
-                        setDraft((current) => ({
-                          ...current,
+                        form.setValue('required', {
+                          ...draft,
                           [target.skill]: event.target.valueAsNumber,
-                        }))
+                        })
                       }
-                      className="w-20 rounded-lg border border-slate-300 px-2 py-1 text-right"
+                      className={`w-20 rounded-lg border border-slate-300 px-2 py-1 text-right ${assistedClasses(form.assisted.has('required') && target.skill in draft)}`}
                     />
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+          <AssistedNotice count={form.assisted.size} />
           <Button type="submit" disabled={saving || changes.length === 0} className="self-end">
             {t(saving ? 'skillTargets.saving' : 'skillTargets.save')}
           </Button>

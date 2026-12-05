@@ -17,10 +17,10 @@
 │   │   ├── api/         # Thin routers, one per feature (auth ... stats, remediation),
 │   │   │                #   errors.py (error mapping), sse.py (server-sent events)
 │   │   ├── core/        # config, database, security, clock, logging, safe expressions
-│   │   ├── models/      # Tables: users, classes, sessions, attempts, documents, tutor,
+│   │   ├── models/      # Tables: users, classes, sessions, attempts, documents, assistant,
 │   │   │                #   generation runs, remediations
 │   │   ├── schemas/     # Pydantic I/O schemas and the exercise template format
-│   │   ├── services/    # Logic: sessions, solving, documents, citations, tutor, generator,
+│   │   ├── services/    # Logic: sessions, solving, documents, citations, assistant (+ pages, actions, site map, tutor rules), generator,
 │   │   │                #   verifier, stats, diagnosis, remediation, privacy...
 │   │   ├── llm/         # LLM client, privacy layer, prompts/, retrieval, structured outputs
 │   │   ├── demo/        # Demo content and seed script (python -m app.demo.seed, D-45)
@@ -31,7 +31,7 @@
 │   ├── src/
 │   │   ├── api/         # Typed fetch client and endpoint functions (types mirror backend)
 │   │   ├── components/  # Layout, Button, FormField, ErrorMessage, SentToModelDetails...
-│   │   ├── features/    # auth, classes, sessions, player, documents, tutor, generation,
+│   │   ├── features/    # auth, classes, sessions, player, documents, assistant, tutor (citations), generation,
 │   │   │                #   stats (dashboard, progress), remediation
 │   │   ├── i18n/        # i18next setup and FR/DE/IT/EN locales
 │   │   ├── lib/         # Constants and pure helpers
@@ -86,7 +86,9 @@ Teacher: documents + objectives
         round with the issues
 
 Student answers
-   ├──► [Tutor]: Socratic hints + citations of teacher chunks (BM25)
+   ├──► [Assistant] on every page: planner (read_page / search_course tools,
+   │      navigate + fill_form actions) → streamed reply; tutor rules next to an
+   │      exercise: Socratic hints + citations of teacher chunks (BM25)
    └──► attempts ──► [Diagnosis] ──► weak skills + misconceptions
                           ├──► teacher dashboard + class summary
                           └──► [Remediation]: theory reminder + targeted exercises
@@ -96,7 +98,7 @@ Attempts are grouped per **round** (D-54): the player serves one exercise per ro
 them with their status, and lets the student re-read the answered ones (D-55). Dashboards
 read a single session: the teacher's dashboard the one answered last by default (D-56), and
 the student's page the session they opened, including the reviews started from it (D-58).
-Course documents belong to a session, and the tutor, the generator and the reminder only
+Course documents belong to a session, and the assistant, the generator and the reminder only
 retrieve from that session's documents (a review uses its source session's). The diagnosis
 reads the whole history.
 
@@ -120,3 +122,26 @@ students and 111 answers, 20 requests each):
 
 All far below the 300 ms target. The tutor's time to first token is logged
 (`first_token_ms`) and still has to be measured with the real API.
+
+## Global assistant (D-60, D-61, D-62)
+
+`AssistantProvider` wraps the logged-in layout: it holds the conversation, the current
+path, the attempt shown by the player (`useAssistantAttempt`) and a **form registry**.
+Shared forms keep their state in `useSharedForm(id, initial)`, which registers the form
+while it is mounted; the assistant's `fill_form` actions go through the registry, are
+checked against the field kinds again, and mark the filled fields (violet ring and a
+notice) until the user edits them. A fill for a form of another page waits in the
+registry and is applied when that form appears after the `navigate` action. The backend
+side is described in `llm.md` (planner, tools, action checks, streamed reply).
+
+```
+Browser                                   Backend
+AssistantDock ─ message, page, forms ──►  /assistant/stream
+                                            ├─ read_page(current)  (services, access rules)
+                                            ├─ planner JSON ⇄ tools (read_page, search_course)
+              ◄── status events ───────────┤
+              ◄── actions (checked) ───────┤  check_actions (site map, form fields)
+navigate / fill shared forms               ├─ reply stream (tutor rules on the player)
+              ◄── delta events, done ──────┘  store assistantmessage
+```
+

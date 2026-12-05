@@ -8,26 +8,31 @@ import { ErrorMessage } from '../../components/ErrorMessage';
 import { LlmActivity } from '../../components/LlmActivity';
 import { reviewPath } from '../../lib/constants';
 import { useAsync } from '../../lib/useAsync';
+import { AssistedNotice } from '../assistant/AssistantDock';
+import { assistedClasses } from '../assistant/assisted';
+import { catalogFields, SHARED_FORM_IDS } from '../assistant/formCatalog';
+import { useSharedForm } from '../assistant/useSharedForm';
 import { gapSkills } from './gaps';
 import type { ReviewLocationState } from './RemediationPage';
 
 interface SkillChoiceProps {
   skills: string[];
-  selected: Set<string>;
+  selected: string[];
   onToggle: (skill: string) => void;
+  assisted: boolean;
 }
 
 /** Checkboxes of the skills to review. */
-function SkillChoice({ skills, selected, onToggle }: SkillChoiceProps) {
+function SkillChoice({ skills, selected, onToggle, assisted }: SkillChoiceProps) {
   const { t } = useTranslation();
   return (
-    <fieldset className="flex flex-col gap-1">
+    <fieldset className={`flex flex-col gap-1 rounded-lg ${assistedClasses(assisted)}`}>
       <legend className="mb-1 text-sm text-slate-600">{t('remediation.chooseSkills')}</legend>
       {skills.map((skill) => (
         <label key={skill} className="flex min-w-0 items-center gap-2 text-sm">
           <input
             type="checkbox"
-            checked={selected.has(skill)}
+            checked={selected.includes(skill)}
             onChange={() => onToggle(skill)}
             className="accent-accent"
           />
@@ -63,7 +68,8 @@ function PreviousReviews({ sessionId }: { sessionId: number }) {
 /**
  * "Review my gaps" for one session (REM-01): the student picks the skills to
  * review among those not mastered; the button is disabled when every skill is
- * mastered or none is selected.
+ * mastered or none is selected. The assistant can tick the skills; the student
+ * starts the review (AST-04).
  *
  * @param props.sessionId - Class session the review starts from.
  * @param props.skills - The student's results in that session.
@@ -72,17 +78,21 @@ export function ReviewGapsPanel({ sessionId, skills }: { sessionId: number; skil
   const { t } = useTranslation();
   const navigate = useNavigate();
   const gaps = gapSkills(skills);
-  const [selected, setSelected] = useState<Set<string>>(() => new Set(gaps));
+  const form = useSharedForm<{ skills: string[] }>(
+    SHARED_FORM_IDS.reviewGaps,
+    () => ({ skills: gaps }),
+    () => catalogFields(SHARED_FORM_IDS.reviewGaps).map((field) => ({ ...field, options: gaps })),
+  );
+  const selected = form.values.skills;
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const chosen = gaps.filter((skill) => selected.has(skill));
+  const chosen = gaps.filter((skill) => selected.includes(skill));
 
   function toggle(skill: string) {
-    setSelected((current) => {
-      const next = new Set(current);
-      if (!next.delete(skill)) next.add(skill);
-      return next;
-    });
+    form.setValue(
+      'skills',
+      selected.includes(skill) ? selected.filter((item) => item !== skill) : [...selected, skill],
+    );
   }
 
   async function review() {
@@ -102,12 +112,18 @@ export function ReviewGapsPanel({ sessionId, skills }: { sessionId: number; skil
     <section className="flex min-w-0 flex-col gap-3 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
       <h2 className="text-lg font-semibold">{t('remediation.start')}</h2>
       {gaps.length > 0 ? (
-        <SkillChoice skills={gaps} selected={selected} onToggle={toggle} />
+        <SkillChoice
+          skills={gaps}
+          selected={selected}
+          onToggle={toggle}
+          assisted={form.assisted.has('skills')}
+        />
       ) : (
         <p className="text-sm text-slate-500">
           {t(skills.length ? 'remediation.allMastered' : 'remediation.nothingYet')}
         </p>
       )}
+      <AssistedNotice count={form.assisted.size} />
       <ErrorMessage error={error} />
       <Button
         type="button"

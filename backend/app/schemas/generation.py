@@ -7,9 +7,9 @@ from pydantic import BaseModel, Field, field_validator
 
 from app.llm.client import ChatMessage
 from app.models.user import Language
+from app.schemas.citation import CitationOut
 from app.schemas.exercise import MAX_DIFFICULTY, MIN_DIFFICULTY, SKILL_PATTERN, ExerciseType
 from app.schemas.session import ExerciseOut
-from app.schemas.tutor import CitationOut
 
 MAX_OBJECTIVES_LENGTH: Final[int] = 1000
 MAX_GENERATED_EXERCISES: Final[int] = 10

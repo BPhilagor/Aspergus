@@ -15,6 +15,7 @@ DEFAULT_SESSION_TTL_HOURS: Final[int] = 168
 DEFAULT_PUBLICAI_BASE_URL: Final[str] = "https://api.publicai.co/v1"
 DEFAULT_GENERATION_MODEL: Final[str] = "swiss-ai/apertus-v1.5-70b"
 DEFAULT_CHAT_MODEL: Final[str] = "swiss-ai/apertus-v1.5-8b"
+DEFAULT_AGENT_MODEL: Final[str] = "swiss-ai/apertus-v1.5-70b"
 DEFAULT_LLM_TIMEOUT_SECONDS: Final[float] = 60.0
 DEFAULT_MAX_UPLOAD_BYTES: Final[int] = 10 * 1024 * 1024
 DEFAULT_LLM_MAX_RETRIES: Final[int] = 2
@@ -63,6 +64,7 @@ class Settings(BaseSettings):
     publicai_api_key: SecretStr = SecretStr("")
     llm_model_generation: str = DEFAULT_GENERATION_MODEL
     llm_model_chat: str = DEFAULT_CHAT_MODEL
+    llm_model_agent: str = DEFAULT_AGENT_MODEL
     llm_timeout_seconds: float = Field(default=DEFAULT_LLM_TIMEOUT_SECONDS, gt=0)
     llm_max_retries: int = Field(default=DEFAULT_LLM_MAX_RETRIES, ge=0)
     llm_retry_backoff_seconds: float = Field(default=DEFAULT_LLM_RETRY_BACKOFF_SECONDS, ge=0)

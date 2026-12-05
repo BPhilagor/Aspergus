@@ -72,9 +72,9 @@ prefix, for container healthchecks. FastAPI serves an OpenAPI explorer at `/docs
 | GET | `/classes/{id}/feedback` | owner teacher | | `Feedback[]`, own ratings |
 | GET | `/classes/{id}/tutor-replies` | owner teacher | | `TutorReplyReview[]`, 20 newest |
 | GET | `/classes/{id}/feedback/export` | owner teacher | | `application/x-ndjson` attachment, one anonymized record per rating (FB-03) |
-| GET | `/attempts/{id}/tutor` | attempt owner | | `TutorMessage[]` |
-| POST | `/attempts/{id}/tutor` | attempt owner | `{question}` (≤ 1000 chars) | `TutorReply`; see `llm.md` |
-| POST | `/attempts/{id}/tutor/stream` | attempt owner | `{question}` | `text/event-stream`: `delta` events `{text}`, then `done` with `TutorReply`, or `error` with the error body (TUT-05). Access errors are normal HTTP errors |
+| GET | `/assistant/messages` | any user | | `AssistantMessage[]` of the current conversation |
+| POST | `/assistant/conversations` | any user | | `204`; starts a new, empty conversation (old messages are kept) |
+| POST | `/assistant/stream` | any user | `AssistantRequest` | `text/event-stream`: `status` events `{tool, target}` while the planner reads, one `actions` event `{actions}` (checked), `delta` events `{text}`, then `done` with `AssistantReply`, or `error` with the error body (AST-01). An attempt that is not the student's is a normal `404` before streaming; see `llm.md` |
 | POST | `/sessions/{id}/generate` | owner teacher | `GenerationRequest` (`types` only `numeric` and `mcq`) | `201 GenerationOut`; `503 llm_unavailable` or `llm_invalid_output` when the model fails; see `llm.md` |
 | POST | `/sessions/{id}/generate/stream` | owner teacher | `GenerationRequest` | `text/event-stream`: `progress` events `GenerationProgress`, then `done` with `GenerationOut`, or `error` with the error body. Access errors are normal HTTP errors |
 
@@ -109,8 +109,13 @@ SessionOverview = { total, answered, correct, round_number,
                     // prompt/answer/expected/explanation stay null until the exercise is answered
 Document = { id, session_id, title, filename, kind: "pdf" | "md" | "txt", size_bytes, created_at, chunk_count }
 Chunk = { id, document_id, index, text, citation }          // citation: "doc:<document_id>#<index>"
-TutorMessage = { id, role: "student" | "tutor", content, citations: string[], model, created_at }
-TutorReply = { message: TutorMessage, sources: Citation[], sent_to_model: {role, content}[] }
+AssistantRequest = { message (≤ 1000 chars), page: { path, attempt_id: int | null }, forms: SharedForm[] (≤ 12) }
+SharedForm = { id, title, route, mounted, fields: { name, kind: "text" | "textarea" | "number" | "select"
+               | "multiselect" | "boolean" | "number_map", description?, options?, minimum?, maximum?, value? }[] }
+AssistantAction = { type: "navigate", path } | { type: "fill_form", form, values: {field: value} }
+AssistantMessage = { id, role: "user" | "assistant", content, page_path, citations: string[],
+                     actions: AssistantAction[], model, created_at }
+AssistantReply = { message: AssistantMessage, sources: Citation[], sent_to_model: {role, content}[] }
 Citation = { citation, document_id, document_title, index, text }
 SkillStat = { skill, attempts, correct, success_rate, mastery, level: "weak" | "developing" | "mastered",
               required,             // attempts needed to validate the skill (D-59)
@@ -196,4 +201,4 @@ A review is started from one class session, on skills the student chose among th
 mastered there. It creates a regular, published `ExerciseSession` that only its student can
 see: `GET /classes/{id}/sessions` never lists it, and other students get `404`. Its attempts
 are normal attempts; they count in the progress of the source session (REM-03, D-58), and
-its tutor uses the documents of the source session.
+the assistant uses the documents of the source session next to its exercises.
