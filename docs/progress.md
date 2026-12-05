@@ -241,4 +241,8 @@ When a question is answered, set its status to `Answered`, and record the answer
   and align navigations with forms. Checked against Apertus with a test student with gaps
   from `/classes`, `/classes/1` and `/sessions/1`: start, then resume, in every run after the
   guard.
+- Feedback: the teacher heatmap disagreed with the student's progress (Léa all green, the
+  teacher saw 0/100/0/0/100). Cause: the dashboard ignored answers given in reviews, which
+  the student's progress counts (D-58). Fixed (D-65); checked on the demo data: both views
+  now give 100 % on the five skills for Léa.
 

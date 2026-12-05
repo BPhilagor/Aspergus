@@ -154,7 +154,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 ### 3.9 Statistics and Diagnosis (STAT)
 | ID | Requirement | Prio | Status |
 |---|---|---|---|
-| STAT-01 | Per class: success rate per skill, and per student × skill (heatmap), scoped to one session (default: the one answered last) | P0 | DONE |
+| STAT-01 | Per class: success rate per skill, and per student × skill (heatmap), scoped to one session including the reviews started from it (default: the one answered last, D-65) | P0 | DONE |
 | STAT-02 | Per class: top weak skills and most frequent wrong answers or misconceptions | P0 | DONE |
 | STAT-03 | **Diagnosis agent:** produces a short natural-language summary of class gaps for the teacher | P1 | DONE |
 | STAT-04 | A student sees their own mastery per skill in a session and its evolution per stage (first pass, later rounds, reviews) | P0 | DONE |

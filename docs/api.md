@@ -175,8 +175,10 @@ caller returns `404`, so its existence is not leaked (CLS-04).
 - The teacher dashboard is **scoped to one session**: by default the class session
   containing the most recent answered attempt, or the `session_id` requested (D-56). The
   scope selects the attempts everything is computed from; `session_id` in the response says
-  which session was used (`null` when nothing was answered). It ignores the students'
-  **private remediation sessions** (D-44), which their session list never shows.
+  which session was used (`null` when nothing was answered). The students' **private
+  reviews** are never a scope of their own: their answers count in the session they were
+  started from, as in the student's progress (D-65), and an answer in a review makes that
+  source session the default.
 - A student's progress is **per session** (D-58): the attempts of the session plus those of
   the reviews they started from it. `evolution` gives, per skill, the mastery right after
   each attempt (same 5-attempt window), so its last value is the current mastery.

@@ -2,6 +2,11 @@
 
 Notable changes, newest first.
 
+## 2026-12-05: Consistent teacher heatmap
+- **Fix (D-65):** the teacher's mastery heatmap of a session now counts the answers of the
+  students' reviews of that session, so it shows the same mastery as the student's own
+  progress; a review answered last makes its session the default dashboard scope.
+
 ## 2026-12-05: Assistant navigation and formatting
 - **"Lance ma révision" works (D-64):** the assistant submits "review my gaps" with the
   skills not mastered, or reopens the unfinished review instead of creating another one.

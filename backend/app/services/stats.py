@@ -287,10 +287,13 @@ def wrong_answer_stats(
 def _class_attempts(db: Session, class_id: int, session_id: int | None) -> list[Attempt]:
     """Load the answered attempts of a class, oldest first.
 
+    A session's attempts include those of the reviews started from it, as in the
+    student's own progress, so both views show the same mastery (D-58).
+
     Args:
         db: Database session.
         class_id: Class identifier (authorization is the caller's job).
-        session_id: Restrict to one session; `None` keeps every session.
+        session_id: Restrict to one session and its reviews; `None` keeps every session.
 
     Returns:
         The attempts.
@@ -302,14 +305,18 @@ def _class_attempts(db: Session, class_id: int, session_id: int | None) -> list[
         .order_by(col(Attempt.answered_at), col(Attempt.id))
     )
     if session_id is not None:
-        statement = statement.where(Attempt.session_id == session_id)
+        reviews = select(Remediation.session_id).where(Remediation.source_session_id == session_id)
+        statement = statement.where(
+            or_(col(Attempt.session_id) == session_id, col(Attempt.session_id).in_(reviews))
+        )
     return list(db.exec(statement).all())
 
 
 def _latest_answered_session(db: Session, class_id: int) -> int | None:
     """Class session that holds the most recent answered attempt of the class.
 
-    The students' private remediation sessions are ignored (D-44).
+    An answer in a student's private review counts for the session the review
+    comes from, which the teacher's session list shows (D-44, D-58).
 
     Args:
         db: Database session.
@@ -319,13 +326,11 @@ def _latest_answered_session(db: Session, class_id: int) -> int | None:
         The session identifier, or `None` when nothing was answered yet.
     """
     statement = (
-        select(Attempt.session_id)
+        select(func.coalesce(Remediation.source_session_id, Attempt.session_id))
+        .select_from(Attempt)
         .join(ExerciseSession, col(ExerciseSession.id) == col(Attempt.session_id))
-        .where(
-            ExerciseSession.class_id == class_id,
-            col(Attempt.answered_at).is_not(None),
-            col(Attempt.session_id).not_in(select(Remediation.session_id)),
-        )
+        .outerjoin(Remediation, col(Remediation.session_id) == col(Attempt.session_id))
+        .where(ExerciseSession.class_id == class_id, col(Attempt.answered_at).is_not(None))
         .order_by(col(Attempt.answered_at).desc(), col(Attempt.id).desc())
         .limit(1)
     )

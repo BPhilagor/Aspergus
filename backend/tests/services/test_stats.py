@@ -303,7 +303,7 @@ def test_class_stats_are_empty_before_any_answer(db: Session) -> None:
     assert (stats.session_id, stats.answered, stats.skills) == (None, 0, [])
 
 
-def test_class_stats_default_ignores_private_review_sessions(db: Session) -> None:
+def test_class_stats_count_reviews_in_their_source_session(db: Session) -> None:
     teacher, student, classroom, ids = setup_class(db)
     review_id, numeric_id = second_session(db, teacher, classroom)
     add_attempt(db, student, ids[0], "fractions.addition", answer="1", correct=True)
@@ -330,7 +330,10 @@ def test_class_stats_default_ignores_private_review_sessions(db: Session) -> Non
     )
     db.commit()
     assert classroom.id is not None
-    assert (class_stats(db, teacher, classroom.id).session_id,) == (1,)
+    stats = class_stats(db, teacher, classroom.id)
+    assert (stats.session_id, stats.answered) == (1, 2)
+    (dashboard,) = (s for s in stats.students if s.student_id == student.id)
+    assert [(s.skill, s.attempts) for s in dashboard.skills] == [("fractions.addition", 2)]
     assert student.id is not None
     assert len(student_session_attempts(db, student.id, 1)) == 2
     assert [a.session_id for a in student_session_attempts(db, student.id, review_id)] == [
