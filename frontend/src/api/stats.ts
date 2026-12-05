@@ -38,12 +38,16 @@ export function fetchSessionProgress(sessionId: number): Promise<SessionProgress
 }
 
 /**
- * Asks the diagnosis agent for a short summary of the class gaps (STAT-03).
+ * Asks the diagnosis agent for a short summary of the class gaps (STAT-03),
+ * on the same scope as the dashboard.
  *
  * @param classId - Class identifier.
+ * @param sessionId - Session to analyse; `null` uses the session answered most recently.
  * @returns The summary, the model ID and the sanitized payload.
- * @throws {ApiError} When the class has no answers yet or the model is unavailable.
+ * @throws {ApiError} When the scope has no answers yet or the model is unavailable.
  */
-export function diagnoseClass(classId: number): Promise<Diagnosis> {
-  return apiRequest<Diagnosis>(`/classes/${classId}/diagnosis`, { method: 'POST' });
+export function diagnoseClass(classId: number, sessionId: number | null): Promise<Diagnosis> {
+  return apiRequest<Diagnosis>(`/classes/${classId}/diagnosis${sessionQuery(sessionId)}`, {
+    method: 'POST',
+  });
 }

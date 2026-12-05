@@ -46,7 +46,18 @@ def session_progress(session_id: int, db: DbSession, student: CurrentStudent) ->
 
 @router.post("/classes/{class_id}/diagnosis")
 def diagnose_class(
-    class_id: int, db: DbSession, teacher: CurrentTeacher, settings: AppSettings, llm: LLM
+    class_id: int,
+    db: DbSession,
+    teacher: CurrentTeacher,
+    settings: AppSettings,
+    llm: LLM,
+    session_id: int | None = Query(default=None, description="Restrict to one session"),
 ) -> DiagnosisOut:
-    """Ask the diagnosis agent for a short summary of the class gaps (STAT-03)."""
-    return diagnosis_service.diagnose_class(db, llm, settings, teacher=teacher, class_id=class_id)
+    """Ask the diagnosis agent for a short summary of the class gaps (STAT-03).
+
+    Uses the same scope as the dashboard: without `session_id`, the session answered
+    most recently (D-67).
+    """
+    return diagnosis_service.diagnose_class(
+        db, llm, settings, teacher=teacher, class_id=class_id, scope=_scope(session_id)
+    )

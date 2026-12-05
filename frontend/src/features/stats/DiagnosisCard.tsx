@@ -9,11 +9,20 @@ import { LlmActivity } from '../../components/LlmActivity';
 import { SentToModelDetails } from '../../components/SentToModelDetails';
 
 /**
- * On-demand summary of class gaps written by Apertus from the statistics (STAT-03).
+ * On-demand summary of class gaps written by Apertus from the statistics of the
+ * session shown on the dashboard (STAT-03, D-67). Give it a `key` per session so a
+ * summary of another session is never left on screen.
  *
  * @param props.classId - Class identifier.
+ * @param props.sessionId - Session to analyse, or `null` for the one answered most recently.
  */
-export function DiagnosisCard({ classId }: { classId: number }) {
+export function DiagnosisCard({
+  classId,
+  sessionId,
+}: {
+  classId: number;
+  sessionId: number | null;
+}) {
   const { t } = useTranslation();
   const [diagnosis, setDiagnosis] = useState<Diagnosis | null>(null);
   const [pending, setPending] = useState(false);
@@ -23,7 +32,7 @@ export function DiagnosisCard({ classId }: { classId: number }) {
     setPending(true);
     setError(null);
     try {
-      setDiagnosis(await diagnoseClass(classId));
+      setDiagnosis(await diagnoseClass(classId, sessionId));
     } catch (caught) {
       setError(caught);
     } finally {

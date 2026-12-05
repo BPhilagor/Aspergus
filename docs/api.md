@@ -62,7 +62,7 @@ prefix, for container healthchecks. FastAPI serves an OpenAPI explorer at `/docs
 | GET | `/documents/{id}/chunks` | whoever can see its session | | `Chunk[]` with their citation labels |
 | DELETE | `/documents/{id}` | owner teacher | | `204`, file removed |
 | GET | `/classes/{id}/stats` | owner teacher | `session_id?` (else the session answered most recently) | `ClassStats` (STAT-01, 02); `404` when that session is not in the class |
-| POST | `/classes/{id}/diagnosis` | owner teacher | | `Diagnosis`; `422` if the class has no answers (no model call), `503` if the model fails (STAT-03) |
+| POST | `/classes/{id}/diagnosis` | owner teacher | query `session_id?` | `Diagnosis` on the dashboard's scope (D-67); `422` if the scope has no answers (no model call), `404` if the session is not in the class, `503` if the model fails (STAT-03) |
 | GET | `/sessions/{id}/skills` | owner teacher | | `SkillTarget[]`: every skill of a validated exercise with the attempts needed to validate it (D-59) |
 | PUT | `/sessions/{id}/skills` | owner teacher | `{targets: {skill, required}[]}` (`required` 1–30) | `SkillTarget[]`; `422` for a skill without validated exercise in the session |
 | GET | `/sessions/{id}/progress` | member student, published | | `SessionProgress`: status, own mastery per skill and its evolution in the session and the reviews started from it (STAT-04, D-58) |
@@ -192,7 +192,8 @@ caller returns `404`, so its existence is not leaked (CLS-04).
   each attempt (same 5-attempt window), so its last value is the current mastery.
 - **Status** of a session for a student (D-58): `not_done` until one round has every
   exercise answered; then `done` if every skill is mastered, else `to_review`.
-- The diagnosis passes the **`all` scope**: it analyses the full history.
+- The diagnosis uses the **same scope as the dashboard** (D-67): `session_id`, or the
+  session answered most recently.
 - Only **answered** attempts inside the scope count.
 - Attempt score: `0` if wrong; if correct, `1 − 0.15 × hints used`, at least `0.5`.
 - **Mastery** of a student on a skill = sum of the scores of their last `required` attempts
@@ -200,7 +201,7 @@ caller returns `404`, so its existence is not leaked (CLS-04).
   enough exercises are solved, and it rises after remediation (REM-03). `required` is set
   per skill by the teacher in each session; by default it is the number of validated
   exercises of the skill in the session (a review uses its source session's values). Outside
-  one session (the diagnosis), it is 5. **Success rate** = correct / all attempts.
+  one session, it is 5. **Success rate** = correct / all attempts.
 - **Evolution** (D-59): one stage per round of the session (round 1 is the first pass over
   every skill) and per review, in the order the student answered them; each value counts the
   attempts of that stage and the earlier ones.

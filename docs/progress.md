@@ -259,3 +259,12 @@ When a question is answered, set its status to `Answered`, and record the answer
 - Feedback: the session editor was messy. The generator and the add form are now two tabs of
   one card on the left of the exercise list, and file pickers are visible buttons. Not yet
   checked in a browser by a human.
+- Feedback: the dashboard's AI summary ignored the selected session. Cause: the diagnosis was
+  pinned to the full-history scope (D-56). It now takes the dashboard's scope (D-67);
+  regression tests on the API and the service. `AuthProvider.test.tsx` failed once in three
+  runs without related changes: flaky, not investigated yet.
+- Feedback: on the "Patate" session (1 student of 21 answered) the summary called the class
+  good. Diagnosis prompts v2 add participation and per-student results. Checked against
+  Apertus on the dev data: "Patate" now leads with "un seul étudiant sur 21" (an earlier
+  wording made it say "two": it read `Student_2` as a count); the fraction session (21
+  students) still cites the weakest skills and names students to help.

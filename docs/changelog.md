@@ -2,6 +2,17 @@
 
 Notable changes, newest first.
 
+## 2026-12-05: Diagnosis follows the selected session
+- **Fix (STAT-03, D-67):** the AI summary on the class dashboard always analysed the whole
+  history, whatever session was selected. It now analyses the session shown on the
+  dashboard (`POST /classes/{id}/diagnosis?session_id=`), and a summary is cleared when the
+  teacher picks another session.
+- **Diagnosis prompt v2:** the model now gets participation (how many students answered and
+  who has not started), how many students each class figure covers, and every answering
+  student's results per skill. Before, one student out of 21 with full marks read as "the
+  class masters the skill"; the summary now leads with participation. It also explains that
+  mastery above the success rate means early mistakes corrected, not hesitation.
+
 ## 2026-12-05: Tidier session editor
 - **Session editor (UI-03):** "Generate with Apertus" and "Add exercises" now share one card
   with two tabs (keyboard arrows supported; a half-filled form survives a tab switch, and the

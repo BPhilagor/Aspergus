@@ -20,9 +20,9 @@ describe('DiagnosisCard', () => {
       prompt_version: 'diagnosis_system@1',
       sent_to_model: [{ role: 'user', content: 'Student_2: fractions.comparison' }],
     });
-    render(<DiagnosisCard classId={4} />);
+    render(<DiagnosisCard classId={4} sessionId={7} />);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Analyse the class' }));
-    expect(statsApi.diagnoseClass).toHaveBeenCalledWith(4);
+    expect(statsApi.diagnoseClass).toHaveBeenCalledWith(4, 7);
     expect(await screen.findByText('Léa confuses denominators.')).toBeInTheDocument();
     expect(screen.getByText(/apertus-v1.5-70b/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Analyse again' })).toBeEnabled();

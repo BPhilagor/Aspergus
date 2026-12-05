@@ -1,7 +1,11 @@
+import json
+
 from fastapi.testclient import TestClient
 
+from app.llm.client import get_llm_client
 from tests.conftest import register
 from tests.factories import mcq_raw
+from tests.llm.fakes import fake_client
 
 
 def test_stats_endpoints_follow_the_solving_flow(client: TestClient) -> None:
@@ -95,3 +99,21 @@ def test_teacher_sets_the_attempts_required_per_skill(client: TestClient) -> Non
     assert client.put(url, json=too_many).status_code == 422
     unknown = {"targets": [{"skill": "nope", "required": 2}]}
     assert client.put(url, json=unknown).status_code == 422
+
+
+def test_diagnosis_analyses_the_selected_session(client: TestClient) -> None:
+    llm, transport = fake_client(["Summary of the latest.", "Summary of the first."])
+    client.app.dependency_overrides[get_llm_client] = lambda: llm  # type: ignore[attr-defined]
+    register(client, "t@x.ch", "teacher")
+    class_id = client.post("/api/classes", json={"name": "5A"}).json()["id"]
+    first = solved_session(client, class_id, "a1@x.ch", "b")
+    solved_session(client, class_id, "a2@x.ch", "a")
+
+    latest = client.post(f"/api/classes/{class_id}/diagnosis")
+    assert latest.status_code == 200, latest.text
+    scoped = client.post(f"/api/classes/{class_id}/diagnosis?session_id={first}")
+    assert scoped.json()["summary"] == "Summary of the first."
+    sent_latest, sent_first = (json.dumps(p) for p in transport.payloads)
+    assert "fractions.bigger_denominator" not in sent_latest
+    assert "fractions.bigger_denominator" in sent_first
+    assert client.post(f"/api/classes/{class_id}/diagnosis?session_id=999").status_code == 404

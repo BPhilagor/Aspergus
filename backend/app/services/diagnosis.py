@@ -16,10 +16,10 @@ from app.llm.constants import LANGUAGE_NAMES
 from app.llm.prompts import load_prompt
 from app.models.user import User
 from app.schemas.diagnosis import DiagnosisOut
-from app.schemas.stats import ClassStats, MasteryLevel
+from app.schemas.stats import ClassStats, StudentStats
 from app.services.exceptions import InvalidInputError
 from app.services.privacy import class_pseudonymizer
-from app.services.stats import StatsScope, class_stats
+from app.services.stats import StatsFilter, StatsScope, class_stats
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +29,8 @@ SYSTEM_PROMPT: Final[str] = "diagnosis_system"
 CONTEXT_PROMPT: Final[str] = "diagnosis_context"
 PERCENT: Final[int] = 100
 NONE: Final[str] = "(none)"
+MAX_LISTED_ABSENT: Final[int] = 8
+"""Above this many students without answers, only their number is given."""
 
 
 def _lines(items: list[str]) -> str:
@@ -43,8 +45,68 @@ def _lines(items: list[str]) -> str:
     return "\n".join(f"- {item}" for item in items) or NONE
 
 
+def _class_skill_lines(stats: ClassStats) -> list[str]:
+    """Describe the class results per skill, with how many students they cover.
+
+    Args:
+        stats: Class statistics computed by code.
+
+    Returns:
+        One line per skill.
+    """
+    class_size = len(stats.students)
+    lines = []
+    for skill in stats.skills:
+        tried = sum(
+            1 for student in stats.students if any(s.skill == skill.skill for s in student.skills)
+        )
+        lines.append(
+            f"{skill.skill}: mastery {round(skill.mastery * PERCENT)}, success "
+            f"{round(skill.success_rate * PERCENT)}%, {skill.attempts} attempts, "
+            f"answered by {tried} of {class_size} students"
+        )
+    return lines
+
+
+def _student_line(student: StudentStats, class_skills: list[str]) -> str:
+    """Describe one student's results per skill and the skills they have not tried.
+
+    Args:
+        student: The student's results; they answered at least once.
+        class_skills: Skill tags of the class results, in order.
+
+    Returns:
+        The student's line.
+    """
+    results = [
+        f"{s.skill}: {s.level.value}, mastery {round(s.mastery * PERCENT)}, "
+        f"{s.correct}/{s.attempts} correct"
+        for s in student.skills
+    ]
+    tried = {s.skill for s in student.skills}
+    untried = [skill for skill in class_skills if skill not in tried]
+    return (
+        f"{student.display_name} (answers: {student.answered}): {'; '.join(results)}. "
+        f"Not tried: {', '.join(untried) or NONE}"
+    )
+
+
+def _absent_text(absent: list[str]) -> str:
+    """List the students without answers, or only count them when they are many.
+
+    Args:
+        absent: Names of the students who have not answered.
+
+    Returns:
+        The rendered list or count.
+    """
+    if len(absent) > MAX_LISTED_ABSENT:
+        return f"{len(absent)} students (too many to name: most of the class has not started)"
+    return _lines(absent)
+
+
 def diagnosis_context(stats: ClassStats) -> str:
-    """Describe the class statistics for the model.
+    """Describe the class statistics for the model, student by student.
 
     Args:
         stats: Class statistics computed by code.
@@ -52,11 +114,6 @@ def diagnosis_context(stats: ClassStats) -> str:
     Returns:
         The rendered context message.
     """
-    skills = [
-        f"{s.skill}: mastery {round(s.mastery * PERCENT)}, success "
-        f"{round(s.success_rate * PERCENT)}%, {s.attempts} attempts"
-        for s in stats.skills
-    ]
     misconceptions = [
         f"{m.misconception} (skill {m.skill}): {m.count} times, {m.students} students"
         for m in stats.misconceptions
@@ -65,25 +122,35 @@ def diagnosis_context(stats: ClassStats) -> str:
         f'"{w.answer}" given {w.count} times to: {w.prompt} (skill {w.skill})'
         for w in stats.wrong_answers
     ]
-    students = []
-    for student in stats.students:
-        weak = [s.skill for s in student.skills if s.level == MasteryLevel.WEAK]
-        if weak:
-            students.append(f"{student.display_name}: {', '.join(weak)}")
+    participants = [s for s in stats.students if s.answered > 0]
+    absent = [s.display_name for s in stats.students if s.answered == 0]
+    class_skills = [s.skill for s in stats.skills]
     return load_prompt(CONTEXT_PROMPT).render(
+        class_size=str(len(stats.students)),
+        participants=str(len(participants)),
+        participant_names=", ".join(s.display_name for s in participants) or NONE,
+        absent=_absent_text(absent),
         answered=str(stats.answered),
-        skills=_lines(skills),
+        skills=_lines(_class_skill_lines(stats)),
         weak_skills=", ".join(stats.weak_skills) or NONE,
         misconceptions=_lines(misconceptions),
         wrong_answers=_lines(wrong),
-        students=_lines(students),
+        students=_lines([_student_line(s, class_skills) for s in participants]),
     )
 
 
 def diagnose_class(
-    db: Session, llm: LLMClient, settings: Settings, *, teacher: User, class_id: int
+    db: Session,
+    llm: LLMClient,
+    settings: Settings,
+    *,
+    teacher: User,
+    class_id: int,
+    scope: StatsFilter = StatsScope.LATEST,
 ) -> DiagnosisOut:
     """Summarize the gaps of a class in the teacher's language.
+
+    The statistics are those of the dashboard scope the teacher is looking at (D-67).
 
     Args:
         db: Database session.
@@ -91,16 +158,17 @@ def diagnose_class(
         settings: Settings (generation model ID).
         teacher: Current user; must own the class.
         class_id: Class identifier.
+        scope: Sessions to analyse, by default the class session answered most recently.
 
     Returns:
         The summary with real names restored, and the sanitized payload.
 
     Raises:
-        InvalidInputError: If the class has no answers yet (no model call).
+        InvalidInputError: If the scope has no answers yet (no model call).
     """
-    stats = class_stats(db, teacher, class_id, scope=StatsScope.ALL)
+    stats = class_stats(db, teacher, class_id, scope=scope)
     if stats.answered == 0:
-        raise InvalidInputError("The class has no answers to analyse yet")
+        raise InvalidInputError("The class has no answers to analyse in this scope yet")
     system = load_prompt(SYSTEM_PROMPT).render(language=LANGUAGE_NAMES[teacher.language])
     messages = [
         ChatMessage(role=ChatRole.SYSTEM, content=system),
@@ -114,7 +182,9 @@ def diagnose_class(
         DIAGNOSIS_TEMPERATURE,
         DIAGNOSIS_MAX_TOKENS,
     )
-    logger.info("Diagnosed class_id=%s model=%s", class_id, result.model)
+    logger.info(
+        "Diagnosed class_id=%s session_id=%s model=%s", class_id, stats.session_id, result.model
+    )
     return DiagnosisOut(
         summary=privacy.reidentify(result.content.strip()),
         model=result.model,

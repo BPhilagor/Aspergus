@@ -91,7 +91,11 @@ export function ClassDashboardPage() {
               </ul>
             )}
           </Card>
-          <DiagnosisCard classId={classId} />
+          <DiagnosisCard
+            key={data.session_id ?? 'latest'}
+            classId={classId}
+            sessionId={data.session_id}
+          />
           <Card title={t('stats.heatmap')}>
             <Heatmap skills={data.skills} students={data.students} />
           </Card>

@@ -74,8 +74,8 @@ stored with every generated output, for the feedback dataset (FB-02).
 | `assistant_done` | 2 | Note after the user's message when actions ran: report them in the reply language, never say it cannot act |
 | `tutor_exercise` | 1 | Exercise section on the player: Socratic tutor rules (under 80 words, progressive hints) |
 | `tutor_context` | 1 | Exercise, options, teacher hints, student status, course excerpts |
-| `diagnosis_system` | 1 | Diagnosis rules: only the given numbers, gaps with evidence, likely causes, one teaching suggestion, teacher's language, < 150 words |
-| `diagnosis_context` | 1 | Class statistics: skills, weak skills, misconceptions, repeated wrong answers, students with weak skills |
+| `diagnosis_system` | 2 | Diagnosis rules: only the given numbers; participation first, no judgment of the class from a few students; mastery vs success rate; gaps with evidence, likely causes, one teaching suggestion, students to help; teacher's language, < 150 words |
+| `diagnosis_context` | 2 | Participation (who answered, who has not), class skills with the number of students behind each, weak skills, misconceptions, repeated wrong answers, every answering student's results per skill and untried skills |
 | `remediation_system` | 1 | Reminder rules: rule + worked example per skill, explain typical mistakes, cite excerpts, student's language, < 180 words |
 | `remediation_context` | 1 | Skills, the student's misconceptions, example prompts and hints of the practice exercises, course excerpts |
 | `generator_system` | 2 | Generator rules and the format reference (`exercise_format_reference.txt`, a raw asset inserted with `load_prompt_asset`, so its JSON braces are not placeholders) |
@@ -198,7 +198,11 @@ engine computes it (NFR-04, D-10). The privacy layer covers the teacher's object
 
 `POST /api/classes/{id}/diagnosis`, model `LLM_MODEL_GENERATION`, temperature 0.3, at most
 400 tokens. The statistics are computed by code (`services/stats.py`, D-41); the model only
-puts them into words for the teacher, in the teacher's language. Student names go through
+puts them into words for the teacher, in the teacher's language. The scope is the session
+shown on the dashboard (D-67). The context starts with participation, written as a sentence
+("1 student(s) out of 21") so a pseudonym such as `Student_2` is not read as a count; absent
+students are named up to 8, then only counted. Every student who answered gets a line with
+their level, mastery and correct/attempts per skill. Student names go through
 the class pseudonymizer and are restored in the summary. Without answers, no call is made
 (`422`). The summary is not stored: the teacher asks again when the data changes.
 
