@@ -2,6 +2,10 @@
 
 Notable changes, newest first.
 
+## 2026-12-05: Project README
+- **README (D-69):** full presentation for the submission: idea, features, added value of
+  public AI, how to run and use it, architecture and agents, limits and next steps.
+
 ## 2026-12-05: Practice session from the class results
 - **Practice plan (STAT-05, D-68):** the AI summary card on the dashboard has a "Create a
   practice session" button. Apertus plans a session from the results shown (skills,

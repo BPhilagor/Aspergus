@@ -94,6 +94,7 @@ Student answers
    │      exercise: Socratic hints + citations of teacher chunks (BM25)
    └──► attempts ──► [Diagnosis] ──► weak skills + misconceptions
                           ├──► teacher dashboard + class summary
+                          ├──► [Practice plan] ──► draft session ──► [Generator]
                           └──► [Remediation]: theory reminder + targeted exercises
 ```
 
@@ -103,7 +104,7 @@ read a single session: the teacher's dashboard the one answered last by default 
 the student's page the session they opened, including the reviews started from it (D-58).
 Course documents belong to a session, and the assistant, the generator and the reminder only
 retrieve from that session's documents (a review uses its source session's). The diagnosis
-reads the whole history.
+and the practice plan read the session shown on the dashboard (D-67, D-68).
 
 Every LLM call goes through a single client wrapper (`app/llm/client.py`, details in
 [`llm.md`](llm.md)). The wrapper applies the
