@@ -2,6 +2,14 @@
 
 Notable changes, newest first.
 
+## 2026-12-05: Tidier session editor
+- **Session editor (UI-03):** "Generate with Apertus" and "Add exercises" now share one card
+  with two tabs (keyboard arrows supported; a half-filled form survives a tab switch, and the
+  generator tab opens when the assistant fills it). The card and the course documents sit on
+  the left, the exercise list on the right.
+- **File pickers:** the document upload and the JSON import use a visible "Browse files…"
+  button instead of the browser's plain input; the chosen file name is shown next to it.
+
 ## 2026-12-05: Course translation by Apertus
 - **Translated courses (TRL-01, D-66):** a student whose language differs from the course's
   reads the session title, exercises and documents in their language. The first opening

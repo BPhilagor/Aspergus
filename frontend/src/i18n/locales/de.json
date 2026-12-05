@@ -160,7 +160,8 @@
       "accepted": "Akzeptierte Antworten (eine pro Zeile; Gross-/Kleinschreibung, Leerzeichen und Satzzeichen am Ende werden ignoriert)",
       "caseSensitive": "Gross-/Kleinschreibung beachten"
     },
-    "randomValues": "Die Werte werden zufällig gezogen: Jede Schülerin und jeder Schüler erhält eigene, und jede Vorschau zeigt neue."
+    "randomValues": "Die Werte werden zufällig gezogen: Jede Schülerin und jeder Schüler erhält eigene, und jede Vorschau zeigt neue.",
+    "sourcesLabel": "Wege, Übungen hinzuzufügen"
   },
   "player": {
     "progress": "{{answered}} von {{total}} Übungen erledigt",
@@ -205,7 +206,9 @@
     "titleLabel": "Titel (optional)",
     "upload": "Unterlage hochladen",
     "uploading": "Wird hochgeladen…",
-    "noText": "Dieses Dokument enthält keinen lesbaren Text."
+    "noText": "Dieses Dokument enthält keinen lesbaren Text.",
+    "chooseFile": "Dateien durchsuchen…",
+    "noFile": "Keine Datei ausgewählt"
   },
   "tutor": {
     "source": "Quelle: {{title}}, Abschnitt {{index}}",

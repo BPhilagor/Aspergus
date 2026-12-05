@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { generateExercises } from '../../api/generation';
 import type { ExerciseType, GenerationProgress, GenerationResult, Language } from '../../api/types';
@@ -43,6 +43,8 @@ export interface GeneratorFormProps {
   sessionId: number;
   language: Language;
   onGenerated: () => Promise<void>;
+  /** Called when the assistant fills the form, so a parent can show it. */
+  onAssisted?: () => void;
 }
 
 /**
@@ -50,9 +52,17 @@ export interface GeneratorFormProps {
  * documents (GEN-01, GEN-05), then reports what the verifier kept (GEN-02). The
  * assistant can fill the form; the teacher checks it and submits (AST-04).
  *
- * @param props - Session, its language (default for the exercises) and a reload callback.
+ * Rendered without a card: the parent provides the frame.
+ *
+ * @param props - Session, its language (default for the exercises), a reload
+ * callback and an optional callback for assistant fills.
  */
-export function GeneratorForm({ sessionId, language, onGenerated }: GeneratorFormProps) {
+export function GeneratorForm({
+  sessionId,
+  language,
+  onGenerated,
+  onAssisted,
+}: GeneratorFormProps) {
   const { t } = useTranslation();
   const objectivesId = useId();
   const difficultyId = useId();
@@ -71,6 +81,11 @@ export function GeneratorForm({ sessionId, language, onGenerated }: GeneratorFor
   const [error, setError] = useState<unknown>(null);
   const [result, setResult] = useState<GenerationResult | null>(null);
   const [progress, setProgress] = useState<GenerationProgress | null>(null);
+  const assistedCount = form.assisted.size;
+
+  useEffect(() => {
+    if (assistedCount > 0) onAssisted?.();
+  }, [assistedCount, onAssisted]);
 
   function toggleType(type: ExerciseType) {
     form.setValue(
@@ -110,8 +125,7 @@ export function GeneratorForm({ sessionId, language, onGenerated }: GeneratorFor
 
   const canSubmit = !pending && objectives.trim() !== '' && types.length > 0;
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
-      <h2 className="text-lg font-semibold">✨ {t('generator.title')}</h2>
+    <div className="flex flex-col gap-3">
       <p className="text-sm text-slate-500">{t('generator.intro')}</p>
       <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-3">
         <label htmlFor={objectivesId} className="text-sm font-medium text-slate-700">
@@ -206,6 +220,6 @@ export function GeneratorForm({ sessionId, language, onGenerated }: GeneratorFor
       )}
       <ErrorMessage error={error} />
       {result && <GenerationReport result={result} />}
-    </section>
+    </div>
   );
 }

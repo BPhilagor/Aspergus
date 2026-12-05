@@ -6,6 +6,7 @@ import { ErrorMessage } from '../../components/ErrorMessage';
 import { parseTemplateFile, TemplateFileError } from '../../lib/templateFile';
 import { exampleTemplate, JSON_INDENT } from './exampleTemplate';
 import { SimpleExerciseForm } from './SimpleExerciseForm';
+import { FILE_BUTTON_CLASSES } from '../../components/fileButton';
 
 /** Props of `TemplateEditor`. */
 export interface TemplateEditorProps {
@@ -16,14 +17,14 @@ export interface TemplateEditorProps {
 /**
  * Adds exercises with a simple form or by editing JSON (SES-02), or by importing
  * a `.json` file (SES-03).
- * Backend validation errors are listed field by field.
+ * Backend validation errors are listed field by field. Rendered without a
+ * card: the parent provides the frame.
  *
  * @param props - Session language (for the example) and the add handler.
  */
 export function TemplateEditor({ language, onAdd }: TemplateEditorProps) {
   const { t } = useTranslation();
   const editorId = useId();
-  const fileId = useId();
   const [text, setText] = useState(() =>
     JSON.stringify(exampleTemplate(language), null, JSON_INDENT),
   );
@@ -55,9 +56,8 @@ export function TemplateEditor({ language, onAdd }: TemplateEditorProps) {
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">{t('editor.addTitle')}</h2>
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <div role="group" aria-label={t('editor.mode')} className="flex gap-2 text-sm">
           {(['form', 'json'] as const).map((value) => (
             <button
@@ -97,19 +97,18 @@ export function TemplateEditor({ language, onAdd }: TemplateEditorProps) {
             <Button type="button" disabled={submitting} onClick={() => void submit(text)}>
               {t('editor.add')}
             </Button>
-            <label htmlFor={fileId} className="cursor-pointer text-sm text-accent underline">
-              {t('editor.importFile')}
+            <label className={FILE_BUTTON_CLASSES}>
+              📂 {t('editor.importFile')}
+              <input
+                type="file"
+                accept="application/json,.json"
+                className="sr-only"
+                onChange={(event) => void handleFile(event)}
+              />
             </label>
-            <input
-              id={fileId}
-              type="file"
-              accept="application/json,.json"
-              className="sr-only"
-              onChange={(event) => void handleFile(event)}
-            />
           </div>
         </>
       )}
-    </section>
+    </div>
   );
 }

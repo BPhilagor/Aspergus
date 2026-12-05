@@ -256,4 +256,6 @@ When a question is answered, set its status to `Answered`, and record the answer
   language. Cause: the switcher only called `i18n.changeLanguage`; the account language,
   which the backend gives the model, never changed. Fixed with `PATCH /api/me` and
   `setLanguage` in the auth context; open courses reload in the new language.
-
+- Feedback: the session editor was messy. The generator and the add form are now two tabs of
+  one card on the left of the exercise list, and file pickers are visible buttons. Not yet
+  checked in a browser by a human.

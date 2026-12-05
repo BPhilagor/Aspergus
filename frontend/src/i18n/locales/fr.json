@@ -160,7 +160,8 @@
       "accepted": "Réponses acceptées (une par ligne ; majuscules, espaces et ponctuation finale ignorés)",
       "caseSensitive": "Respecter les majuscules"
     },
-    "randomValues": "Les valeurs sont tirées au hasard : chaque élève reçoit les siennes, et chaque aperçu en montre de nouvelles."
+    "randomValues": "Les valeurs sont tirées au hasard : chaque élève reçoit les siennes, et chaque aperçu en montre de nouvelles.",
+    "sourcesLabel": "Façons d’ajouter des exercices"
   },
   "player": {
     "progress": "{{answered}} sur {{total}} exercices faits",
@@ -205,7 +206,9 @@
     "titleLabel": "Titre (facultatif)",
     "upload": "Ajouter le document",
     "uploading": "Envoi…",
-    "noText": "Ce document n’a pas de texte lisible."
+    "noText": "Ce document n’a pas de texte lisible.",
+    "chooseFile": "Parcourir les fichiers…",
+    "noFile": "Aucun fichier choisi"
   },
   "tutor": {
     "source": "Source : {{title}}, passage {{index}}",

@@ -18,9 +18,8 @@ import { ErrorMessage } from '../../components/ErrorMessage';
 import { classPath } from '../../lib/constants';
 import { useAsync } from '../../lib/useAsync';
 import { useNumericParam } from '../../lib/useNumericParam';
-import { GeneratorForm } from '../generation/GeneratorForm';
 import { ExerciseCard } from './ExerciseCard';
-import { TemplateEditor } from './TemplateEditor';
+import { ExerciseSourcesPanel } from './ExerciseSourcesPanel';
 
 /** Teacher's session editor: exercises, add/import, preview and publish (UI-03). */
 export function SessionEditorPage() {
@@ -104,7 +103,18 @@ export function SessionEditorPage() {
       </header>
       <ErrorMessage error={session.error ?? exercises.error ?? actionError} />
       <SkillTargetsPanel sessionId={sessionId} exercises={exercises.data} />
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        {current && (
+          <div className="flex flex-col gap-6">
+            <ExerciseSourcesPanel
+              sessionId={sessionId}
+              language={current.language}
+              onGenerated={reloadAll}
+              onAdd={handleAdd}
+            />
+            <DocumentsPanel sessionId={sessionId} isTeacher />
+          </div>
+        )}
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold">{t('editor.exercises')}</h2>
           {exercises.data?.length === 0 && <p className="text-slate-500">{t('editor.empty')}</p>}
@@ -121,17 +131,6 @@ export function SessionEditorPage() {
             ))}
           </ol>
         </section>
-        {current && (
-          <div className="flex flex-col gap-6">
-            <GeneratorForm
-              sessionId={sessionId}
-              language={current.language}
-              onGenerated={reloadAll}
-            />
-            <TemplateEditor language={current.language} onAdd={handleAdd} />
-            <DocumentsPanel sessionId={sessionId} isTeacher />
-          </div>
-        )}
       </div>
     </div>
   );

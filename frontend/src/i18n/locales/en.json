@@ -160,7 +160,8 @@
       "accepted": "Accepted answers (one per line; case, spaces and final punctuation are ignored)",
       "caseSensitive": "Case matters"
     },
-    "randomValues": "Values are drawn at random: each student gets their own, and each preview shows new ones."
+    "randomValues": "Values are drawn at random: each student gets their own, and each preview shows new ones.",
+    "sourcesLabel": "Ways to add exercises"
   },
   "player": {
     "progress": "{{answered}} of {{total}} exercises done",
@@ -205,7 +206,9 @@
     "titleLabel": "Title (optional)",
     "upload": "Upload document",
     "uploading": "Uploading…",
-    "noText": "This document has no readable text."
+    "noText": "This document has no readable text.",
+    "chooseFile": "Browse files…",
+    "noFile": "No file chosen"
   },
   "tutor": {
     "source": "Source: {{title}}, excerpt {{index}}",

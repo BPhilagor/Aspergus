@@ -160,7 +160,8 @@
       "accepted": "Risposte accettate (una per riga; maiuscole, spazi e punteggiatura finale sono ignorati)",
       "caseSensitive": "Rispettare le maiuscole"
     },
-    "randomValues": "I valori sono estratti a caso: ogni allievo riceve i propri e ogni anteprima ne mostra di nuovi."
+    "randomValues": "I valori sono estratti a caso: ogni allievo riceve i propri e ogni anteprima ne mostra di nuovi.",
+    "sourcesLabel": "Modi per aggiungere esercizi"
   },
   "player": {
     "progress": "{{answered}} esercizi fatti su {{total}}",
@@ -205,7 +206,9 @@
     "titleLabel": "Titolo (facoltativo)",
     "upload": "Carica il documento",
     "uploading": "Caricamento…",
-    "noText": "Questo documento non contiene testo leggibile."
+    "noText": "Questo documento non contiene testo leggibile.",
+    "chooseFile": "Sfoglia i file…",
+    "noFile": "Nessun file scelto"
   },
   "tutor": {
     "source": "Fonte: {{title}}, passaggio {{index}}",
