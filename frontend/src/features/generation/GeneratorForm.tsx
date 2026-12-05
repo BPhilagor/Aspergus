@@ -13,6 +13,7 @@ import {
   MAX_DIFFICULTY,
   MAX_GENERATED_EXERCISES,
   MIN_DIFFICULTY,
+  SKILL_LIST_SEPARATOR,
 } from './constants';
 import { AssistedNotice } from '../assistant/AssistantDock';
 import { assistedClasses } from '../assistant/assisted';
@@ -38,6 +39,16 @@ type GeneratorValues = {
   use_documents: boolean;
 };
 
+/** Values planned by Apertus from the class results (STAT-05). */
+export interface GeneratorPrefill {
+  objectives: string;
+  skills: string[];
+  difficulty: number;
+}
+
+/** Fields filled by a prefill, highlighted until the teacher edits them. */
+const PREFILLED_FIELDS: readonly (keyof GeneratorValues)[] = ['objectives', 'skills', 'difficulty'];
+
 /** Props of `GeneratorForm`. */
 export interface GeneratorFormProps {
   sessionId: number;
@@ -45,6 +56,8 @@ export interface GeneratorFormProps {
   onGenerated: () => Promise<void>;
   /** Called when the assistant fills the form, so a parent can show it. */
   onAssisted?: () => void;
+  /** Initial values planned by Apertus, shown as filled by it. */
+  prefill?: GeneratorPrefill;
 }
 
 /**
@@ -55,26 +68,31 @@ export interface GeneratorFormProps {
  * Rendered without a card: the parent provides the frame.
  *
  * @param props - Session, its language (default for the exercises), a reload
- * callback and an optional callback for assistant fills.
+ * callback, an optional callback for assistant fills and optional planned values.
  */
 export function GeneratorForm({
   sessionId,
   language,
   onGenerated,
   onAssisted,
+  prefill,
 }: GeneratorFormProps) {
   const { t } = useTranslation();
   const objectivesId = useId();
   const difficultyId = useId();
-  const form = useSharedForm<GeneratorValues>(SHARED_FORM_IDS.generateExercises, () => ({
-    objectives: '',
-    skills: '',
-    count: DEFAULT_GENERATED_EXERCISES,
-    difficulty: DEFAULT_GENERATED_DIFFICULTY,
-    types: [...EXERCISE_TYPES],
-    language,
-    use_documents: true,
-  }));
+  const form = useSharedForm<GeneratorValues>(
+    SHARED_FORM_IDS.generateExercises,
+    () => ({
+      objectives: prefill?.objectives ?? '',
+      skills: prefill?.skills.join(SKILL_LIST_SEPARATOR) ?? '',
+      count: DEFAULT_GENERATED_EXERCISES,
+      difficulty: prefill?.difficulty ?? DEFAULT_GENERATED_DIFFICULTY,
+      types: [...EXERCISE_TYPES],
+      language,
+      use_documents: true,
+    }),
+    { initialAssisted: prefill ? PREFILLED_FIELDS : undefined },
+  );
   const { objectives, skills, count, difficulty, types } = form.values;
   const assisted = (name: keyof GeneratorValues) => form.assisted.has(name);
   const [pending, setPending] = useState(false);

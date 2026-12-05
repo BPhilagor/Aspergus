@@ -117,3 +117,27 @@ def test_diagnosis_analyses_the_selected_session(client: TestClient) -> None:
     assert "fractions.bigger_denominator" not in sent_latest
     assert "fractions.bigger_denominator" in sent_first
     assert client.post(f"/api/classes/{class_id}/diagnosis?session_id=999").status_code == 404
+
+
+def test_practice_plan_creates_a_draft_session(client: TestClient) -> None:
+    reply = json.dumps(
+        {
+            "title": "Encore des fractions",
+            "objectives": "Comparer des fractions.",
+            "skills": ["fractions.comparison"],
+            "difficulty": 2,
+            "rationale": "Une seule réponse.",
+        }
+    )
+    llm, _ = fake_client([reply])
+    client.app.dependency_overrides[get_llm_client] = lambda: llm  # type: ignore[attr-defined]
+    register(client, "t@x.ch", "teacher")
+    class_id = client.post("/api/classes", json={"name": "5A"}).json()["id"]
+    first = solved_session(client, class_id, "a1@x.ch", "b")
+
+    response = client.post(f"/api/classes/{class_id}/practice-sessions?session_id={first}")
+    assert response.status_code == 201, response.text
+    plan = response.json()
+    assert plan["source_session_id"] == first
+    created = client.get(f"/api/sessions/{plan['session_id']}").json()
+    assert (created["title"], created["published"]) == ("Encore des fractions", False)

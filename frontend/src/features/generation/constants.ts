@@ -16,3 +16,6 @@ export const MAX_TARGET_SKILLS = 5;
 
 /** Separators accepted between skill tags in the form. */
 export const SKILL_SEPARATOR = /[\s,;]+/;
+
+/** Separator used to show a list of skills in the skill field. */
+export const SKILL_LIST_SEPARATOR = ', ';

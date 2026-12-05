@@ -7,6 +7,7 @@ import { Button } from '../../components/Button';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { LlmActivity } from '../../components/LlmActivity';
 import { SentToModelDetails } from '../../components/SentToModelDetails';
+import { PracticePlanButton } from './PracticePlanButton';
 
 /**
  * On-demand summary of class gaps written by Apertus from the statistics of the
@@ -58,6 +59,7 @@ export function DiagnosisCard({
           <SentToModelDetails messages={diagnosis.sent_to_model} />
         </div>
       )}
+      <PracticePlanButton classId={classId} sessionId={sessionId} />
     </section>
   );
 }

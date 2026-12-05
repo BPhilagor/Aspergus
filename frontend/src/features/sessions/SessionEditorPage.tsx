@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { DocumentsPanel } from '../documents/DocumentsPanel';
 import { SkillTargetsPanel } from './SkillTargetsPanel';
 import {
@@ -20,11 +20,17 @@ import { useAsync } from '../../lib/useAsync';
 import { useNumericParam } from '../../lib/useNumericParam';
 import { ExerciseCard } from './ExerciseCard';
 import { ExerciseSourcesPanel } from './ExerciseSourcesPanel';
+import { PracticePlanNotice } from './PracticePlanNotice';
+import { readPracticePlan } from './practicePlanState';
 
-/** Teacher's session editor: exercises, add/import, preview and publish (UI-03). */
+/**
+ * Teacher's session editor: exercises, add/import, preview and publish (UI-03).
+ * Opened from a practice plan, it explains the plan and fills the generator (STAT-05).
+ */
 export function SessionEditorPage() {
   const { t } = useTranslation();
   const sessionId = useNumericParam('sessionId');
+  const plan = readPracticePlan(useLocation().state, sessionId);
   const loadSession = useCallback(() => fetchSession(sessionId), [sessionId]);
   const loadExercises = useCallback(() => fetchExercises(sessionId), [sessionId]);
   const session = useAsync(loadSession);
@@ -102,6 +108,7 @@ export function SessionEditorPage() {
         )}
       </header>
       <ErrorMessage error={session.error ?? exercises.error ?? actionError} />
+      {plan && <PracticePlanNotice plan={plan} />}
       <SkillTargetsPanel sessionId={sessionId} exercises={exercises.data} />
       <div className="grid items-start gap-6 lg:grid-cols-2">
         {current && (
@@ -111,6 +118,7 @@ export function SessionEditorPage() {
               language={current.language}
               onGenerated={reloadAll}
               onAdd={handleAdd}
+              prefill={plan ?? undefined}
             />
             <DocumentsPanel sessionId={sessionId} isTeacher />
           </div>

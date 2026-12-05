@@ -401,5 +401,12 @@
     "done": "Translated automatically by Apertus from: {{from}}.",
     "partial": "Some texts could not be translated and stay in the original language.",
     "original": "Original file"
+  },
+  "practice": {
+    "intro": "Turn these results into a practice session: Apertus plans it, you check it, then generate the exercises.",
+    "create": "Create a practice session",
+    "pending": "Planning the session…",
+    "noticeTitle": "Practice session planned by Apertus",
+    "nextStep": "The generator below is filled in with the plan. Check it, then click Generate: our code computes and checks every solution, and you approve the exercises before publishing."
   }
 }

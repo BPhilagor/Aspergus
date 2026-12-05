@@ -1,7 +1,7 @@
 import { useCallback, useId, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Language } from '../../api/types';
-import { GeneratorForm } from '../generation/GeneratorForm';
+import { GeneratorForm, type GeneratorPrefill } from '../generation/GeneratorForm';
 import { SOURCE_TABS, TAB_KEY_STEPS, nextTab, type SourceTab } from './sourceTabs';
 import { TemplateEditor } from './TemplateEditor';
 
@@ -17,6 +17,8 @@ export interface ExerciseSourcesPanelProps {
   language: Language;
   onGenerated: () => Promise<void>;
   onAdd: (templates: unknown[]) => Promise<void>;
+  /** Generator values planned by Apertus, if the session comes from a practice plan. */
+  prefill?: GeneratorPrefill;
 }
 
 /**
@@ -25,13 +27,14 @@ export interface ExerciseSourcesPanelProps {
  * half-filled form survives a tab switch; when the assistant fills the
  * generator, its tab is shown (AST-04).
  *
- * @param props - Session, its language and the reload and add callbacks.
+ * @param props - Session, its language, the reload and add callbacks and an optional prefill.
  */
 export function ExerciseSourcesPanel({
   sessionId,
   language,
   onGenerated,
   onAdd,
+  prefill,
 }: ExerciseSourcesPanelProps) {
   const { t } = useTranslation();
   const baseId = useId();
@@ -93,6 +96,7 @@ export function ExerciseSourcesPanel({
           language={language}
           onGenerated={onGenerated}
           onAssisted={showGenerator}
+          prefill={prefill}
         />
       </div>
       <div

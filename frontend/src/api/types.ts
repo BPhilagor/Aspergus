@@ -470,6 +470,21 @@ export interface Diagnosis {
   sent_to_model: SentMessage[];
 }
 
+/** Practice session planned by Apertus from the class results (`PracticePlanOut`, STAT-05). */
+export interface PracticePlan {
+  title: string;
+  objectives: string;
+  skills: string[];
+  difficulty: number;
+  rationale: string;
+  session_id: number;
+  language: Language;
+  source_session_id: number | null;
+  model: string;
+  prompt_version: string;
+  sent_to_model: SentMessage[];
+}
+
 /** A review of weak skills (`RemediationOut`). */
 export interface Remediation {
   id: number;

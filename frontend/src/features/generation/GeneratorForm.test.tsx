@@ -109,4 +109,26 @@ describe('GeneratorForm', () => {
     await user.click(screen.getByRole('button', { name: 'Generate' }));
     expect(await screen.findByRole('alert')).toBeInTheDocument();
   });
+
+  it('starts from the values planned by Apertus', () => {
+    render(
+      <GeneratorForm
+        sessionId={3}
+        language="fr"
+        onGenerated={vi.fn()}
+        prefill={{
+          objectives: 'Compare fractions.',
+          skills: ['fractions.comparison', 'fractions.addition'],
+          difficulty: 3,
+        }}
+      />,
+      { wrapper: WithAssistant },
+    );
+    expect(screen.getByLabelText('Learning objectives')).toHaveValue('Compare fractions.');
+    expect(screen.getByLabelText('Skill tags (optional)')).toHaveValue(
+      'fractions.comparison, fractions.addition',
+    );
+    expect(screen.getByLabelText('Difficulty')).toHaveValue('3');
+    expect(screen.getByRole('button', { name: 'Generate' })).toBeEnabled();
+  });
 });

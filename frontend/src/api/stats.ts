@@ -1,5 +1,5 @@
 import { apiRequest } from './client';
-import type { ClassStats, Diagnosis, SessionProgress } from './types';
+import type { ClassStats, Diagnosis, PracticePlan, SessionProgress } from './types';
 
 /**
  * Query string restricting statistics to one session; empty for the default scope.
@@ -50,4 +50,23 @@ export function diagnoseClass(classId: number, sessionId: number | null): Promis
   return apiRequest<Diagnosis>(`/classes/${classId}/diagnosis${sessionQuery(sessionId)}`, {
     method: 'POST',
   });
+}
+
+/**
+ * Asks Apertus to plan a practice session from the class results and creates it
+ * as a draft (STAT-05), on the same scope as the dashboard.
+ *
+ * @param classId - Class identifier.
+ * @param sessionId - Session to plan from; `null` uses the session answered most recently.
+ * @returns The plan and the identifier of the draft session.
+ * @throws {ApiError} When the scope has no answers yet or the model is unavailable.
+ */
+export function planPracticeSession(
+  classId: number,
+  sessionId: number | null,
+): Promise<PracticePlan> {
+  return apiRequest<PracticePlan>(
+    `/classes/${classId}/practice-sessions${sessionQuery(sessionId)}`,
+    { method: 'POST' },
+  );
 }

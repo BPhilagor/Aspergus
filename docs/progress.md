@@ -23,9 +23,10 @@ are tracked in [`specification.md`](specification.md).
   - **Global assistant** on every page (AST-01..06, D-60..D-62): planner with read-only tools,
     page navigation and shared forms the user checks and submits; tutor rules on the player.
   - Benchmark script (`python -m app.bench.run`).
+  - Practice session planned by Apertus from the dashboard (STAT-05, D-68).
 - **Checks:**
-  - Backend: 254 tests; ruff and `mypy --strict` are clean.
-  - Frontend: 121 tests; ESLint, Prettier and `tsc` are clean.
+  - Backend: 268 tests; ruff and `mypy --strict` are clean.
+  - Frontend: 132 tests; ESLint, Prettier and `tsc` are clean.
   - `docker compose config -q` passes.
   - Non-LLM endpoints answer in < 6 ms at p95 (`architecture.md`).
   - Every LLM feature worked end to end against a local OpenAI-compatible model (llama.cpp,
@@ -268,3 +269,9 @@ When a question is answered, set its status to `Answered`, and record the answer
   Apertus on the dev data: "Patate" now leads with "un seul étudiant sur 21" (an earlier
   wording made it say "two": it read `Student_2` as a count); the fraction session (21
   students) still cites the weakest skills and names students to help.
+- Teacher features with Apertus 70B, to build one by one: (1) practice session from the
+  results, (2) digest of tutor conversations, (3) review of a hand-written exercise,
+  (4) per-student messages for families in their language, (5) lesson plan from a course
+  document.
+- (1) Practice plan done (STAT-05, D-68). Checked against Apertus on the dev data (fraction
+  and "Patate" sessions). Not yet checked in a browser by a human.

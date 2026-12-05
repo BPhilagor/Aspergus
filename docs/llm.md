@@ -76,6 +76,7 @@ stored with every generated output, for the feedback dataset (FB-02).
 | `tutor_context` | 1 | Exercise, options, teacher hints, student status, course excerpts |
 | `diagnosis_system` | 2 | Diagnosis rules: only the given numbers; participation first, no judgment of the class from a few students; mastery vs success rate; gaps with evidence, likely causes, one teaching suggestion, students to help; teacher's language, < 150 words |
 | `diagnosis_context` | 2 | Participation (who answered, who has not), class skills with the number of students behind each, weak skills, misconceptions, repeated wrong answers, every answering student's results per skill and untried skills |
+| `practice_plan` | 1 | Practice planner: JSON plan (title, objectives, skills from the class list, difficulty, rationale) from the diagnosis context; weakest skills first, consolidation when there is no gap, no student name in title or objectives |
 | `remediation_system` | 1 | Reminder rules: rule + worked example per skill, explain typical mistakes, cite excerpts, student's language, < 180 words |
 | `remediation_context` | 1 | Skills, the student's misconceptions, example prompts and hints of the practice exercises, course excerpts |
 | `generator_system` | 2 | Generator rules and the format reference (`exercise_format_reference.txt`, a raw asset inserted with `load_prompt_asset`, so its JSON braces are not placeholders) |
@@ -205,6 +206,27 @@ students are named up to 8, then only counted. Every student who answered gets a
 their level, mastery and correct/attempts per skill. Student names go through
 the class pseudonymizer and are restored in the summary. Without answers, no call is made
 (`422`). The summary is not stored: the teacher asks again when the data changes.
+
+### Practice plan (`services/practice.py`, STAT-05)
+
+`POST /api/classes/{id}/practice-sessions`, model `LLM_MODEL_GENERATION`, temperature 0.3,
+at most 600 tokens. Same context as the diagnosis (D-67 scope). The plan is a structured
+output checked by code (D-68):
+- **Skills** must be skills of the class results. A near-miss tag (similarity ≥ 0.8, for
+  example `culinaire` for the teacher's `culineaire`) is mapped to the class tag; any other
+  unknown tag is fed back to the model (at most 2 retries).
+- **No student in the title or objectives**, which reach the exercises: sentences of the
+  objectives naming a pseudonym are dropped; a title naming one is fed back. The rationale,
+  for the teacher only, may name students; names are restored in it.
+- A **draft** session is created with the plan's title, in the source session's language.
+  The editor opens with the plan explained and the generator filled in; the teacher starts
+  the generation, so exercises still go through the verifier and the approval step.
+
+Measured on the dev data: the fraction session (21 students) gives a plan on
+`fractions.addition_different_denominators` (mastery 37 %, misconception `adds_denominators`,
+difficulty 2); "Patate" (1 of 21 students) gives a consolidation plan whose rationale says
+the data rests on one student. Apertus corrected the misspelled tag and named the student
+in the objectives at every try: both are now repaired by code (weakness for APX-03).
 
 ### Remediation (`services/remediation.py`, REM-01..03)
 

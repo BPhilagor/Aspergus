@@ -401,5 +401,12 @@
     "done": "Traduit automatiquement par Apertus depuis : {{from}}.",
     "partial": "Certains textes n’ont pas pu être traduits et restent dans la langue d’origine.",
     "original": "Fichier original"
+  },
+  "practice": {
+    "intro": "Transformez ces résultats en séance d’entraînement : Apertus la planifie, vous la vérifiez, puis vous générez les exercices.",
+    "create": "Créer une séance d’entraînement",
+    "pending": "Planification de la séance…",
+    "noticeTitle": "Séance d’entraînement planifiée par Apertus",
+    "nextStep": "Le générateur ci-dessous est rempli avec le plan. Vérifiez-le, puis cliquez sur Générer : notre code calcule et vérifie chaque solution, et vous validez les exercices avant de publier."
   }
 }

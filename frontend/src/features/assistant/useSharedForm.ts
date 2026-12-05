@@ -23,6 +23,8 @@ export interface SharedFormOptions<T extends FormValues> {
   describe?: (values: T) => FormFieldSpec[];
   /** Submits the form with the given values, for forms the assistant may submit (D-64). */
   onSubmit?: (values: T) => void;
+  /** Fields whose initial values were filled by Apertus, shown as such until edited. */
+  initialAssisted?: readonly string[];
 }
 
 /**
@@ -77,7 +79,9 @@ export function useSharedForm<T extends FormValues>(
 ): SharedForm<T> {
   const { registerForm } = useAssistant();
   const [values, setValues] = useState<T>(initial);
-  const [assisted, setAssisted] = useState<ReadonlySet<string>>(NOTHING_ASSISTED);
+  const [assisted, setAssisted] = useState<ReadonlySet<string>>(() =>
+    options.initialAssisted ? new Set(options.initialAssisted) : NOTHING_ASSISTED,
+  );
   const latest = useRef({ values, options });
 
   useEffect(() => {

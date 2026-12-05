@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as statsApi from '../../api/stats';
 import i18n from '../../i18n';
@@ -20,7 +21,11 @@ describe('DiagnosisCard', () => {
       prompt_version: 'diagnosis_system@1',
       sent_to_model: [{ role: 'user', content: 'Student_2: fractions.comparison' }],
     });
-    render(<DiagnosisCard classId={4} sessionId={7} />);
+    render(
+      <MemoryRouter>
+        <DiagnosisCard classId={4} sessionId={7} />
+      </MemoryRouter>,
+    );
     await userEvent.setup().click(screen.getByRole('button', { name: 'Analyse the class' }));
     expect(statsApi.diagnoseClass).toHaveBeenCalledWith(4, 7);
     expect(await screen.findByText('Léa confuses denominators.')).toBeInTheDocument();

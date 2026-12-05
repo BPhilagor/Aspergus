@@ -401,5 +401,12 @@
     "done": "Automatisch von Apertus übersetzt aus: {{from}}.",
     "partial": "Einige Texte konnten nicht übersetzt werden und bleiben in der Originalsprache.",
     "original": "Originaldatei"
+  },
+  "practice": {
+    "intro": "Machen Sie aus diesen Ergebnissen eine Übungssequenz: Apertus plant sie, Sie prüfen sie und erzeugen dann die Übungen.",
+    "create": "Übungssequenz erstellen",
+    "pending": "Sequenz wird geplant…",
+    "noticeTitle": "Von Apertus geplante Übungssequenz",
+    "nextStep": "Der Generator unten ist mit dem Plan ausgefüllt. Prüfen Sie ihn und klicken Sie auf Erstellen: Unser Code berechnet und prüft jede Lösung, und Sie geben die Übungen vor dem Veröffentlichen frei."
   }
 }

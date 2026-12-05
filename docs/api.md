@@ -147,6 +147,9 @@ Feedback = { id, kind, target_id, rating, comment, updated_at }
 TutorReplyReview = { message_id, student_name, exercise_prompt, question, reply, citations,
                      model, created_at }
 Diagnosis = { summary, model, prompt_version, sent_to_model: {role, content}[] }  // names restored in summary
+PracticePlan = { title, objectives, skills: string[] (1–5, skills of the class), difficulty: 1–5,
+                 rationale, session_id, language, source_session_id: int | null,
+                 model, prompt_version, sent_to_model }  // names restored in rationale only
 GenerationRequest = { objectives (1–1000 chars), skills?: string[] (≤ 5 dotted tags),
                       count?: 1–10 (default 5), difficulty?: 1–5 (default 2),
                       types?: ("numeric" | "mcq")[] (default both),

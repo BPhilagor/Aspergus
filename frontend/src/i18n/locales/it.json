@@ -401,5 +401,12 @@
     "done": "Tradotto automaticamente da Apertus da: {{from}}.",
     "partial": "Alcuni testi non sono stati tradotti e restano nella lingua originale.",
     "original": "File originale"
+  },
+  "practice": {
+    "intro": "Trasformate questi risultati in una sessione di esercitazione: Apertus la pianifica, voi la verificate, poi generate gli esercizi.",
+    "create": "Crea una sessione di esercitazione",
+    "pending": "Pianificazione della sessione…",
+    "noticeTitle": "Sessione di esercitazione pianificata da Apertus",
+    "nextStep": "Il generatore qui sotto è compilato con il piano. Verificatelo, poi cliccate su Genera: il nostro codice calcola e verifica ogni soluzione, e voi convalidate gli esercizi prima di pubblicarli."
   }
 }

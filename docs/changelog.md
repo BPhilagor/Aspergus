@@ -2,6 +2,13 @@
 
 Notable changes, newest first.
 
+## 2026-12-05: Practice session from the class results
+- **Practice plan (STAT-05, D-68):** the AI summary card on the dashboard has a "Create a
+  practice session" button. Apertus plans a session from the results shown (skills,
+  objectives, difficulty, rationale); a draft session opens with the plan explained and the
+  generator filled in, ready to generate.
+- **API:** `POST /classes/{id}/practice-sessions?session_id=`; prompt `practice_plan@1`.
+
 ## 2026-12-05: Diagnosis follows the selected session
 - **Fix (STAT-03, D-67):** the AI summary on the class dashboard always analysed the whole
   history, whatever session was selected. It now analyses the session shown on the
