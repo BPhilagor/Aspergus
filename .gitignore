@@ -29,7 +29,7 @@ data/
 .DS_Store
 
 # Models
-models/ 
+/models/
 
 # slides
 slides.pdf
