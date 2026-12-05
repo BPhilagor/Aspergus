@@ -61,7 +61,8 @@
     "llm_unavailable": "The tutor is unavailable right now. Try again in a moment.",
     "llm_invalid_output": "The model returned an unusable answer. Try again.",
     "nothing_to_review": "You master every skill you practised: nothing to review for now.",
-    "no_practice_exercise": "Your teacher has no validated exercise for these skills yet. The review will be possible once they add some."
+    "no_practice_exercise": "Your teacher has no validated exercise for these skills yet. The review will be possible once they add some.",
+    "skill_not_reviewable": "Only skills you have not mastered yet in this session can be reviewed."
   },
   "sessions": {
     "title": "Sessions",
@@ -76,11 +77,24 @@
     "draft": "Draft",
     "edit": "Edit",
     "start": "Start",
-    "progress": "{{answered}}/{{total}} done",
     "continue": "Continue",
     "results": "See my results",
     "round": "round {{number}}",
-    "bestScore": "best score {{correct}}/{{total}}"
+    "bestScore": "best score {{correct}}/{{total}}",
+    "open": "Open",
+    "filterLabel": "Show sessions",
+    "filters": {
+      "all": "All",
+      "not_done": "Not done",
+      "to_review": "To review",
+      "done": "Done"
+    },
+    "status": {
+      "not_done": "Not done",
+      "to_review": "To review",
+      "done": "Done"
+    },
+    "emptyFilter": "No session matches this filter."
   },
   "editor": {
     "backToClass": "Back to class",
@@ -162,7 +176,6 @@
     "next": "Continue",
     "doneTitle": "Session complete!",
     "score": "{{correct}} of {{total}} correct",
-    "backToClasses": "Back to my classes",
     "previousRounds": "Your previous rounds",
     "roundScore": "Round {{number}}: {{correct}} of {{answered}}",
     "restart": "Restart the session",
@@ -181,7 +194,8 @@
     "reviewBack": "Back to the exercise",
     "restartQuestion": "Restart this session? The answers of the current round stay in the statistics.",
     "restartConfirm": "Confirm",
-    "restartCancel": "Cancel"
+    "restartCancel": "Cancel",
+    "backToSession": "Back to the session"
   },
   "documents": {
     "title": "Course documents",
@@ -265,16 +279,33 @@
     "masteryValue": "Mastery {{percent}} %",
     "myProgress": "My progress",
     "myEmpty": "Solve exercises to see your progress per skill.",
-    "historyLabel": "Recent attempts, oldest first: {{outcomes}}",
+    "historyLabel": "{{done}} of {{required}} required attempts done, oldest first: {{outcomes}}",
     "outcome": {
       "correct": "correct",
       "helped": "correct with hints",
       "wrong": "wrong"
     },
-    "historyLegend": "Bars: last 12 attempts on the skill in the selected session (green correct, amber with hints, red wrong). Percentage: mastery = mean of the last 5 attempts.",
+    "historyLegend": "Bars: the attempts that count for the skill in the selected session, up to the number required to validate it (green correct, amber with hints, red wrong, grey not done yet). Percentage: mastery = sum of these attempts ÷ attempts required.",
     "scopeLabel": "Session",
     "scopeLatest": "Latest session",
-    "scopeOf": "Numbers from the session “{{title}}”."
+    "scopeOf": "Numbers from the session “{{title}}”.",
+    "sessionLegend": "Mastery = sum of your last attempts on the skill ÷ attempts required to validate it, in this session and its reviews. Bars: green correct, amber with hints, red wrong, grey still to do.",
+    "evolution": "Progress over time",
+    "evolutionCaption": "Mastery of each skill at the end of the session, of each new round and of each review. Lines at 50 % and 80 %: from “in progress” to “mastered”. Hover or use the arrow keys to read the values.",
+    "evolutionTable": "Show as a table",
+    "skill": "Skill",
+    "requiredAttempts_one": "{{count}} attempt to validate",
+    "requiredAttempts_other": "{{count}} attempts to validate",
+    "stage": {
+      "first": "Session",
+      "round": "Round {{number}}",
+      "review": "Review {{number}}"
+    },
+    "stageShort": {
+      "first": "Session",
+      "round": "R{{number}}",
+      "review": "Rev. {{number}}"
+    }
   },
   "diagnosis": {
     "title": "AI summary of the class",
@@ -291,7 +322,11 @@
     "reminder": "Reminder",
     "noReminder": "The reminder is not available right now. You can still practise.",
     "practise_one": "Practise {{count}} exercise",
-    "practise_other": "Practise {{count}} exercises"
+    "practise_other": "Practise {{count}} exercises",
+    "chooseSkills": "Choose the skills to review",
+    "allMastered": "You master every skill of this session: nothing to review.",
+    "nothingYet": "Solve the session first to find your gaps.",
+    "backToSession": "Back to the session"
   },
   "feedback": {
     "rate": "Your rating:",
@@ -317,5 +352,16 @@
     "tokens_one": "{{count}} token received",
     "tokens_other": "{{count}} tokens received",
     "elapsed": "{{seconds}} s"
+  },
+  "skillTargets": {
+    "title": "Skills of the session",
+    "help": "For each skill, choose how many exercises a student must solve to validate it. By default: the number of exercises of the skill in the session.",
+    "empty": "No validated exercise yet.",
+    "skill": "Skill",
+    "exercises": "Exercises",
+    "required": "Attempts to validate",
+    "requiredFor": "Attempts to validate {{skill}}",
+    "save": "Save",
+    "saving": "Saving…"
   }
 }

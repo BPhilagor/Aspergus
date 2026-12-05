@@ -10,6 +10,7 @@ import { RemediationPage } from './features/remediation/RemediationPage';
 import { ClassDashboardPage } from './features/stats/ClassDashboardPage';
 import { ClassDetailPage } from './features/sessions/ClassDetailPage';
 import { SessionEditorPage } from './features/sessions/SessionEditorPage';
+import { SessionPage } from './features/sessions/SessionPage';
 import { ROUTES } from './lib/constants';
 
 const router = createBrowserRouter([
@@ -24,6 +25,7 @@ const router = createBrowserRouter([
           { path: ROUTES.classes, element: <ClassesPage /> },
           { path: ROUTES.classDetail, element: <ClassDetailPage /> },
           { path: ROUTES.classDashboard, element: <ClassDashboardPage /> },
+          { path: ROUTES.sessionDetail, element: <SessionPage /> },
           { path: ROUTES.sessionEditor, element: <SessionEditorPage /> },
           { path: ROUTES.sessionPlayer, element: <PlayerPage /> },
           { path: ROUTES.review, element: <RemediationPage /> },

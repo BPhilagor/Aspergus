@@ -13,7 +13,9 @@ from app.schemas.session import (
     SessionOut,
     SessionUpdateRequest,
 )
+from app.schemas.stats import SkillTargetOut, SkillTargetsRequest
 from app.services import sessions as session_service
+from app.services import skill_targets as skill_target_service
 from app.services.exercise_engine import parse_template
 
 router = APIRouter(tags=["sessions"])
@@ -97,3 +99,19 @@ def preview_exercise(
 ) -> ExercisePreview:
     """Draw a sample instance as a student would see it, with its solution."""
     return session_service.preview_exercise(db, teacher, exercise_id, rng)
+
+
+@router.get("/sessions/{session_id}/skills")
+def list_skill_targets(
+    session_id: int, db: DbSession, teacher: CurrentTeacher
+) -> list[SkillTargetOut]:
+    """List the skills of a session with the attempts needed to validate each one."""
+    return skill_target_service.list_skill_targets(db, teacher, session_id)
+
+
+@router.put("/sessions/{session_id}/skills")
+def update_skill_targets(
+    session_id: int, payload: SkillTargetsRequest, db: DbSession, teacher: CurrentTeacher
+) -> list[SkillTargetOut]:
+    """Set the attempts needed to validate some skills of a session."""
+    return skill_target_service.update_skill_targets(db, teacher, session_id, payload)

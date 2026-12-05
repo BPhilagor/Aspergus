@@ -35,7 +35,7 @@ from app.schemas.generation import (
     RejectedExercise,
 )
 from app.services.citations import format_excerpts, retrieved_labels, sources_for_labels
-from app.services.documents import class_chunks
+from app.services.documents import session_chunks
 from app.services.exceptions import ExternalServiceError, FieldIssue
 from app.services.exercise_engine import TemplateError
 from app.services.privacy import class_pseudonymizer
@@ -374,7 +374,7 @@ def generate_exercises(
     """
     session = get_owned_session(db, teacher, session_id)
     language = request.language or session.language
-    chunks = class_chunks(db, session.class_id) if request.use_documents else []
+    chunks = session_chunks(db, session_id) if request.use_documents else []
     retrieved = retrieve(chunks, generation_query(request), GENERATION_TOP_K)
     target = _Target(
         language=language,

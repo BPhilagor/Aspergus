@@ -2,6 +2,7 @@
 
 import logging
 import random
+from dataclasses import dataclass
 
 from sqlmodel import Session, col, func, select
 
@@ -16,6 +17,7 @@ from app.schemas.session import (
     SessionOut,
     SessionUpdateRequest,
 )
+from app.schemas.stats import SessionStatus
 from app.services.classes import get_class_for_user, get_owned_class
 from app.services.exceptions import (
     FieldIssue,
@@ -36,6 +38,12 @@ from app.services.rounds import (
     best_correct,
     round_floors,
     round_number,
+)
+from app.services.stats import (
+    required_attempts,
+    session_status,
+    skill_stats,
+    student_session_attempts,
 )
 
 logger = logging.getLogger(__name__)
@@ -197,7 +205,7 @@ def to_session_out(db: Session, session: ExerciseSession, viewer: User) -> Sessi
         db: Database session.
         session: Session to expose.
         viewer: Current user; students only count validated exercises and also
-            get their own progress.
+            get their own progress and status. A review session names its source.
 
     Returns:
         The response schema.
@@ -207,26 +215,47 @@ def to_session_out(db: Session, session: ExerciseSession, viewer: User) -> Sessi
     out = SessionOut.model_validate(session)
     is_student = viewer.role == UserRole.STUDENT
     out.exercise_count = count_exercises(db, session.id, validated_only=is_student)
+    out.review_of = db.exec(
+        select(Remediation.source_session_id).where(Remediation.session_id == session.id)
+    ).first()
     if is_student:
         if viewer.id is None:
             raise ValueError("Viewer must be persisted")
-        out.answered, out.round_number, out.best_correct = _student_round_summary(
-            db, viewer.id, session.id
-        )
+        summary = _student_round_summary(db, viewer.id, session.id, out.exercise_count)
+        out.answered = summary.answered
+        out.round_number = summary.round_number
+        out.best_correct = summary.best_correct
+        out.status = _status(db, viewer.id, session.id, summary.finished)
     return out
 
 
-def _student_round_summary(db: Session, student_id: int, session_id: int) -> tuple[int, int, int]:
-    """Progress of a student in a session: current round, round number, best score.
+@dataclass(frozen=True)
+class _RoundSummary:
+    """Progress of a student in the rounds of a session."""
+
+    answered: int
+    """Exercises answered in the current round."""
+    round_number: int
+    """Current round, starting at 1."""
+    best_correct: int
+    """Best number of correct answers across all rounds."""
+    finished: bool
+    """Whether at least one round has every exercise answered."""
+
+
+def _student_round_summary(
+    db: Session, student_id: int, session_id: int, exercise_count: int
+) -> _RoundSummary:
+    """Summarize the rounds of a student in a session.
 
     Args:
         db: Database session.
         student_id: Student identifier.
         session_id: Session identifier.
+        exercise_count: Exercises a round contains.
 
     Returns:
-        Exercises answered in the current round, the round number starting at 1,
-        and the best number of correct answers across all rounds.
+        The summary.
     """
     attempts = list(
         db.exec(
@@ -239,7 +268,65 @@ def _student_round_summary(db: Session, student_id: int, session_id: int) -> tup
     answered_now = sum(
         1 for a in attempts if a.id is not None and a.id > floors[-1] and a.answered_at is not None
     )
-    return answered_now, round_number(floors), best_correct(all_round_scores(attempts, floors))
+    scores = all_round_scores(attempts, floors)
+    return _RoundSummary(
+        answered=answered_now,
+        round_number=round_number(floors),
+        best_correct=best_correct(scores),
+        finished=exercise_count > 0 and any(s.answered >= exercise_count for s in scores),
+    )
+
+
+def _status(db: Session, student_id: int, session_id: int, round_finished: bool) -> SessionStatus:
+    """Classify a session for a student from their rounds and mastery (D-58).
+
+    Args:
+        db: Database session.
+        student_id: Student identifier.
+        session_id: Session identifier.
+        round_finished: Whether the student finished at least one round.
+
+    Returns:
+        The status.
+    """
+    attempts = student_session_attempts(db, student_id, session_id)
+    skills = skill_stats(attempts, required_attempts(db, course_session_id(db, session_id)))
+    return session_status(round_finished, skills)
+
+
+def course_session_id(db: Session, session_id: int) -> int:
+    """Class session a session belongs to: itself, or the source of a review.
+
+    A review session has no documents or skill targets of its own: it uses those
+    of the class session it was started from (REM-01, D-58).
+
+    Args:
+        db: Database session.
+        session_id: Session being played.
+
+    Returns:
+        The class session.
+    """
+    source = db.exec(
+        select(Remediation.source_session_id).where(Remediation.session_id == session_id)
+    ).first()
+    return session_id if source is None else source
+
+
+def student_session_status(db: Session, student_id: int, session_id: int) -> SessionStatus:
+    """Status of a session for a student: not done, to review or done (D-58).
+
+    Args:
+        db: Database session.
+        student_id: Student identifier.
+        session_id: Session identifier (authorization is the caller's job).
+
+    Returns:
+        The status.
+    """
+    count = count_exercises(db, session_id, validated_only=True)
+    summary = _student_round_summary(db, student_id, session_id, count)
+    return _status(db, student_id, session_id, summary.finished)
 
 
 def parse_templates(raw_templates: list[object]) -> list[ExerciseTemplate]:

@@ -20,6 +20,7 @@ export const ROUTES = {
   classes: '/classes',
   classDetail: '/classes/:classId',
   classDashboard: '/classes/:classId/dashboard',
+  sessionDetail: '/sessions/:sessionId',
   sessionEditor: '/sessions/:sessionId/edit',
   sessionPlayer: '/sessions/:sessionId/play',
   review: '/reviews/:remediationId',
@@ -30,6 +31,9 @@ export const classPath = (classId: number): string => `/classes/${classId}`;
 
 /** Builds the URL of a class dashboard. @param classId - Class identifier. */
 export const classDashboardPath = (classId: number): string => `/classes/${classId}/dashboard`;
+
+/** Builds the URL of a student's session page. @param sessionId - Session identifier. */
+export const sessionPath = (sessionId: number): string => `/sessions/${sessionId}`;
 
 /** Builds the URL of the session editor. @param sessionId - Session identifier. */
 export const sessionEditorPath = (sessionId: number): string => `/sessions/${sessionId}/edit`;

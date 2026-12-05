@@ -91,7 +91,14 @@ export interface ExerciseSession {
   round_number: number | null;
   /** Best number of correct answers in a single round; `null` for teachers (SOLVE-07). */
   best_correct: number | null;
+  /** Where the viewing student stands (D-58); `null` for teachers. */
+  status: SessionStatus | null;
+  /** Class session a review session was started from; `null` for a class session. */
+  review_of: number | null;
 }
+
+/** Where a student stands in a session (`SessionStatus`, D-58). */
+export type SessionStatus = 'not_done' | 'to_review' | 'done';
 
 /** Payload of `POST /api/classes/{id}/sessions`. */
 export interface SessionCreatePayload {
@@ -220,7 +227,7 @@ export type DocumentKind = 'pdf' | 'md' | 'txt';
 /** A teacher document (`DocumentOut`). */
 export interface CourseDocument {
   id: number;
-  class_id: number;
+  session_id: number;
   title: string;
   filename: string;
   kind: DocumentKind;
@@ -308,7 +315,9 @@ export interface SkillStat {
   success_rate: number;
   mastery: number;
   level: MasteryLevel;
-  /** Scores (0–1) of the most recent attempts, oldest first; empty at class level. */
+  /** Attempts needed to validate the skill; missing ones count as 0 (D-59). */
+  required: number;
+  /** Scores (0–1) of the last `required` attempts, oldest first; empty at class level. */
   history: number[];
 }
 
@@ -350,10 +359,41 @@ export interface ClassStats {
   wrong_answers: WrongAnswerStat[];
 }
 
-/** Response of `GET /api/classes/{id}/stats/me` (`MyStatsOut`). */
-export interface MyProgress extends StudentStats {
-  /** Session the numbers come from; `null` when nothing was answered yet. */
-  session_id: number | null;
+/** Kind of a progress stage (`StageKind`): a round of the session or a review. */
+export type StageKind = 'round' | 'review';
+
+/** One step of a student's progress in a session (`ProgressStage`). */
+export interface ProgressStage {
+  kind: StageKind;
+  /** Starting at 1 within its kind; round 1 is the first pass over every skill. */
+  number: number;
+}
+
+/** Mastery of one skill at the end of each stage (`SkillEvolution`). */
+export interface SkillEvolution {
+  skill: string;
+  /** Values between 0 and 1, aligned with the stages; `null` before the first attempt. */
+  mastery: (number | null)[];
+}
+
+/** Response of `GET /api/sessions/{id}/progress` (`SessionProgressOut`). */
+export interface SessionProgress {
+  session_id: number;
+  status: SessionStatus;
+  answered: number;
+  skills: SkillStat[];
+  stages: ProgressStage[];
+  evolution: SkillEvolution[];
+}
+
+/** A skill of a session with the attempts needed to validate it (`SkillTargetOut`). */
+export interface SkillTarget {
+  skill: string;
+  /** Validated exercises of the skill in the session. */
+  exercise_count: number;
+  required: number;
+  /** Value used when the teacher sets none. */
+  default_required: number;
 }
 
 /** Summary of class gaps by the diagnosis agent (`DiagnosisOut`). */
@@ -369,6 +409,8 @@ export interface Remediation {
   id: number;
   class_id: number;
   session_id: number;
+  /** Class session the review was started from. */
+  source_session_id: number;
   skills: string[];
   reminder: string | null;
   sources: Citation[];

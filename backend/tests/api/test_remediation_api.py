@@ -21,19 +21,23 @@ def test_student_review_flow(client: TestClient) -> None:
     register(student, "s@x.ch", "student")
     student.post("/api/classes/join", json={"join_code": classroom["join_code"]})
 
-    assert student.post(f"/api/classes/{cid}/remediation").status_code == 422
+    url = f"/api/sessions/{sid}/remediation"
+    body = {"skills": ["fractions.comparison"]}
+    assert student.post(url, json=body).status_code == 422
+    assert student.post(url, json={"skills": []}).status_code == 422
     attempt_id = student.post(f"/api/sessions/{sid}/next").json()["attempt_id"]
     student.post(f"/api/attempts/{attempt_id}/answer", json={"answer": "b"})
 
-    created = student.post(f"/api/classes/{cid}/remediation")
+    created = student.post(url, json=body)
     assert created.status_code == 201, created.text
     review = created.json()
     assert review["reminder"] == "Ein grösserer Nenner bedeutet kleinere Teile."
     assert student.get(f"/api/remediations/{review['id']}").json()["sent_to_model"] == []
-    assert [r["id"] for r in student.get(f"/api/classes/{cid}/remediations").json()] == [
+    assert [r["id"] for r in student.get(f"/api/sessions/{sid}/remediations").json()] == [
         review["id"]
     ]
+    assert student.get(f"/api/sessions/{review['session_id']}").json()["review_of"] == sid
     served = student.post(f"/api/sessions/{review['session_id']}/next").json()
     assert served["total"] == 3
     assert [s["id"] for s in student.get(f"/api/classes/{cid}/sessions").json()] == [sid]
-    assert client.post(f"/api/classes/{cid}/remediation").status_code == 403
+    assert client.post(url, json=body).status_code == 403

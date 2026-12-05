@@ -15,6 +15,7 @@ from app.models.session import (
     ExerciseOrigin,
     ExerciseSession,
     SessionRound,
+    SessionSkill,
 )
 from app.models.tutor import TutorMessage
 from app.models.user import AuthSession, Language, User, UserRole
@@ -38,6 +39,7 @@ __all__ = [
     "Rating",
     "Remediation",
     "SessionRound",
+    "SessionSkill",
     "TutorMessage",
     "User",
     "UserRole",

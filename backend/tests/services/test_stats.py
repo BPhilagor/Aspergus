@@ -5,26 +5,30 @@ from sqlmodel import Session
 
 from app.models.classroom import Classroom
 from app.models.remediation import Remediation
-from app.models.session import Attempt
+from app.models.session import Attempt, SessionSkill
 from app.models.user import Language, User, UserRole
 from app.schemas.session import SessionCreateRequest
-from app.schemas.stats import MasteryLevel, SkillStat, StudentStats
+from app.schemas.stats import MasteryLevel, SessionStatus, SkillStat, StudentStats
 from app.services.classes import create_class, join_class
 from app.services.exceptions import NotFoundError, PermissionDeniedError
 from app.services.sessions import add_exercises, create_session, parse_templates
 from app.services.stats import (
-    HISTORY_LENGTH,
+    DEFAULT_REQUIRED_ATTEMPTS,
     MIN_CORRECT_SCORE,
     StatsScope,
     attempt_score,
     class_skill_stats,
     class_stats,
+    mastery_evolution,
     mastery_level,
-    my_stats,
+    mastery_of,
+    required_attempts,
+    session_status,
     skill_stats,
+    student_session_attempts,
     weak_skills,
 )
-from tests.factories import make_class, make_user, mcq_raw, numeric_raw
+from tests.factories import make_class, make_published_session, make_user, mcq_raw, numeric_raw
 
 START = datetime(2026, 12, 4, 10, tzinfo=UTC)
 
@@ -57,22 +61,29 @@ def test_mastery_levels() -> None:
     assert mastery_level(0.8) == MasteryLevel.MASTERED
 
 
-def test_skill_stats_use_recent_attempts_for_mastery() -> None:
-    history = [attempt("a", correct=False)] * 5 + [attempt("a", correct=True)] * 5
-    (stat,) = skill_stats(history)
-    assert (stat.attempts, stat.correct, stat.success_rate) == (10, 5, 0.5)
-    assert stat.mastery == 1.0
+def test_skill_stats_use_the_required_last_attempts_for_mastery() -> None:
+    history = [attempt("a", correct=False)] * 5 + [attempt("a", correct=True)] * 3
+    (stat,) = skill_stats(history, {"a": 3})
+    assert (stat.attempts, stat.correct, stat.success_rate) == (8, 3, 0.375)
+    assert (stat.mastery, stat.required) == (1.0, 3)
     assert stat.level == MasteryLevel.MASTERED
+    (default,) = skill_stats(history)
+    assert (default.required, default.mastery) == (DEFAULT_REQUIRED_ATTEMPTS, 0.6)
 
 
-def test_skill_stats_keep_recent_scores_oldest_first() -> None:
-    attempts = [attempt("a", correct=False)] * HISTORY_LENGTH + [
+def test_missing_attempts_count_as_zero() -> None:
+    assert mastery_of([1.0, 1.0], 5) == pytest.approx(0.4)
+    (stat,) = skill_stats([attempt("a", correct=True)] * 2, {"a": 5})
+    assert (stat.mastery, stat.level, stat.history) == (0.4, MasteryLevel.WEAK, [1.0, 1.0])
+
+
+def test_skill_stats_keep_the_required_scores_oldest_first() -> None:
+    attempts = [attempt("a", correct=False)] * 6 + [
         attempt("a", correct=True, hints=2),
         attempt("a", correct=True),
     ]
-    (stat,) = skill_stats(attempts)
-    assert len(stat.history) == HISTORY_LENGTH
-    assert stat.history[-2:] == [pytest.approx(0.7), 1.0]
+    (stat,) = skill_stats(attempts, {"a": 4})
+    assert stat.history == [0.0, 0.0, pytest.approx(0.7), 1.0]
     assert (
         class_skill_stats(
             [StudentStats(student_id=1, display_name="A", answered=1, skills=[stat])]
@@ -90,6 +101,7 @@ def test_class_skills_and_weak_skills() -> None:
             success_rate=correct / attempts,
             mastery=mastery,
             level=mastery_level(mastery),
+            required=2,
         )
 
     students = [
@@ -183,7 +195,7 @@ def test_class_stats_lists_students_without_attempts(db: Session) -> None:
     assert stats.weak_skills == []
 
 
-def test_my_stats_only_counts_own_answered_attempts(db: Session) -> None:
+def test_student_session_attempts_only_count_own_answered_ones(db: Session) -> None:
     _, student, classroom, (numeric_id, _) = setup_class(db)
     other = make_user(db, "other@x.ch", UserRole.STUDENT)
     join_class(db, other, classroom.join_code)
@@ -201,23 +213,19 @@ def test_my_stats_only_counts_own_answered_attempts(db: Session) -> None:
         )
     )
     db.commit()
-    assert classroom.id is not None
-    mine = my_stats(db, student, classroom.id)
-    assert mine.answered == 1
-    assert mine.skills[0].mastery == 1.0
+    mine = student_session_attempts(db, student.id, 1)
+    assert [a.answer for a in mine] == ["1"]
 
 
 def test_stats_respect_class_access(db: Session) -> None:
-    teacher, _, classroom, _ = setup_class(db)
+    _, _, classroom, _ = setup_class(db)
     stranger = make_user(db, "x@x.ch", UserRole.TEACHER)
     outsider = make_user(db, "y@x.ch", UserRole.STUDENT)
     assert classroom.id is not None
     with pytest.raises(NotFoundError):
         class_stats(db, stranger, classroom.id)
-    with pytest.raises(NotFoundError):
-        my_stats(db, outsider, classroom.id)
     with pytest.raises(PermissionDeniedError):
-        my_stats(db, teacher, classroom.id)
+        class_stats(db, outsider, classroom.id)
 
 
 def second_session(db: Session, teacher: User, classroom: Classroom) -> tuple[int, int]:
@@ -295,26 +303,6 @@ def test_class_stats_are_empty_before_any_answer(db: Session) -> None:
     assert (stats.session_id, stats.answered, stats.skills) == (None, 0, [])
 
 
-def test_my_stats_reports_the_session_it_is_scoped_to(db: Session) -> None:
-    teacher, student, classroom, ids = setup_class(db)
-    later_id, numeric_id = second_session(db, teacher, classroom)
-    add_attempt(db, student, ids[0], "fractions.addition", answer="1", correct=True)
-    add_attempt(
-        db,
-        student,
-        numeric_id,
-        "fractions.addition",
-        answer="2",
-        correct=False,
-        session_id=later_id,
-        minutes=5,
-    )
-    assert classroom.id is not None
-    mine = my_stats(db, student, classroom.id)
-    assert (mine.session_id, mine.answered) == (later_id, 1)
-    assert my_stats(db, student, classroom.id, scope=StatsScope.ALL).answered == 2
-
-
 def test_class_stats_default_ignores_private_review_sessions(db: Session) -> None:
     teacher, student, classroom, ids = setup_class(db)
     review_id, numeric_id = second_session(db, teacher, classroom)
@@ -335,6 +323,7 @@ def test_class_stats_default_ignores_private_review_sessions(db: Session) -> Non
             class_id=classroom.id,
             student_id=student.id,
             session_id=review_id,
+            source_session_id=1,
             skills=["fractions.addition"],
             citations=[],
         )
@@ -342,4 +331,53 @@ def test_class_stats_default_ignores_private_review_sessions(db: Session) -> Non
     db.commit()
     assert classroom.id is not None
     assert (class_stats(db, teacher, classroom.id).session_id,) == (1,)
-    assert my_stats(db, student, classroom.id).session_id == review_id
+    assert student.id is not None
+    assert len(student_session_attempts(db, student.id, 1)) == 2
+    assert [a.session_id for a in student_session_attempts(db, student.id, review_id)] == [
+        review_id
+    ]
+
+
+def test_mastery_evolution_is_cumulative_per_stage() -> None:
+    staged = [
+        (0, attempt("a", correct=False)),
+        (0, attempt("b", correct=True)),
+        (1, attempt("a", correct=True)),
+        (2, attempt("a", correct=True)),
+    ]
+    requirements = {"a": 2, "b": 1}
+    evolution = mastery_evolution(staged, 3, requirements)
+    assert [e.skill for e in evolution] == ["a", "b"]
+    assert evolution[0].mastery == [0.0, 0.5, 1.0]
+    assert evolution[1].mastery == [1.0, 1.0, 1.0]
+    attempts = [a for _, a in staged]
+    assert evolution[0].mastery[-1] == skill_stats(attempts, requirements)[0].mastery
+
+
+def test_mastery_evolution_starts_with_the_first_attempt_on_a_skill() -> None:
+    staged = [(0, attempt("a", correct=True)), (1, attempt("b", correct=False))]
+    evolution = mastery_evolution(staged, 2, {})
+    assert evolution[1].mastery == [None, 0.0]
+
+
+def test_required_attempts_default_to_the_exercise_count(db: Session) -> None:
+    teacher, _, classroom, _ = setup_class(db)
+    assert classroom.id is not None
+    session_id = make_published_session(
+        db, teacher, classroom.id, [numeric_raw(), numeric_raw(), mcq_raw()]
+    )
+    assert required_attempts(db, session_id) == {
+        "fractions.addition": 2,
+        "fractions.comparison": 1,
+    }
+    db.add(SessionSkill(session_id=session_id, skill="fractions.addition", required=4))
+    db.commit()
+    assert required_attempts(db, session_id)["fractions.addition"] == 4
+
+
+def test_session_status_needs_a_finished_round_then_every_skill_mastered() -> None:
+    mastered = skill_stats([attempt("a", correct=True)], {"a": 1})
+    weak = skill_stats([attempt("a", correct=False)], {"a": 1})
+    assert session_status(False, mastered) == SessionStatus.NOT_DONE
+    assert session_status(True, weak) == SessionStatus.TO_REVIEW
+    assert session_status(True, mastered) == SessionStatus.DONE

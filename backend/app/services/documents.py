@@ -12,8 +12,8 @@ from sqlmodel import Session, col, func, select
 from app.models.document import MAX_DOCUMENT_TITLE_LENGTH, Document, DocumentChunk, DocumentKind
 from app.models.user import User
 from app.schemas.document import ChunkOut, DocumentOut
-from app.services.classes import get_class_for_user, get_owned_class
 from app.services.exceptions import InvalidInputError, NotFoundError
+from app.services.sessions import course_session_id, get_owned_session, get_visible_session
 from app.services.text_chunks import chunk_text, detect_kind, extract_text
 
 logger = logging.getLogger(__name__)
@@ -72,14 +72,14 @@ class UploadedFile:
 
 
 def upload_document(
-    db: Session, teacher: User, class_id: int, upload: UploadedFile, upload_dir: Path
+    db: Session, teacher: User, session_id: int, upload: UploadedFile, upload_dir: Path
 ) -> Document:
     """Validate, store and index a document in one step (DOC-01..03).
 
     Args:
         db: Database session.
-        teacher: Current user; must own the class.
-        class_id: Target class.
+        teacher: Current user; must own the session.
+        session_id: Target session.
         upload: File name (untrusted), content (already size-limited) and optional title.
         upload_dir: Directory of the persistent upload volume.
 
@@ -89,13 +89,13 @@ def upload_document(
     Raises:
         InvalidInputError: If the file type is not accepted or has no text.
     """
-    get_owned_class(db, teacher, class_id)
+    get_owned_session(db, teacher, session_id)
     safe_name = sanitize_filename(upload.filename)
     kind = detect_kind(safe_name, upload.data)
     chunks = chunk_text(extract_text(kind, upload.data))
     title = (upload.title or "").strip()[:MAX_DOCUMENT_TITLE_LENGTH] or safe_name
     document = Document(
-        class_id=class_id,
+        session_id=session_id,
         title=title,
         filename=safe_name,
         stored_name=f"{uuid.uuid4().hex}.{kind}",
@@ -110,7 +110,9 @@ def upload_document(
     except Exception:
         path.unlink(missing_ok=True)
         raise
-    logger.info("Uploaded document id=%s class_id=%s chunks=%d", document.id, class_id, len(chunks))
+    logger.info(
+        "Uploaded document id=%s session_id=%s chunks=%d", document.id, session_id, len(chunks)
+    )
     return document
 
 
@@ -134,24 +136,24 @@ def _save_document(db: Session, document: Document, chunks: list[str]) -> None:
     db.refresh(document)
 
 
-def list_documents(db: Session, user: User, class_id: int) -> list[DocumentOut]:
-    """List the documents of a class visible to the user (DOC-04).
+def list_documents(db: Session, user: User, session_id: int) -> list[DocumentOut]:
+    """List the documents of a session visible to the user (DOC-04).
 
     Args:
         db: Database session.
-        user: Current user; must own or belong to the class.
-        class_id: Class identifier.
+        user: Current user; must be able to see the session.
+        session_id: Session identifier.
 
     Returns:
         The documents with their chunk counts, oldest first.
     """
-    get_class_for_user(db, user, class_id)
+    get_visible_session(db, user, session_id)
     counts = select(DocumentChunk.document_id, func.count()).group_by(
         col(DocumentChunk.document_id)
     )
     count_by_document: dict[int, int] = dict(db.exec(counts).all())
     documents = db.exec(
-        select(Document).where(Document.class_id == class_id).order_by(col(Document.id))
+        select(Document).where(Document.session_id == session_id).order_by(col(Document.id))
     ).all()
     return [
         DocumentOut.model_validate(d).model_copy(
@@ -182,7 +184,7 @@ def to_document_out(db: Session, document: Document) -> DocumentOut:
 
 
 def get_visible_document(db: Session, user: User, document_id: int) -> Document:
-    """Return a document if the user owns or belongs to its class.
+    """Return a document if the user can see its session.
 
     Args:
         db: Database session.
@@ -198,7 +200,7 @@ def get_visible_document(db: Session, user: User, document_id: int) -> Document:
     document = db.get(Document, document_id)
     if document is None:
         raise NotFoundError("Document not found")
-    get_class_for_user(db, user, document.class_id)
+    get_visible_session(db, user, document.session_id)
     return document
 
 
@@ -249,12 +251,13 @@ def list_chunks(db: Session, user: User, document_id: int) -> list[ChunkOut]:
     ]
 
 
-def class_chunks(db: Session, class_id: int) -> list[DocumentChunk]:
-    """Return every chunk of every document of a class, for retrieval.
+def session_chunks(db: Session, session_id: int) -> list[DocumentChunk]:
+    """Return every chunk of the course documents of a session, for retrieval.
 
     Args:
         db: Database session.
-        class_id: Class identifier (authorization is the caller's job).
+        session_id: Session identifier (authorization is the caller's job); a
+            review session uses the documents of its source session.
 
     Returns:
         The chunks.
@@ -262,7 +265,7 @@ def class_chunks(db: Session, class_id: int) -> list[DocumentChunk]:
     statement = (
         select(DocumentChunk)
         .join(Document, col(Document.id) == col(DocumentChunk.document_id))
-        .where(Document.class_id == class_id)
+        .where(Document.session_id == course_session_id(db, session_id))
         .order_by(col(DocumentChunk.document_id), col(DocumentChunk.index))
     )
     return list(db.exec(statement).all())
@@ -273,12 +276,12 @@ def delete_document(db: Session, teacher: User, document_id: int, upload_dir: Pa
 
     Args:
         db: Database session.
-        teacher: Current user; must own the class.
+        teacher: Current user; must own the session.
         document_id: Document to delete.
         upload_dir: Upload directory.
     """
     document = get_visible_document(db, teacher, document_id)
-    get_owned_class(db, teacher, document.class_id)
+    get_owned_session(db, teacher, document.session_id)
     db.delete(document)
     db.commit()
     (upload_dir / document.stored_name).unlink(missing_ok=True)

@@ -1,6 +1,8 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { DocumentsPanel } from '../documents/DocumentsPanel';
+import { SkillTargetsPanel } from './SkillTargetsPanel';
 import {
   addExercises,
   approveExercise,
@@ -101,6 +103,7 @@ export function SessionEditorPage() {
         )}
       </header>
       <ErrorMessage error={session.error ?? exercises.error ?? actionError} />
+      <SkillTargetsPanel sessionId={sessionId} exercises={exercises.data} />
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold">{t('editor.exercises')}</h2>
@@ -126,6 +129,7 @@ export function SessionEditorPage() {
               onGenerated={reloadAll}
             />
             <TemplateEditor language={current.language} onAdd={handleAdd} />
+            <DocumentsPanel sessionId={sessionId} isTeacher />
           </div>
         )}
       </div>

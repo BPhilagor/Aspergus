@@ -16,6 +16,7 @@ export const TRANSLATED_ERROR_CODES = [
   'llm_invalid_output',
   'nothing_to_review',
   'no_practice_exercise',
+  'skill_not_reviewable',
 ] as const;
 
 /**

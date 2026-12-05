@@ -44,11 +44,11 @@ def setup(db: Session, tmp_path: Path):  # type: ignore[no-untyped-def]
     db.add(student)
     db.commit()
     assert classroom.id is not None
-    upload_document(db, teacher, classroom.id, UploadedFile("cours.txt", COURSE.encode()), tmp_path)
     session = create_session(
         db, teacher, classroom.id, SessionCreateRequest(title="S", language=Language.FR)
     )
     assert session.id is not None
+    upload_document(db, teacher, session.id, UploadedFile("cours.txt", COURSE.encode()), tmp_path)
     add_exercises(db, teacher, session.id, parse_templates([FIXED]))
     update_session(db, teacher, session.id, SessionUpdateRequest(published=True))
     attempt_id = next_exercise(db, student, session.id).attempt_id

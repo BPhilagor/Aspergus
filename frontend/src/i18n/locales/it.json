@@ -61,7 +61,8 @@
     "llm_unavailable": "Il tutor non è al momento disponibile. Riprova tra poco.",
     "llm_invalid_output": "Il modello ha dato una risposta inutilizzabile. Riprova.",
     "nothing_to_review": "Padroneggi tutte le competenze esercitate: per ora non c’è niente da ripassare.",
-    "no_practice_exercise": "Il tuo docente non ha ancora esercizi convalidati per queste competenze. Il ripasso sarà possibile quando ne avrà aggiunti."
+    "no_practice_exercise": "Il tuo docente non ha ancora esercizi convalidati per queste competenze. Il ripasso sarà possibile quando ne avrà aggiunti.",
+    "skill_not_reviewable": "Si possono ripassare solo le competenze non ancora padroneggiate in questa sessione."
   },
   "sessions": {
     "title": "Sessioni",
@@ -76,11 +77,24 @@
     "draft": "Bozza",
     "edit": "Modifica",
     "start": "Inizia",
-    "progress": "{{answered}}/{{total}} fatti",
     "continue": "Continua",
     "results": "Vedi i miei risultati",
     "round": "round {{number}}",
-    "bestScore": "miglior risultato {{correct}}/{{total}}"
+    "bestScore": "miglior risultato {{correct}}/{{total}}",
+    "open": "Apri",
+    "filterLabel": "Mostra le sessioni",
+    "filters": {
+      "all": "Tutte",
+      "not_done": "Da fare",
+      "to_review": "Da ripassare",
+      "done": "Fatte"
+    },
+    "status": {
+      "not_done": "Da fare",
+      "to_review": "Da ripassare",
+      "done": "Fatta"
+    },
+    "emptyFilter": "Nessuna sessione corrisponde a questo filtro."
   },
   "editor": {
     "backToClass": "Torna alla classe",
@@ -162,7 +176,6 @@
     "next": "Continua",
     "doneTitle": "Sessione completata!",
     "score": "{{correct}} risposte giuste su {{total}}",
-    "backToClasses": "Torna alle mie classi",
     "previousRounds": "I tuoi round precedenti",
     "roundScore": "Round {{number}}: {{correct}} su {{answered}}",
     "restart": "Ricomincia la sessione",
@@ -181,7 +194,8 @@
     "reviewBack": "Torna all’esercizio",
     "restartQuestion": "Ricominciare questa sessione? Le risposte del round corrente restano nelle statistiche.",
     "restartConfirm": "Conferma",
-    "restartCancel": "Annulla"
+    "restartCancel": "Annulla",
+    "backToSession": "Torna alla sessione"
   },
   "documents": {
     "title": "Documenti del corso",
@@ -265,16 +279,33 @@
     "masteryValue": "Padronanza {{percent}} %",
     "myProgress": "I miei progressi",
     "myEmpty": "Risolvi degli esercizi per vedere i tuoi progressi per competenza.",
-    "historyLabel": "Ultimi tentativi, dal più vecchio al più recente: {{outcomes}}",
+    "historyLabel": "{{done}} tentativi su {{required}} richiesti, dal più vecchio al più recente: {{outcomes}}",
     "outcome": {
       "correct": "giusto",
       "helped": "giusto con aiuti",
       "wrong": "sbagliato"
     },
-    "historyLegend": "Barre: ultimi 12 tentativi sulla competenza nella sessione selezionata (verde giusto, ambra con aiuti, rosso sbagliato). Percentuale: padronanza = media degli ultimi 5 tentativi.",
+    "historyLegend": "Barre: i tentativi che contano per la competenza nella sessione scelta, fino al numero richiesto per convalidarla (verde giusto, ambra con indizi, rosso sbagliato, grigio non ancora fatto). Percentuale: padronanza = somma di questi tentativi ÷ tentativi richiesti.",
     "scopeLabel": "Sessione",
     "scopeLatest": "Ultima sessione",
-    "scopeOf": "Dati della sessione «{{title}}»."
+    "scopeOf": "Dati della sessione «{{title}}».",
+    "sessionLegend": "Padronanza = somma dei tuoi ultimi tentativi sulla competenza ÷ tentativi richiesti per convalidarla, in questa sessione e nei suoi ripassi. Barre: verde giusto, arancione con indizi, rosso sbagliato, grigio ancora da fare.",
+    "evolution": "Evoluzione dei miei progressi",
+    "evolutionCaption": "Padronanza di ogni competenza alla fine della sessione, di ogni nuovo round e di ogni ripasso. Linee al 50 % e all’80 %: da «in corso» a «padroneggiata». Passa sopra il grafico o usa le frecce per leggere i valori.",
+    "evolutionTable": "Mostra come tabella",
+    "skill": "Competenza",
+    "requiredAttempts_one": "{{count}} tentativo per convalidare",
+    "requiredAttempts_other": "{{count}} tentativi per convalidare",
+    "stage": {
+      "first": "Sessione",
+      "round": "Round {{number}}",
+      "review": "Ripasso {{number}}"
+    },
+    "stageShort": {
+      "first": "Sessione",
+      "round": "R{{number}}",
+      "review": "Rip. {{number}}"
+    }
   },
   "diagnosis": {
     "title": "Sintesi IA della classe",
@@ -291,7 +322,11 @@
     "reminder": "Promemoria teorico",
     "noReminder": "Il promemoria non è disponibile al momento. Puoi comunque esercitarti.",
     "practise_one": "Fai {{count}} esercizio",
-    "practise_other": "Fai {{count}} esercizi"
+    "practise_other": "Fai {{count}} esercizi",
+    "chooseSkills": "Scegli le competenze da ripassare",
+    "allMastered": "Padroneggi tutte le competenze di questa sessione: niente da ripassare.",
+    "nothingYet": "Fai prima la sessione per trovare le tue lacune.",
+    "backToSession": "Torna alla sessione"
   },
   "feedback": {
     "rate": "La vostra valutazione:",
@@ -317,5 +352,16 @@
     "tokens_one": "{{count}} token ricevuto",
     "tokens_other": "{{count}} token ricevuti",
     "elapsed": "{{seconds}} s"
+  },
+  "skillTargets": {
+    "title": "Competenze della sessione",
+    "help": "Per ogni competenza, scegli quanti esercizi un allievo deve risolvere per convalidarla. Predefinito: il numero di esercizi della competenza nella sessione.",
+    "empty": "Ancora nessun esercizio convalidato.",
+    "skill": "Competenza",
+    "exercises": "Esercizi",
+    "required": "Tentativi per convalidare",
+    "requiredFor": "Tentativi per convalidare {{skill}}",
+    "save": "Salva",
+    "saving": "Salvataggio…"
   }
 }

@@ -54,6 +54,9 @@ export const OUTCOME_BAR_CLASSES: Record<AttemptOutcome, string> = {
   wrong: 'bg-red-500',
 };
 
+/** Bar color of an attempt still missing to reach the number required (D-59). */
+export const MISSING_BAR_CLASSES = 'bg-slate-300';
+
 /**
  * Classifies one attempt score.
  *

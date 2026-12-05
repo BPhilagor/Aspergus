@@ -13,7 +13,7 @@ class DocumentOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    class_id: int
+    session_id: int
     title: str
     filename: str
     kind: DocumentKind

@@ -11,6 +11,7 @@ from app.models.session import (
 )
 from app.models.user import Language
 from app.schemas.exercise import ExerciseTemplate, PublicExercise
+from app.schemas.stats import SessionStatus
 
 MAX_TEMPLATES_PER_REQUEST: Final[int] = 50
 
@@ -53,6 +54,12 @@ class SessionOut(BaseModel):
     best_correct: int | None = Field(
         default=None,
         description="Best number of correct answers in a single round of this student (SOLVE-07)",
+    )
+    status: SessionStatus | None = Field(
+        default=None, description="Where the viewing student stands: not done, to review, done"
+    )
+    review_of: int | None = Field(
+        default=None, description="Class session a review session was started from (REM-01)"
     )
 
 

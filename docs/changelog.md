@@ -2,6 +2,45 @@
 
 Notable changes, newest first.
 
+## 2026-12-05: Required attempts per skill, evolution per stage
+- **Session editor (SES-07):** a "Skills of the session" table lists every skill with its
+  number of exercises and the attempts needed to validate it, editable (1–30).
+- **Mastery (D-59):** sum of the last `required` scores ÷ `required`, so missing attempts count
+  as 0; the default is the number of exercises of the skill in the session (5 outside a
+  session). The heatmap header shows the value per skill.
+- **History bars:** the last `required` attempts instead of the last 12, followed by grey bars
+  for the attempts not done yet, so few answers no longer look like wrong ones.
+- **Student chart (STAT-04):** one point per stage: the session (first pass), each later round
+  and each review, with labels in the axis, tooltip and table.
+- **API:** `GET|PUT /api/sessions/{id}/skills`; `SkillStat.required`;
+  `SessionProgress.stages`, evolution values per stage (`null` before the first attempt).
+- **Schema:** new table `sessionskill` (created at startup, no reset needed).
+
+## 2026-12-05: Student pages organised by session
+- **Class page (UI-06):** students see only the sessions of the class, each with a status
+  badge (not done, to review, done) and filters with counts; "Open" leads to a new session
+  page. Teachers keep the session list, "New session" and the student list.
+- **Session page (UI-08):** start or continue, "My progress" (mastery per skill) and a
+  **mastery evolution chart** (one line per skill, mastery after each attempt, hover or
+  arrow-key tooltip, table view), "Review my gaps" with **checkboxes** for the skills not
+  mastered (greyed out when everything is mastered), earlier reviews and the session's
+  course documents (D-58).
+- **Documents (DOC-01, UI-04):** documents belong to a session and are uploaded from the
+  session editor; the tutor, the generator and the reminder only use that session's
+  documents (a review uses its source session's).
+- **Reviews (REM-01):** started from a session with the chosen skills; their attempts count in
+  that session's progress and status.
+- **API:** `POST|GET /api/sessions/{id}/documents` replace the class routes;
+  `GET /api/sessions/{id}/progress` replaces `GET /api/classes/{id}/stats/me`;
+  `POST /api/sessions/{id}/remediation` (`{skills}`) and `GET /api/sessions/{id}/remediations`
+  replace the class routes; new error `skill_not_reviewable`; `Session` gains `status` and
+  `review_of`, `Document` has `session_id` instead of `class_id`, `Remediation` gains
+  `source_session_id`.
+- **Schema change:** `document.session_id`, `remediation.source_session_id`. No migration
+  (D-23): reset the database and re-run the demo seed.
+- **Fixes:** the teacher dashboard no longer reads `session_id` of missing data while
+  loading; a type error in the player hook.
+
 ## 2026-12-04: Rounds made visible, statistics per session
 - **Sessions (SOLVE-05, SOLVE-07, UI-06):** the class list shows the round number and the
   best score of a round; "Restart" is available **during** a round behind a confirmation

@@ -31,7 +31,7 @@ from app.services.citations import (
     retrieved_labels,
     sources_for_labels,
 )
-from app.services.documents import class_chunks
+from app.services.documents import session_chunks
 from app.services.exceptions import InvalidInputError, NotFoundError
 from app.services.exercise_engine import expected_answer, parse_numeric_answer
 from app.services.privacy import class_pseudonymizer
@@ -246,7 +246,9 @@ def _prepare_turn(db: Session, student: User, attempt_id: int, question: str) ->
     if session is None or student.id is None:
         raise NotFoundError("Session not found")
     instance = rebuild_instance(attempt, exercise)
-    retrieved = retrieve(class_chunks(db, session.class_id), retrieval_query(instance, question))
+    retrieved = retrieve(
+        session_chunks(db, attempt.session_id), retrieval_query(instance, question)
+    )
     context = context_message(attempt, instance, retrieved)
     pending = attempt.answered_at is None
     return _TutorTurn(

@@ -11,19 +11,25 @@ import { useAsync } from '../../lib/useAsync';
 import { UploadDocumentForm } from './UploadDocumentForm';
 
 /**
- * Course documents of a class: list for everyone, upload and delete for the teacher (UI-04).
+ * Course documents of a session: list for everyone, upload and delete for the teacher (UI-04).
  *
- * @param props.classId - Class identifier.
+ * @param props.sessionId - Session identifier.
  * @param props.isTeacher - Whether the viewer is the class teacher.
  */
-export function DocumentsPanel({ classId, isTeacher }: { classId: number; isTeacher: boolean }) {
+export function DocumentsPanel({
+  sessionId,
+  isTeacher,
+}: {
+  sessionId: number;
+  isTeacher: boolean;
+}) {
   const { t } = useTranslation();
-  const load = useCallback(() => fetchDocuments(classId), [classId]);
+  const load = useCallback(() => fetchDocuments(sessionId), [sessionId]);
   const documents = useAsync(load);
   const [actionError, setActionError] = useState<unknown>(null);
 
   async function handleUpload(file: File, title: string) {
-    await uploadDocument(classId, file, title || undefined);
+    await uploadDocument(sessionId, file, title || undefined);
     await documents.reload();
   }
 

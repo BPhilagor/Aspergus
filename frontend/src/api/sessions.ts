@@ -5,6 +5,7 @@ import type {
   ExerciseSession,
   SessionCreatePayload,
   SessionUpdatePayload,
+  SkillTarget,
 } from './types';
 
 /**
@@ -132,5 +133,34 @@ export function updateExercise(exerciseId: number, template: unknown): Promise<E
   return apiRequest<Exercise>(`/exercises/${exerciseId}`, {
     method: 'PUT',
     body: { template },
+  });
+}
+
+/**
+ * Lists the skills of a session with the attempts needed to validate each one (D-59).
+ *
+ * @param sessionId - Session identifier.
+ * @returns One entry per skill, sorted by skill tag.
+ * @throws {ApiError} When the user does not own the session.
+ */
+export function fetchSkillTargets(sessionId: number): Promise<SkillTarget[]> {
+  return apiRequest<SkillTarget[]>(`/sessions/${sessionId}/skills`);
+}
+
+/**
+ * Sets the attempts needed to validate some skills of a session (D-59).
+ *
+ * @param sessionId - Session identifier.
+ * @param targets - New value per skill; skills left out keep theirs.
+ * @returns Every skill of the session with its value.
+ * @throws {ApiError} `422` when a skill is not in the session or a value is out of range.
+ */
+export function saveSkillTargets(
+  sessionId: number,
+  targets: { skill: string; required: number }[],
+): Promise<SkillTarget[]> {
+  return apiRequest<SkillTarget[]>(`/sessions/${sessionId}/skills`, {
+    method: 'PUT',
+    body: { targets },
   });
 }

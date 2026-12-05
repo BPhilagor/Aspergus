@@ -21,7 +21,7 @@ from app.llm.retrieval import retrieve, skill_words
 from app.models.remediation import Remediation
 from app.models.session import Attempt, Exercise, ExerciseSession
 from app.models.user import Language, User, UserRole
-from app.schemas.remediation import RemediationOut
+from app.schemas.remediation import RemediationOut, RemediationRequest
 from app.schemas.stats import MasteryLevel, SkillStat
 from app.services.auth import ensure_role
 from app.services.citations import (
@@ -31,8 +31,7 @@ from app.services.citations import (
     retrieved_labels,
     sources_for_labels,
 )
-from app.services.classes import get_class_for_user
-from app.services.documents import class_chunks
+from app.services.documents import session_chunks
 from app.services.exceptions import (
     ErrorCode,
     ExternalServiceError,
@@ -40,11 +39,11 @@ from app.services.exceptions import (
     NotFoundError,
 )
 from app.services.privacy import class_pseudonymizer
-from app.services.stats import StatsScope, my_stats
+from app.services.sessions import get_visible_session
+from app.services.stats import required_attempts, skill_stats, student_session_attempts
 
 logger = logging.getLogger(__name__)
 
-MAX_REMEDIATION_SKILLS: Final[int] = 2
 EXERCISES_PER_SKILL: Final[int] = 3
 MAX_EXAMPLES_PER_SKILL: Final[int] = 2
 REMINDER_TEMPERATURE: Final[float] = 0.4
@@ -52,21 +51,6 @@ REMINDER_MAX_TOKENS: Final[int] = 500
 SYSTEM_PROMPT: Final[str] = "remediation_system"
 CONTEXT_PROMPT: Final[str] = "remediation_context"
 REVIEW_TITLE_PREFIX: Final[str] = "Review: "
-
-
-def target_skills(skills: list[SkillStat]) -> list[str]:
-    """Choose the skills to review: not mastered, weakest first.
-
-    Args:
-        skills: The student's per-skill results.
-
-    Returns:
-        Up to `MAX_REMEDIATION_SKILLS` skill tags.
-    """
-    candidates = sorted(
-        (s for s in skills if s.level != MasteryLevel.MASTERED), key=lambda s: (s.mastery, s.skill)
-    )
-    return [s.skill for s in candidates[:MAX_REMEDIATION_SKILLS]]
 
 
 def pick_exercises(candidates: Sequence[Exercise], missed: set[int], count: int) -> list[Exercise]:
@@ -267,32 +251,102 @@ def _create_session(
     return session
 
 
+def reviewable_skills(skills: list[SkillStat]) -> set[str]:
+    """Skills a student may choose to review: those not mastered yet.
+
+    Args:
+        skills: The student's per-skill results in a session.
+
+    Returns:
+        Their tags.
+    """
+    return {s.skill for s in skills if s.level != MasteryLevel.MASTERED}
+
+
+def _chosen_skills(
+    db: Session, student_id: int, session_id: int, requested: list[str]
+) -> list[str]:
+    """Validate the skills a student asked to review in a session.
+
+    Args:
+        db: Database session.
+        student_id: Student identifier.
+        session_id: Source session.
+        requested: Skills chosen by the student.
+
+    Returns:
+        The distinct chosen skills, in the requested order.
+
+    Raises:
+        InvalidInputError: If nothing needs review, or a skill is mastered or unknown.
+    """
+    attempts = student_session_attempts(db, student_id, session_id)
+    allowed = reviewable_skills(skill_stats(attempts, required_attempts(db, session_id)))
+    if not allowed:
+        raise InvalidInputError(
+            "Every practised skill is mastered: nothing to review", ErrorCode.NOTHING_TO_REVIEW
+        )
+    chosen = list(dict.fromkeys(requested))
+    if not set(chosen) <= allowed:
+        raise InvalidInputError(
+            "Only skills not yet mastered in this session can be reviewed",
+            ErrorCode.SKILL_NOT_REVIEWABLE,
+        )
+    return chosen
+
+
+def _source_session(db: Session, student: User, session_id: int) -> ExerciseSession:
+    """Load the class session a student starts a review from.
+
+    Args:
+        db: Database session.
+        student: Current user; must be a student who can see the session.
+        session_id: Requested session.
+
+    Returns:
+        The session.
+
+    Raises:
+        NotFoundError: If it is not visible, or is itself a review session.
+    """
+    ensure_role(student, UserRole.STUDENT)
+    session = get_visible_session(db, student, session_id)
+    is_review = db.exec(select(Remediation.id).where(Remediation.session_id == session_id)).first()
+    if is_review is not None:
+        raise NotFoundError("Session not found")
+    return session
+
+
 def start_remediation(
-    db: Session, llm: LLMClient, settings: Settings, *, student: User, class_id: int
+    db: Session,
+    llm: LLMClient,
+    settings: Settings,
+    *,
+    student: User,
+    session_id: int,
+    request: RemediationRequest,
 ) -> RemediationOut:
-    """Build a review of the student's weakest skills (REM-01, REM-02).
+    """Build a review of the skills a student chose in a session (REM-01, REM-02).
 
     Args:
         db: Database session.
         llm: LLM client.
         settings: Settings (model ID).
-        student: Current user; must be a member of the class.
-        class_id: Class identifier.
+        student: Current user; must see the session.
+        session_id: Class session the review is started from.
+        request: Skills to review, all not mastered in that session.
 
     Returns:
         The review with its reminder (if the model answered) and its session.
 
     Raises:
-        InvalidInputError: If no skill needs review or no exercise exists for it.
+        InvalidInputError: If a skill cannot be reviewed or no exercise exists for it.
     """
-    stats = my_stats(db, student, class_id, scope=StatsScope.ALL)
+    source = _source_session(db, student, session_id)
     if student.id is None:
         raise ValueError("Student must be persisted")
-    skills = target_skills(stats.skills)
-    if not skills:
-        raise InvalidInputError(
-            "Every practised skill is mastered: nothing to review", ErrorCode.NOTHING_TO_REVIEW
-        )
+    skills = _chosen_skills(db, student.id, session_id, request.skills)
+    class_id = source.class_id
     missed, misconceptions = _student_mistakes(db, student.id, skills)
     available = _class_exercises(db, class_id, skills)
     exercises = [
@@ -308,7 +362,7 @@ def start_remediation(
             ErrorCode.NO_PRACTICE_EXERCISE,
         )
     query = " ".join(skill_words(tag) for tag in [*skills, *misconceptions])
-    retrieved = retrieve(class_chunks(db, class_id), query)
+    retrieved = retrieve(session_chunks(db, session_id), query)
     messages = reminder_messages(
         student, skills, misconceptions, exercises, format_excerpts(retrieved)
     )
@@ -320,6 +374,7 @@ def start_remediation(
         class_id=class_id,
         student_id=student.id,
         session_id=session.id,
+        source_session_id=session_id,
         skills=skills,
         reminder=answer[0] if answer else None,
         citations=cited_labels(answer[0], retrieved_labels(retrieved)) if answer else [],
@@ -351,6 +406,7 @@ def to_remediation_out(db: Session, review: Remediation) -> RemediationOut:
         id=review.id,
         class_id=review.class_id,
         session_id=review.session_id,
+        source_session_id=review.source_session_id,
         skills=review.skills,
         reminder=review.reminder,
         sources=sources_for_labels(db, review.citations),
@@ -380,22 +436,21 @@ def get_remediation(db: Session, student: User, remediation_id: int) -> Remediat
     return to_remediation_out(db, review)
 
 
-def list_remediations(db: Session, student: User, class_id: int) -> list[RemediationOut]:
-    """List the student's reviews in a class, newest first.
+def list_remediations(db: Session, student: User, session_id: int) -> list[RemediationOut]:
+    """List the student's reviews started from a session, newest first.
 
     Args:
         db: Database session.
-        student: Current user; must be a member of the class.
-        class_id: Class identifier.
+        student: Current user; must be a student who can see the session.
+        session_id: Source session.
 
     Returns:
         The reviews.
     """
-    ensure_role(student, UserRole.STUDENT)
-    get_class_for_user(db, student, class_id)
+    _source_session(db, student, session_id)
     statement = (
         select(Remediation)
-        .where(Remediation.class_id == class_id, Remediation.student_id == student.id)
+        .where(Remediation.source_session_id == session_id, Remediation.student_id == student.id)
         .order_by(col(Remediation.id).desc())
     )
     return [to_remediation_out(db, r) for r in db.exec(statement).all()]

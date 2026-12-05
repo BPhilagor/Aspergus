@@ -20,14 +20,14 @@ class DocumentKind(StrEnum):
 
 
 class Document(SQLModel, table=True):
-    """A course document uploaded by a teacher to a class.
+    """A course document uploaded by a teacher to a session.
 
     The file is stored under a random name; the uploaded file name is only
     kept, sanitized, for display.
     """
 
     id: int | None = Field(default=None, primary_key=True)
-    class_id: int = Field(foreign_key="classroom.id", index=True, ondelete="CASCADE")
+    session_id: int = Field(foreign_key="exercisesession.id", index=True, ondelete="CASCADE")
     title: str = Field(max_length=MAX_DOCUMENT_TITLE_LENGTH)
     filename: str = Field(max_length=MAX_DOCUMENT_TITLE_LENGTH)
     stored_name: str = Field(unique=True)

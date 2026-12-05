@@ -83,7 +83,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 ### 3.3 Teacher Documents (DOC)
 | ID | Requirement | Prio | Status |
 |---|---|---|---|
-| DOC-01 | A teacher can upload documents (PDF, Markdown, TXT) to a class. This is optional | P0 | DONE |
+| DOC-01 | A teacher can upload documents (PDF, Markdown, TXT) to a session. This is optional | P0 | DONE |
 | DOC-02 | Uploads are validated (type and size limit), and stored in a persistent volume | P0 | DONE |
 | DOC-03 | Text is extracted and split into chunks with stable IDs for retrieval and citation | P0 | DONE |
 | DOC-04 | Students of the class can view the documents | P0 | DONE |
@@ -109,6 +109,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | SES-04 | A teacher can generate exercises with Apertus (see GEN) and review them before publishing | P0 | DONE |
 | SES-05 | A teacher can preview an exercise exactly as a student will see it | P1 | DONE |
 | SES-06 | A teacher can configure widgets and their parameters per exercise | P1 | DONE |
+| SES-07 | A teacher sees a summary of the skills of a session and sets, per skill, how many exercises a student must solve to validate it | P1 | DONE |
 
 ### 3.6 AI Exercise Generation (GEN)
 | ID | Requirement | Prio | Status |
@@ -146,12 +147,12 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | STAT-01 | Per class: success rate per skill, and per student × skill (heatmap), scoped to one session (default: the one answered last) | P0 | DONE |
 | STAT-02 | Per class: top weak skills and most frequent wrong answers or misconceptions | P0 | DONE |
 | STAT-03 | **Diagnosis agent:** produces a short natural-language summary of class gaps for the teacher | P1 | DONE |
-| STAT-04 | A student sees their own mastery per skill, scoped to one session (default: the one they answered last) | P0 | DONE |
+| STAT-04 | A student sees their own mastery per skill in a session and its evolution per stage (first pass, later rounds, reviews) | P0 | DONE |
 
 ### 3.10 Remediation (REM)
 | ID | Requirement | Prio | Status |
 |---|---|---|---|
-| REM-01 | From a student's weak skills, the app proposes a **theory reminder**, grounded in teacher documents when available | P0 | DONE |
+| REM-01 | From the weak skills a student chooses in a session, the app proposes a **theory reminder**, grounded in the session's documents when available | P0 | DONE |
 | REM-02 | It then generates a **new batch of exercises** focused on those skills, using the teacher's templates or GEN | P0 | DONE |
 | REM-03 | Remediation exercises are recorded like regular attempts, so mastery updates | P0 | DONE |
 
@@ -200,7 +201,7 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | NFR-02 | Security | Authorization is enforced server-side on every endpoint; uploads are validated; there are no secrets in git | P0 | DONE |
 | NFR-03 | Privacy | Data stays on our infrastructure and the Public AI utility (Switzerland); PRIV rules apply | P0 | DONE |
 | NFR-04 | Correctness | Exercise solutions are always computed by code, never by the LLM | P0 | DONE |
-| NFR-05 | Performance | Non-LLM endpoints answer in under 300 ms locally; the tutor's first token arrives in under 5 s (to measure) | P1 | WIP |
+| NFR-05 | Performance | Non-LLM endpoints answer in under 300 ms locally; the tutor's first token arrives in under 5 s (measured 0.4–0.6 s with Apertus 8b) | P1 | DONE |
 | NFR-06 | Robustness | LLM calls have timeouts and retries, and failures show a clear message in the UI instead of a crash | P0 | DONE |
 | NFR-07 | UX | A clean and fluid UI with meaningful animations; `prefers-reduced-motion` is respected | P1 | DONE |
 | NFR-08 | Accessibility | Semantic HTML, labelled inputs, keyboard navigation | P1 | DONE |
@@ -217,11 +218,11 @@ calling a teacher endpoint → 403; the DB contains only argon2 hashes.
 | UI-01 | All | Login / Register | Role and language selection | P0 | DONE |
 | UI-02 | Teacher | Class dashboard | Session selector, heatmap, top gaps, AI summary, student list, join code | P0 | DONE |
 | UI-03 | Teacher | Session editor | Manual form, JSON import, "Generate with Apertus", preview, publish | P0 | DONE |
-| UI-04 | Teacher | Documents | Upload and list | P0 | DONE |
+| UI-04 | Teacher | Documents | Upload and list, in the session editor | P0 | DONE |
 | UI-05 | Teacher | Review and feedback | 👍/👎 and corrections, dataset export | P1 | DONE |
-| UI-06 | Student | My sessions | Published sessions, newest first, with progress, round number and best score | P0 | DONE |
+| UI-06 | Student | My sessions | Published sessions of the class, newest first, with status and best score; filters: all, not done, to review, done | P0 | DONE |
 | UI-07 | Student | Exercise player | One question at a time, widget, animated feedback, tutor chat panel, documents | P0 | DONE |
-| UI-08 | Student | My progress | Session selector, mastery per skill, "Review my gaps" (remediation) | P0 | DONE |
+| UI-08 | Student | Session page | Start or continue, mastery per skill and its evolution chart, "Review my gaps" with a choice of skills (disabled when all are mastered), course documents of the session | P0 | DONE |
 
 ---
 

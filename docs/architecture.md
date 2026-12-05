@@ -94,8 +94,11 @@ Student answers
 
 Attempts are grouped per **round** (D-54): the player serves one exercise per round, lists
 them with their status, and lets the student re-read the answered ones (D-55). Dashboards
-read a single session, the one answered last by default (D-56); the diagnosis and the
-remediation read the whole history.
+read a single session: the teacher's dashboard the one answered last by default (D-56), and
+the student's page the session they opened, including the reviews started from it (D-58).
+Course documents belong to a session, and the tutor, the generator and the reminder only
+retrieve from that session's documents (a review uses its source session's). The diagnosis
+reads the whole history.
 
 Every LLM call goes through a single client wrapper (`app/llm/client.py`, details in
 [`llm.md`](llm.md)). The wrapper applies the
@@ -113,7 +116,7 @@ students and 111 answers, 20 requests each):
 | `GET /sessions/{id}/exercises` | 2.0 | 2.4 |
 | `POST /sessions/{id}/next` | 1.6 | 1.8 |
 | `GET /sessions/{id}/overview` (rebuilds each answered instance) | 4.6 | 5.2 |
-| `GET /classes/{id}/stats/me`, `/tutor-replies`, `/feedback/export`, `/preview` | ≤ 4.1 | ≤ 4.7 |
+| `GET /classes/{id}/stats/me` (now `GET /sessions/{id}/progress`), `/tutor-replies`, `/feedback/export`, `/preview` | ≤ 4.1 | ≤ 4.7 |
 
 All far below the 300 ms target. The tutor's time to first token is logged
 (`first_token_ms`) and still has to be measured with the real API.

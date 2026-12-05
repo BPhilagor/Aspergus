@@ -11,6 +11,7 @@ const stat = (skill: string, mastery: number, level: SkillStat['level']): SkillS
   success_rate: 0.5,
   mastery,
   level,
+  required: 5,
   history: [0, 0.7, 1],
 });
 
@@ -31,10 +32,11 @@ describe('Heatmap', () => {
     const noah = screen.getByRole('row', { name: /Noah/ });
     expect(within(noah).getByText('–')).toBeInTheDocument();
     expect(screen.getByText('To review')).toBeInTheDocument();
-    expect(
-      within(lea).getByRole('img', {
-        name: 'Recent attempts, oldest first: wrong, correct with hints, correct',
-      }),
-    ).toBeInTheDocument();
+    const bars = within(lea).getByRole('img', {
+      name: '3 of 5 required attempts done, oldest first: wrong, correct with hints, correct',
+    });
+    expect(bars.children).toHaveLength(5);
+    expect(bars.querySelectorAll('.bg-slate-300')).toHaveLength(2);
+    expect(screen.getByText('5 attempts to validate')).toBeInTheDocument();
   });
 });

@@ -24,7 +24,7 @@ export function MasteryBars({ skills }: { skills: SkillStat[] }) {
             <div className="flex flex-wrap justify-between gap-x-2 text-sm">
               <span className="min-w-0 font-mono wrap-anywhere">{stat.skill}</span>
               <span className="flex items-end gap-2 text-slate-600">
-                {stat.history.length > 0 && <ScoreHistory history={stat.history} />}
+                <ScoreHistory history={stat.history} required={stat.required} />
                 <span>
                   {t(`stats.level.${stat.level}`)} ·{' '}
                   {t('stats.correctOf', { correct: stat.correct, attempts: stat.attempts })}

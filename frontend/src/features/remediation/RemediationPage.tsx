@@ -6,7 +6,7 @@ import type { SentMessage } from '../../api/types';
 import { ApertusBadge } from '../../components/ApertusBadge';
 import { ErrorMessage } from '../../components/ErrorMessage';
 import { SentToModelDetails } from '../../components/SentToModelDetails';
-import { classPath, sessionPlayerPath } from '../../lib/constants';
+import { sessionPath, sessionPlayerPath } from '../../lib/constants';
 import { useAsync } from '../../lib/useAsync';
 import { useNumericParam } from '../../lib/useNumericParam';
 import { stripCitationMarkers } from '../tutor/citations';
@@ -31,8 +31,8 @@ export function RemediationPage() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
       <header>
-        <Link to={classPath(review.class_id)} className="text-sm text-accent underline">
-          ← {t('editor.backToClass')}
+        <Link to={sessionPath(review.source_session_id)} className="text-sm text-accent underline">
+          ← {t('remediation.backToSession')}
         </Link>
         <h1 className="text-2xl font-bold">{t('remediation.title')}</h1>
         <ul className="mt-2 flex flex-wrap gap-2">

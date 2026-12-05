@@ -68,7 +68,7 @@ export function ClassDashboardPage() {
           onChange={setSessionId}
         />
         {data && <p className="text-slate-500">{t('stats.answered', { count: data.answered })}</p>}
-        {data?.session_id !== null && (
+        {data && data.session_id !== null && (
           <p className="text-sm text-slate-500">
             {t('stats.scopeOf', { title: titleOf(sessions.data ?? [], data.session_id) ?? '' })}
           </p>

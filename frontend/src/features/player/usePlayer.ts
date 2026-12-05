@@ -68,7 +68,9 @@ export function usePlayer(sessionId: number): PlayerState {
   useEffect(() => {
     let active = true;
     fetchNextExercise(sessionId)
-      .then((loaded) => active && show(loaded))
+      .then((loaded) => {
+        if (active) void show(loaded);
+      })
       .catch((caught: unknown) => active && setError(caught));
     return () => {
       active = false;

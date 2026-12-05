@@ -21,6 +21,7 @@ describe('mastery helpers', () => {
           success_rate: 1,
           mastery: 1,
           level: 'mastered',
+          required: 1,
           history: [1],
         },
       ],

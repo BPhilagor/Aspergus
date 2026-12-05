@@ -97,11 +97,22 @@ start after every earlier attempt. Old attempts are kept, so statistics count ev
 | after_attempt_id | int | Highest attempt id of the student in the session at restart |
 | started_at | datetime | |
 
+### `sessionskill`
+Attempts needed to validate a skill of a session (D-59). A row exists only when the teacher
+changed the default (the number of validated exercises of the skill in the session).
+
+| Column | Type | Notes |
+|---|---|---|
+| id | int PK | |
+| session_id | FK → exercisesession | cascade; unique with `skill` |
+| skill | str ≤ 100 | Skill tag |
+| required | int | 1–30 |
+
 ### `document`
 | Column | Type | Notes |
 |---|---|---|
 | id | int PK | |
-| class_id | FK → classroom | cascade |
+| session_id | FK → exercisesession | cascade; documents belong to a session (D-58) |
 | title | str ≤ 200 | Display title |
 | filename | str ≤ 200 | Sanitized base name of the upload, display only |
 | stored_name | str, unique | Random name of the file in `UPLOAD_DIR` (never the uploaded name) |
@@ -154,6 +165,7 @@ delete an older SQLite database (the `app-data` volume) to recreate the schema.
 | class_id | FK → classroom | cascade |
 | student_id | FK → user | cascade |
 | session_id | FK → exercisesession, unique | cascade; the private practice session |
+| source_session_id | FK → exercisesession | cascade; class session the review was started from (D-58) |
 | skills | JSON list | Reviewed skill tags |
 | reminder | str, nullable | Theory reminder; null if the model was unavailable |
 | citations | JSON list | Chunk labels cited in the reminder |

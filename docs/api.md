@@ -23,7 +23,7 @@ prefix, for container healthchecks. FastAPI serves an OpenAPI explorer at `/docs
 | 403 | `forbidden` (wrong role) |
 | 404 | `not_found`, `invalid_join_code` |
 | 409 | `email_taken`, `already_member` |
-| 422 | `validation_error`, `invalid_template`, `nothing_to_review`, `no_practice_exercise` (review requests) |
+| 422 | `validation_error`, `invalid_template`, `nothing_to_review`, `skill_not_reviewable`, `no_practice_exercise` (review requests) |
 | 503 | `llm_unavailable`, `llm_invalid_output` (model unreachable or unusable output) |
 
 ## Endpoints
@@ -55,16 +55,18 @@ prefix, for container healthchecks. FastAPI serves an OpenAPI explorer at `/docs
 | POST | `/sessions/{id}/restart` | member student, published | | `NextExercise` of a new round, from the first exercise (SOLVE-07); does nothing if the current round has no answer |
 | POST | `/attempts/{id}/hint` | attempt owner | | `Hint`; `409` when no hint is left |
 | POST | `/attempts/{id}/answer` | attempt owner | `{answer}` (number or option id, ≤ 100 chars) | `AnswerResult`; `409` if already answered, `422` if not a number |
-| POST | `/classes/{id}/documents` | owner teacher | multipart: `file` (PDF, `.md`, `.txt`, ≤ `MAX_UPLOAD_BYTES`), `title?` | `201 Document`; type checked against content, text extracted and chunked |
-| GET | `/classes/{id}/documents` | owner or member | | `Document[]` |
-| GET | `/documents/{id}/file` | owner or member | | The original file, inline, `X-Content-Type-Options: nosniff` |
-| GET | `/documents/{id}/chunks` | owner or member | | `Chunk[]` with their citation labels |
+| POST | `/sessions/{id}/documents` | owner teacher | multipart: `file` (PDF, `.md`, `.txt`, ≤ `MAX_UPLOAD_BYTES`), `title?` | `201 Document`; type checked against content, text extracted and chunked |
+| GET | `/sessions/{id}/documents` | owner, or member if published | | `Document[]` of the session |
+| GET | `/documents/{id}/file` | whoever can see its session | | The original file, inline, `X-Content-Type-Options: nosniff` |
+| GET | `/documents/{id}/chunks` | whoever can see its session | | `Chunk[]` with their citation labels |
 | DELETE | `/documents/{id}` | owner teacher | | `204`, file removed |
 | GET | `/classes/{id}/stats` | owner teacher | `session_id?` (else the session answered most recently) | `ClassStats` (STAT-01, 02); `404` when that session is not in the class |
 | POST | `/classes/{id}/diagnosis` | owner teacher | | `Diagnosis`; `422` if the class has no answers (no model call), `503` if the model fails (STAT-03) |
-| GET | `/classes/{id}/stats/me` | member student | `session_id?` (else the session they answered last) | `MyStatsOut`: own mastery per skill plus the session it is scoped to (STAT-04) |
-| POST | `/classes/{id}/remediation` | member student | | `201 Remediation` with `sent_to_model`; `422 nothing_to_review` if every skill is mastered, `422 no_practice_exercise` if no validated class exercise practises the weak skills (REM-01, 02) |
-| GET | `/classes/{id}/remediations` | member student | | `Remediation[]`, own reviews, newest first |
+| GET | `/sessions/{id}/skills` | owner teacher | | `SkillTarget[]`: every skill of a validated exercise with the attempts needed to validate it (D-59) |
+| PUT | `/sessions/{id}/skills` | owner teacher | `{targets: {skill, required}[]}` (`required` 1–30) | `SkillTarget[]`; `422` for a skill without validated exercise in the session |
+| GET | `/sessions/{id}/progress` | member student, published | | `SessionProgress`: status, own mastery per skill and its evolution in the session and the reviews started from it (STAT-04, D-58) |
+| POST | `/sessions/{id}/remediation` | member student, published class session | `{skills: string[]}` (1–10) | `201 Remediation` with `sent_to_model`; `422 nothing_to_review` if no skill of the session needs review, `422 skill_not_reviewable` if a chosen skill is mastered or not practised there, `422 no_practice_exercise` if no validated class exercise practises them (REM-01, 02); `404` from a review session |
+| GET | `/sessions/{id}/remediations` | member student | | `Remediation[]`, own reviews started from that session, newest first |
 | GET | `/remediations/{id}` | owning student | | `Remediation` (`sent_to_model` empty) |
 | PUT | `/feedback` | teacher of the output's class | `{kind: "exercise" \| "tutor_reply", target_id, rating: "up" \| "down", comment?}` | `Feedback`; replaces a previous rating; `422` for teacher-written exercises (FB-01, 02) |
 | GET | `/classes/{id}/feedback` | owner teacher | | `Feedback[]`, own ratings |
@@ -83,11 +85,13 @@ User    = { id, email, display_name, role: "teacher" | "student", language: "fr"
 Class   = { id, name, teacher_id, join_code: string | null }   // join_code only for the owner
 Student = { id, display_name }
 Session = { id, class_id, title, description, language, published, exercise_count, answered,
-            round_number, best_correct }
+            round_number, best_correct, status, review_of }
           // exercise_count counts only validated exercises for students;
           // answered = exercises the viewing student answered in their current round,
           // round_number = which round they are in (1-based), best_correct = their best
-          // number of correct answers in a single round (null for teachers, UI-06, SOLVE-07)
+          // number of correct answers in a single round (null for teachers, UI-06, SOLVE-07);
+          // status = "not_done" | "to_review" | "done" for the viewing student (null for
+          // teachers, D-58); review_of = class session a review session was started from
 Exercise = { id, session_id, position, origin: "teacher" | "llm", validated, template }
 PublicExercise = { type, skill, difficulty, language, prompt, values, options: {id, text}[],
                    unit, widget, hint_count }   // no solution, no correctness, no misconceptions
@@ -103,21 +107,26 @@ SessionOverview = { total, answered, correct, round_number,
                     items: { position, answered, correct, attempt_id, prompt, answer, expected,
                              explanation, hints_used }[] }
                     // prompt/answer/expected/explanation stay null until the exercise is answered
-Document = { id, class_id, title, filename, kind: "pdf" | "md" | "txt", size_bytes, created_at, chunk_count }
+Document = { id, session_id, title, filename, kind: "pdf" | "md" | "txt", size_bytes, created_at, chunk_count }
 Chunk = { id, document_id, index, text, citation }          // citation: "doc:<document_id>#<index>"
 TutorMessage = { id, role: "student" | "tutor", content, citations: string[], model, created_at }
 TutorReply = { message: TutorMessage, sources: Citation[], sent_to_model: {role, content}[] }
 Citation = { citation, document_id, document_title, index, text }
 SkillStat = { skill, attempts, correct, success_rate, mastery, level: "weak" | "developing" | "mastered",
-              history: number[] }   // scores of the last 12 attempts, oldest first; [] at class level
+              required,             // attempts needed to validate the skill (D-59)
+              history: number[] }   // scores of the last `required` attempts, oldest first; [] at class level
+SkillTarget = { skill, exercise_count, required, default_required }   // default = exercise_count, ≥ 1
 StudentStats = { student_id, display_name, answered, skills: SkillStat[] }
-MyStatsOut = StudentStats & { session_id: number | null }   // the session the numbers come from
+SessionProgress = { session_id, status, answered, skills: SkillStat[],
+                    stages: { kind: "round" | "review", number }[],  // in the order answered
+                    evolution: { skill, mastery: (number | null)[] }[] }
+                    // mastery at the end of each stage, null before the first attempt
 ClassStats = { class_id, session_id, answered, skills: SkillStat[],      // class level, mastery = mean of students
                students: StudentStats[],                    // every member, even without answers
                weak_skills: string[],                       // ≤ 3 not mastered, weakest first
                misconceptions: { misconception, skill, count, students }[],   // top 5
                wrong_answers: { exercise_id, skill, prompt, answer, count }[] } // top 5, given ≥ 2 times
-Remediation = { id, class_id, session_id, skills: string[], reminder: string | null,
+Remediation = { id, class_id, session_id, source_session_id, skills: string[], reminder: string | null,
                 sources: Citation[], model, exercise_count, created_at, sent_to_model }
                 // reminder is null when the model was unavailable; practice still works
 Feedback = { id, kind, target_id, rating, comment, updated_at }
@@ -157,23 +166,34 @@ caller returns `404`, so its existence is not leaked (CLS-04).
 
 ### Mastery (`services/stats.py`)
 
-- Dashboards (teacher and student) are **scoped to one session**: by default the session
+- The teacher dashboard is **scoped to one session**: by default the class session
   containing the most recent answered attempt, or the `session_id` requested (D-56). The
   scope selects the attempts everything is computed from; `session_id` in the response says
-  which session was used (`null` when nothing was answered).
-- The teacher's default scope ignores the students' **private remediation sessions** (D-44,
-  D-57), which their session list never shows; a student's default scope includes their own
-  review session, and the UI selector lists them (D-57).
-- Diagnosis and remediation pass the **`all` scope**: they analyse the full history, so the
-  mastery window stays comparable across lessons.
+  which session was used (`null` when nothing was answered). It ignores the students'
+  **private remediation sessions** (D-44), which their session list never shows.
+- A student's progress is **per session** (D-58): the attempts of the session plus those of
+  the reviews they started from it. `evolution` gives, per skill, the mastery right after
+  each attempt (same 5-attempt window), so its last value is the current mastery.
+- **Status** of a session for a student (D-58): `not_done` until one round has every
+  exercise answered; then `done` if every skill is mastered, else `to_review`.
+- The diagnosis passes the **`all` scope**: it analyses the full history.
 - Only **answered** attempts inside the scope count.
 - Attempt score: `0` if wrong; if correct, `1 − 0.15 × hints used`, at least `0.5`.
-- **Mastery** of a student on a skill = mean score of their **last 5** attempts on it, so it
-  rises after remediation (REM-03). **Success rate** = correct / all attempts.
+- **Mastery** of a student on a skill = sum of the scores of their last `required` attempts
+  on it ÷ `required` (D-59): missing attempts count as 0, so a skill is validated only once
+  enough exercises are solved, and it rises after remediation (REM-03). `required` is set
+  per skill by the teacher in each session; by default it is the number of validated
+  exercises of the skill in the session (a review uses its source session's values). Outside
+  one session (the diagnosis), it is 5. **Success rate** = correct / all attempts.
+- **Evolution** (D-59): one stage per round of the session (round 1 is the first pass over
+  every skill) and per review, in the order the student answered them; each value counts the
+  attempts of that stage and the earlier ones.
 - Bands: `weak` below 0.5, `developing` below 0.8, `mastered` from 0.8.
 
 ### Remediation sessions
 
-A review creates a regular, published `ExerciseSession` that only its student can see:
-`GET /classes/{id}/sessions` never lists it, and other students get `404`. Its attempts are
-normal attempts, so they count in the statistics (REM-03).
+A review is started from one class session, on skills the student chose among those not
+mastered there. It creates a regular, published `ExerciseSession` that only its student can
+see: `GET /classes/{id}/sessions` never lists it, and other students get `404`. Its attempts
+are normal attempts; they count in the progress of the source session (REM-03, D-58), and
+its tutor uses the documents of the source session.

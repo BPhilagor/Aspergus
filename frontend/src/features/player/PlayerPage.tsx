@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ErrorMessage } from '../../components/ErrorMessage';
-import { ROUTES } from '../../lib/constants';
+import { sessionPath } from '../../lib/constants';
 import { useNumericParam } from '../../lib/useNumericParam';
 import type { ExerciseStatus } from '../../api/types';
 import { AnswerForm } from './AnswerForm';
@@ -57,8 +57,8 @@ export function PlayerPage() {
       {next.total === 0 ? (
         <section className="flex flex-col items-center gap-4 rounded-2xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200">
           <p>{t('player.noExercise')}</p>
-          <Link to={ROUTES.classes} className="text-accent underline">
-            {t('player.backToClasses')}
+          <Link to={sessionPath(sessionId)} className="text-accent underline">
+            {t('player.backToSession')}
           </Link>
         </section>
       ) : next.done || !exercise ? (
@@ -82,8 +82,8 @@ export function PlayerPage() {
             </div>
           )}
           <ErrorMessage error={error} />
-          <Link to={ROUTES.classes} className="text-accent underline">
-            {t('player.backToClasses')}
+          <Link to={sessionPath(sessionId)} className="text-accent underline">
+            {t('player.backToSession')}
           </Link>
         </section>
       ) : (

@@ -61,7 +61,8 @@
     "llm_unavailable": "Der Tutor ist gerade nicht erreichbar. Versuch es gleich nochmal.",
     "llm_invalid_output": "Das Modell hat eine unbrauchbare Antwort gegeben. Versuch es nochmal.",
     "nothing_to_review": "Du beherrschst alle geübten Kompetenzen: Im Moment gibt es nichts zu wiederholen.",
-    "no_practice_exercise": "Deine Lehrperson hat für diese Kompetenzen noch keine freigegebene Aufgabe. Die Wiederholung ist möglich, sobald sie welche hinzufügt."
+    "no_practice_exercise": "Deine Lehrperson hat für diese Kompetenzen noch keine freigegebene Aufgabe. Die Wiederholung ist möglich, sobald sie welche hinzufügt.",
+    "skill_not_reviewable": "Nur Kompetenzen, die du in dieser Einheit noch nicht beherrschst, können wiederholt werden."
   },
   "sessions": {
     "title": "Lektionen",
@@ -76,11 +77,24 @@
     "draft": "Entwurf",
     "edit": "Bearbeiten",
     "start": "Starten",
-    "progress": "{{answered}}/{{total}} gelöst",
     "continue": "Weitermachen",
     "results": "Meine Ergebnisse",
     "round": "Durchgang {{number}}",
-    "bestScore": "bestes Ergebnis {{correct}}/{{total}}"
+    "bestScore": "bestes Ergebnis {{correct}}/{{total}}",
+    "open": "Öffnen",
+    "filterLabel": "Einheiten anzeigen",
+    "filters": {
+      "all": "Alle",
+      "not_done": "Nicht gemacht",
+      "to_review": "Zu wiederholen",
+      "done": "Erledigt"
+    },
+    "status": {
+      "not_done": "Nicht gemacht",
+      "to_review": "Zu wiederholen",
+      "done": "Erledigt"
+    },
+    "emptyFilter": "Keine Einheit passt zu diesem Filter."
   },
   "editor": {
     "backToClass": "Zurück zur Klasse",
@@ -162,7 +176,6 @@
     "next": "Weiter",
     "doneTitle": "Lektion abgeschlossen!",
     "score": "{{correct}} von {{total}} richtig",
-    "backToClasses": "Zurück zu meinen Klassen",
     "previousRounds": "Deine früheren Durchgänge",
     "roundScore": "Durchgang {{number}}: {{correct}} von {{answered}}",
     "restart": "Sitzung neu beginnen",
@@ -181,7 +194,8 @@
     "reviewBack": "Zurück zur Übung",
     "restartQuestion": "Diese Lektion neu beginnen? Die Antworten des laufenden Durchgangs bleiben in der Statistik.",
     "restartConfirm": "Bestätigen",
-    "restartCancel": "Abbrechen"
+    "restartCancel": "Abbrechen",
+    "backToSession": "Zurück zur Einheit"
   },
   "documents": {
     "title": "Kursunterlagen",
@@ -265,16 +279,33 @@
     "masteryValue": "Beherrschung {{percent}} %",
     "myProgress": "Mein Fortschritt",
     "myEmpty": "Löse Übungen, um deinen Fortschritt pro Kompetenz zu sehen.",
-    "historyLabel": "Letzte Versuche, vom ältesten zum neuesten: {{outcomes}}",
+    "historyLabel": "{{done}} von {{required}} verlangten Versuchen gemacht, vom ältesten zum neuesten: {{outcomes}}",
     "outcome": {
       "correct": "richtig",
       "helped": "richtig mit Hinweisen",
       "wrong": "falsch"
     },
-    "historyLegend": "Balken: die letzten 12 Versuche zur Kompetenz in der gewählten Lektion (grün richtig, gelb mit Hinweisen, rot falsch). Prozent: Beherrschung = Mittel der letzten 5 Versuche.",
+    "historyLegend": "Balken: die Versuche, die für die Kompetenz in der gewählten Einheit zählen, bis zur verlangten Anzahl (grün richtig, orange mit Hinweisen, rot falsch, grau noch offen). Prozent: Beherrschung = Summe dieser Versuche ÷ verlangte Versuche.",
     "scopeLabel": "Lektion",
     "scopeLatest": "Letzte Lektion",
-    "scopeOf": "Zahlen aus der Lektion «{{title}}»."
+    "scopeOf": "Zahlen aus der Lektion «{{title}}».",
+    "sessionLegend": "Beherrschung = Summe deiner letzten Versuche zur Kompetenz ÷ verlangte Versuche, in dieser Einheit und ihren Wiederholungen. Balken: grün richtig, orange mit Hinweisen, rot falsch, grau noch offen.",
+    "evolution": "Mein Fortschritt im Verlauf",
+    "evolutionCaption": "Beherrschung jeder Kompetenz am Ende der Einheit, jedes neuen Durchgangs und jeder Wiederholung. Linien bei 50 % und 80 %: von «in Arbeit» zu «beherrscht». Fahre über die Grafik oder nutze die Pfeiltasten, um die Werte zu lesen.",
+    "evolutionTable": "Als Tabelle anzeigen",
+    "skill": "Kompetenz",
+    "requiredAttempts_one": "{{count}} Versuch zum Bestehen",
+    "requiredAttempts_other": "{{count}} Versuche zum Bestehen",
+    "stage": {
+      "first": "Einheit",
+      "round": "Durchgang {{number}}",
+      "review": "Wiederholung {{number}}"
+    },
+    "stageShort": {
+      "first": "Einheit",
+      "round": "D{{number}}",
+      "review": "Wh. {{number}}"
+    }
   },
   "diagnosis": {
     "title": "KI-Zusammenfassung der Klasse",
@@ -291,7 +322,11 @@
     "reminder": "Theorie zur Erinnerung",
     "noReminder": "Die Erinnerung ist gerade nicht verfügbar. Du kannst trotzdem üben.",
     "practise_one": "{{count}} Übung lösen",
-    "practise_other": "{{count}} Übungen lösen"
+    "practise_other": "{{count}} Übungen lösen",
+    "chooseSkills": "Wähle die Kompetenzen zum Wiederholen",
+    "allMastered": "Du beherrschst alle Kompetenzen dieser Einheit: nichts zu wiederholen.",
+    "nothingYet": "Löse zuerst die Einheit, um deine Lücken zu finden.",
+    "backToSession": "Zurück zur Einheit"
   },
   "feedback": {
     "rate": "Ihre Bewertung:",
@@ -317,5 +352,16 @@
     "tokens_one": "{{count}} Token empfangen",
     "tokens_other": "{{count}} Tokens empfangen",
     "elapsed": "{{seconds}} s"
+  },
+  "skillTargets": {
+    "title": "Kompetenzen der Einheit",
+    "help": "Wähle für jede Kompetenz, wie viele Aufgaben eine Schülerin oder ein Schüler lösen muss, um sie zu bestehen. Standard: die Anzahl Aufgaben zur Kompetenz in der Einheit.",
+    "empty": "Noch keine validierte Aufgabe.",
+    "skill": "Kompetenz",
+    "exercises": "Aufgaben",
+    "required": "Versuche zum Bestehen",
+    "requiredFor": "Versuche zum Bestehen von {{skill}}",
+    "save": "Speichern",
+    "saving": "Wird gespeichert…"
   }
 }

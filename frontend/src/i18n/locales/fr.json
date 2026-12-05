@@ -61,7 +61,8 @@
     "llm_unavailable": "Le tuteur est momentanément indisponible. Réessaie dans un instant.",
     "llm_invalid_output": "Le modèle a donné une réponse inutilisable. Réessaie.",
     "nothing_to_review": "Tu maîtrises toutes les compétences travaillées : rien à revoir pour l’instant.",
-    "no_practice_exercise": "Ton enseignant n’a pas encore d’exercice validé pour ces compétences. La révision sera possible quand il en aura ajouté."
+    "no_practice_exercise": "Ton enseignant n’a pas encore d’exercice validé pour ces compétences. La révision sera possible quand il en aura ajouté.",
+    "skill_not_reviewable": "Seules les compétences pas encore maîtrisées dans cette séance peuvent être revues."
   },
   "sessions": {
     "title": "Séances",
@@ -76,11 +77,24 @@
     "draft": "Brouillon",
     "edit": "Modifier",
     "start": "Commencer",
-    "progress": "{{answered}}/{{total}} faits",
     "continue": "Continuer",
     "results": "Voir mes résultats",
     "round": "manche {{number}}",
-    "bestScore": "meilleur score {{correct}}/{{total}}"
+    "bestScore": "meilleur score {{correct}}/{{total}}",
+    "open": "Ouvrir",
+    "filterLabel": "Afficher les séances",
+    "filters": {
+      "all": "Toutes",
+      "not_done": "Pas faites",
+      "to_review": "À revoir",
+      "done": "Faites"
+    },
+    "status": {
+      "not_done": "Pas faite",
+      "to_review": "À revoir",
+      "done": "Faite"
+    },
+    "emptyFilter": "Aucune séance ne correspond à ce filtre."
   },
   "editor": {
     "backToClass": "Retour à la classe",
@@ -162,7 +176,6 @@
     "next": "Continuer",
     "doneTitle": "Séance terminée !",
     "score": "{{correct}} bonnes réponses sur {{total}}",
-    "backToClasses": "Retour à mes classes",
     "previousRounds": "Tes manches précédentes",
     "roundScore": "Manche {{number}} : {{correct}} sur {{answered}}",
     "restart": "Recommencer la séance",
@@ -181,7 +194,8 @@
     "reviewBack": "Revenir à l'exercice",
     "restartQuestion": "Recommencer cette séance ? Les réponses de la manche en cours restent dans les statistiques.",
     "restartConfirm": "Confirmer",
-    "restartCancel": "Annuler"
+    "restartCancel": "Annuler",
+    "backToSession": "Retour à la séance"
   },
   "documents": {
     "title": "Documents du cours",
@@ -265,16 +279,33 @@
     "masteryValue": "Maîtrise {{percent}} %",
     "myProgress": "Ma progression",
     "myEmpty": "Résous des exercices pour voir ta progression par compétence.",
-    "historyLabel": "Derniers essais, du plus ancien au plus récent : {{outcomes}}",
+    "historyLabel": "{{done}} essais sur {{required}} demandés, du plus ancien au plus récent : {{outcomes}}",
     "outcome": {
       "correct": "juste",
       "helped": "juste avec indices",
       "wrong": "faux"
     },
-    "historyLegend": "Barres : 12 derniers essais de la compétence dans la session sélectionnée (vert juste, ambre avec indices, rouge faux). Pourcentage : maîtrise = moyenne des 5 derniers essais.",
+    "historyLegend": "Barres : les essais qui comptent pour la compétence dans la séance choisie, jusqu’au nombre demandé pour la valider (vert juste, ambre avec indices, rouge faux, gris pas encore fait). Pourcentage : maîtrise = somme de ces essais ÷ essais demandés.",
     "scopeLabel": "Session",
     "scopeLatest": "Dernière session",
-    "scopeOf": "Chiffres de la session « {{title}} »."
+    "scopeOf": "Chiffres de la session « {{title}} ».",
+    "sessionLegend": "Maîtrise = somme de tes derniers essais sur la compétence ÷ essais demandés pour la valider, dans cette séance et ses révisions. Barres : vert juste, orange avec indices, rouge faux, gris encore à faire.",
+    "evolution": "Évolution de ma progression",
+    "evolutionCaption": "Maîtrise de chaque compétence à la fin de la séance, de chaque nouvelle manche et de chaque révision. Lignes à 50 % et 80 % : de « en cours » à « maîtrisé ». Survole le graphique ou utilise les flèches pour lire les valeurs.",
+    "evolutionTable": "Afficher en tableau",
+    "skill": "Compétence",
+    "requiredAttempts_one": "{{count}} essai pour valider",
+    "requiredAttempts_other": "{{count}} essais pour valider",
+    "stage": {
+      "first": "Séance",
+      "round": "Manche {{number}}",
+      "review": "Révision {{number}}"
+    },
+    "stageShort": {
+      "first": "Séance",
+      "round": "M{{number}}",
+      "review": "Rév. {{number}}"
+    }
   },
   "diagnosis": {
     "title": "Synthèse IA de la classe",
@@ -291,7 +322,11 @@
     "reminder": "Rappel de cours",
     "noReminder": "Le rappel n’est pas disponible pour le moment. Tu peux quand même t’entraîner.",
     "practise_one": "Faire {{count}} exercice",
-    "practise_other": "Faire {{count}} exercices"
+    "practise_other": "Faire {{count}} exercices",
+    "chooseSkills": "Choisis les compétences à revoir",
+    "allMastered": "Tu maîtrises toutes les compétences de cette séance : rien à revoir.",
+    "nothingYet": "Fais d’abord la séance pour trouver tes lacunes.",
+    "backToSession": "Retour à la séance"
   },
   "feedback": {
     "rate": "Votre avis :",
@@ -317,5 +352,16 @@
     "tokens_one": "{{count}} token reçu",
     "tokens_other": "{{count}} tokens reçus",
     "elapsed": "{{seconds}} s"
+  },
+  "skillTargets": {
+    "title": "Compétences de la séance",
+    "help": "Pour chaque compétence, choisis combien d’exercices un élève doit résoudre pour la valider. Par défaut : le nombre d’exercices de la compétence dans la séance.",
+    "empty": "Pas encore d’exercice validé.",
+    "skill": "Compétence",
+    "exercises": "Exercices",
+    "required": "Essais pour valider",
+    "requiredFor": "Essais pour valider {{skill}}",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…"
   }
 }

@@ -1,5 +1,5 @@
 import { apiRequest } from './client';
-import type { ClassStats, Diagnosis, MyProgress } from './types';
+import type { ClassStats, Diagnosis, SessionProgress } from './types';
 
 /**
  * Query string restricting statistics to one session; empty for the default scope.
@@ -26,16 +26,15 @@ export function fetchClassStats(classId: number, sessionId: number | null): Prom
 }
 
 /**
- * Fetches the current student's mastery per skill in a class (STAT-04).
+ * Fetches the current student's progress in a session and the reviews started
+ * from it (STAT-04): status, mastery per skill and its evolution.
  *
- * @param classId - Class identifier.
- * @param sessionId - Session to scope the numbers to; `null` uses the session
- *   they answered last.
- * @returns The student's per-skill results and the session they come from.
- * @throws {ApiError} When the student is not a member of the class.
+ * @param sessionId - Session identifier.
+ * @returns The student's progress.
+ * @throws {ApiError} When the session is not visible to the student.
  */
-export function fetchMyStats(classId: number, sessionId: number | null): Promise<MyProgress> {
-  return apiRequest<MyProgress>(`/classes/${classId}/stats/me${sessionQuery(sessionId)}`);
+export function fetchSessionProgress(sessionId: number): Promise<SessionProgress> {
+  return apiRequest<SessionProgress>(`/sessions/${sessionId}/progress`);
 }
 
 /**

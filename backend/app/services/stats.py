@@ -8,35 +8,34 @@ a correct answer scores 1, minus a penalty per hint used, and a wrong answer 0.
 """
 
 from collections import Counter, defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from enum import StrEnum
 from statistics import fmean
 from typing import Final
 
-from sqlmodel import Session, col, select
+from sqlmodel import Session, col, func, or_, select
 
 from app.models.remediation import Remediation
-from app.models.session import Attempt, Exercise, ExerciseSession
-from app.models.user import User, UserRole
+from app.models.session import Attempt, Exercise, ExerciseSession, SessionSkill
+from app.models.user import User
 from app.schemas.stats import (
     ClassStats,
     MasteryLevel,
     MisconceptionStat,
-    MyStatsOut,
+    SessionStatus,
+    SkillEvolution,
     SkillStat,
     StudentStats,
     WrongAnswerStat,
 )
-from app.services.auth import ensure_role
-from app.services.classes import get_class_for_user, get_owned_class, list_students
+from app.services.classes import get_owned_class, list_students
 from app.services.exceptions import NotFoundError
 from app.services.exercise_engine import answer_label, load_template
 
 HINT_PENALTY: Final[float] = 0.15
 MIN_CORRECT_SCORE: Final[float] = 0.5
-MASTERY_WINDOW: Final[int] = 5
-HISTORY_LENGTH: Final[int] = 12
-"""Number of recent attempt scores returned per student and skill."""
+DEFAULT_REQUIRED_ATTEMPTS: Final[int] = 5
+"""Attempts needed to validate a skill outside one session (the class-wide scope)."""
 WEAK_BELOW: Final[float] = 0.5
 MASTERED_FROM: Final[float] = 0.8
 MAX_WEAK_SKILLS: Final[int] = 3
@@ -90,18 +89,36 @@ def mastery_level(mastery: float) -> MasteryLevel:
     return MasteryLevel.MASTERED
 
 
-def _skill_stat(skill: str, attempts: list[Attempt]) -> SkillStat:
+def mastery_of(scores: list[float], required: int) -> float:
+    """Mastery of a skill: the last `required` scores summed, divided by `required` (D-59).
+
+    Missing attempts count as 0, so a skill is only validated once enough
+    exercises were solved.
+
+    Args:
+        scores: Attempt scores, oldest first.
+        required: Attempts needed to validate the skill (at least 1).
+
+    Returns:
+        A value between 0 and 1.
+    """
+    return sum(scores[-required:]) / required
+
+
+def _skill_stat(skill: str, attempts: list[Attempt], required: int) -> SkillStat:
     """Summarize the attempts of one student on one skill.
 
     Args:
         skill: Skill tag.
         attempts: Answered attempts, oldest first (at least one).
+        required: Attempts needed to validate the skill.
 
     Returns:
-        Counts, success rate and recency-based mastery.
+        Counts, success rate and mastery over the last `required` attempts.
     """
     correct = sum(1 for a in attempts if a.correct)
-    mastery = fmean(attempt_score(a) for a in attempts[-MASTERY_WINDOW:])
+    scores = [attempt_score(a) for a in attempts]
+    mastery = mastery_of(scores, required)
     return SkillStat(
         skill=skill,
         attempts=len(attempts),
@@ -109,15 +126,32 @@ def _skill_stat(skill: str, attempts: list[Attempt]) -> SkillStat:
         success_rate=round(correct / len(attempts), RATIO_DECIMALS),
         mastery=round(mastery, RATIO_DECIMALS),
         level=mastery_level(mastery),
-        history=[round(attempt_score(a), RATIO_DECIMALS) for a in attempts[-HISTORY_LENGTH:]],
+        required=required,
+        history=[round(score, RATIO_DECIMALS) for score in scores[-required:]],
     )
 
 
-def skill_stats(attempts: Iterable[Attempt]) -> list[SkillStat]:
+def required_for(skill: str, requirements: Mapping[str, int]) -> int:
+    """Attempts needed to validate a skill, with the class-wide default.
+
+    Args:
+        skill: Skill tag.
+        requirements: Attempts needed per skill, for example from `required_attempts`.
+
+    Returns:
+        The value for the skill, or `DEFAULT_REQUIRED_ATTEMPTS`.
+    """
+    return requirements.get(skill, DEFAULT_REQUIRED_ATTEMPTS)
+
+
+def skill_stats(
+    attempts: Iterable[Attempt], requirements: Mapping[str, int] | None = None
+) -> list[SkillStat]:
     """Compute per-skill results of one student.
 
     Args:
         attempts: The student's answered attempts, oldest first.
+        requirements: Attempts needed per skill; others use the default.
 
     Returns:
         One entry per skill, sorted by skill tag.
@@ -125,7 +159,11 @@ def skill_stats(attempts: Iterable[Attempt]) -> list[SkillStat]:
     by_skill: dict[str, list[Attempt]] = defaultdict(list)
     for attempt in attempts:
         by_skill[attempt.skill].append(attempt)
-    return [_skill_stat(skill, items) for skill, items in sorted(by_skill.items())]
+    needed = requirements or {}
+    return [
+        _skill_stat(skill, items, required_for(skill, needed))
+        for skill, items in sorted(by_skill.items())
+    ]
 
 
 def class_skill_stats(students: list[StudentStats]) -> list[SkillStat]:
@@ -157,6 +195,7 @@ def class_skill_stats(students: list[StudentStats]) -> list[SkillStat]:
                 success_rate=round(correct / attempts, RATIO_DECIMALS),
                 mastery=round(mastery, RATIO_DECIMALS),
                 level=mastery_level(mastery),
+                required=stats[0].required,
             )
         )
     return result
@@ -245,18 +284,12 @@ def wrong_answer_stats(
     return result
 
 
-def _class_attempts(
-    db: Session,
-    class_id: int,
-    student_id: int | None = None,
-    session_id: int | None = None,
-) -> list[Attempt]:
+def _class_attempts(db: Session, class_id: int, session_id: int | None) -> list[Attempt]:
     """Load the answered attempts of a class, oldest first.
 
     Args:
         db: Database session.
         class_id: Class identifier (authorization is the caller's job).
-        student_id: Restrict to one student.
         session_id: Restrict to one session; `None` keeps every session.
 
     Returns:
@@ -268,23 +301,19 @@ def _class_attempts(
         .where(ExerciseSession.class_id == class_id, col(Attempt.answered_at).is_not(None))
         .order_by(col(Attempt.answered_at), col(Attempt.id))
     )
-    if student_id is not None:
-        statement = statement.where(Attempt.student_id == student_id)
     if session_id is not None:
         statement = statement.where(Attempt.session_id == session_id)
     return list(db.exec(statement).all())
 
 
-def _latest_answered_session(
-    db: Session, class_id: int, student_id: int | None, *, only_class_sessions: bool = False
-) -> int | None:
-    """Session that holds the most recent answered attempt of the class.
+def _latest_answered_session(db: Session, class_id: int) -> int | None:
+    """Class session that holds the most recent answered attempt of the class.
+
+    The students' private remediation sessions are ignored (D-44).
 
     Args:
         db: Database session.
         class_id: Class identifier.
-        student_id: Restrict to one student.
-        only_class_sessions: Ignore the private remediation sessions (D-44).
 
     Returns:
         The session identifier, or `None` when nothing was answered yet.
@@ -292,14 +321,14 @@ def _latest_answered_session(
     statement = (
         select(Attempt.session_id)
         .join(ExerciseSession, col(ExerciseSession.id) == col(Attempt.session_id))
-        .where(ExerciseSession.class_id == class_id, col(Attempt.answered_at).is_not(None))
+        .where(
+            ExerciseSession.class_id == class_id,
+            col(Attempt.answered_at).is_not(None),
+            col(Attempt.session_id).not_in(select(Remediation.session_id)),
+        )
         .order_by(col(Attempt.answered_at).desc(), col(Attempt.id).desc())
         .limit(1)
     )
-    if student_id is not None:
-        statement = statement.where(Attempt.student_id == student_id)
-    if only_class_sessions:
-        statement = statement.where(col(Attempt.session_id).not_in(select(Remediation.session_id)))
     return db.exec(statement).first()
 
 
@@ -323,22 +352,13 @@ def _validate_class_session(db: Session, class_id: int, session_id: int) -> int:
     return session_id
 
 
-def _resolve_scope(
-    db: Session,
-    class_id: int,
-    student_id: int | None,
-    scope: StatsFilter,
-    *,
-    only_class_sessions: bool = False,
-) -> int | None:
+def _resolve_scope(db: Session, class_id: int, scope: StatsFilter) -> int | None:
     """Session the statistics are scoped to, or `None` when every session counts.
 
     Args:
         db: Database session.
         class_id: Class identifier.
-        student_id: Restrict the latest session to one student.
         scope: Requested scope.
-        only_class_sessions: The default "latest" ignores private remediation sessions.
 
     Returns:
         The session identifier, or `None`.
@@ -347,46 +367,38 @@ def _resolve_scope(
         return None
     if isinstance(scope, int):
         return _validate_class_session(db, class_id, scope)
-    return _latest_answered_session(
-        db, class_id, student_id, only_class_sessions=only_class_sessions
-    )
+    return _latest_answered_session(db, class_id)
 
 
 def _scoped_attempts(
-    db: Session,
-    class_id: int,
-    student_id: int | None,
-    scope: StatsFilter,
-    *,
-    only_class_sessions: bool = False,
+    db: Session, class_id: int, scope: StatsFilter
 ) -> tuple[list[Attempt], int | None]:
     """Attempts the statistics are computed on, with the session they come from.
 
     Args:
         db: Database session.
         class_id: Class identifier.
-        student_id: Restrict to one student.
         scope: Requested scope.
-        only_class_sessions: The default "latest" ignores private remediation sessions.
 
     Returns:
         The answered attempts, oldest first, and the session they belong to.
         Both are empty when a session was requested but nothing was answered in it.
     """
-    session_id = _resolve_scope(
-        db, class_id, student_id, scope, only_class_sessions=only_class_sessions
-    )
+    session_id = _resolve_scope(db, class_id, scope)
     if scope is not StatsScope.ALL and session_id is None:
         return [], None
-    return _class_attempts(db, class_id, student_id, session_id), session_id
+    return _class_attempts(db, class_id, session_id), session_id
 
 
-def _student_stats(student: User, attempts: list[Attempt]) -> StudentStats:
+def _student_stats(
+    student: User, attempts: list[Attempt], requirements: Mapping[str, int]
+) -> StudentStats:
     """Build one student's results.
 
     Args:
         student: The student.
         attempts: Their answered attempts, oldest first.
+        requirements: Attempts needed per skill.
 
     Returns:
         The per-skill results.
@@ -397,7 +409,7 @@ def _student_stats(student: User, attempts: list[Attempt]) -> StudentStats:
         student_id=student.id,
         display_name=student.display_name,
         answered=len(attempts),
-        skills=skill_stats(attempts),
+        skills=skill_stats(attempts, requirements),
     )
 
 
@@ -419,12 +431,13 @@ def class_stats(
         Class and per-student results, weak skills, misconceptions and wrong answers.
     """
     get_owned_class(db, teacher, class_id)
-    attempts, session_id = _scoped_attempts(db, class_id, None, scope, only_class_sessions=True)
+    attempts, session_id = _scoped_attempts(db, class_id, scope)
+    requirements = required_attempts(db, session_id) if session_id is not None else {}
     by_student: dict[int, list[Attempt]] = defaultdict(list)
     for attempt in attempts:
         by_student[attempt.student_id].append(attempt)
     students = [
-        _student_stats(s, by_student.get(s.id or 0, []))
+        _student_stats(s, by_student.get(s.id or 0, []), requirements)
         for s in list_students(db, teacher, class_id)
     ]
     skills = class_skill_stats(students)
@@ -446,27 +459,131 @@ def class_stats(
     )
 
 
-def my_stats(
-    db: Session, student: User, class_id: int, *, scope: StatsFilter = StatsScope.LATEST
-) -> MyStatsOut:
-    """Return the student's own mastery per skill in a class (STAT-04).
+def student_session_attempts(db: Session, student_id: int, session_id: int) -> list[Attempt]:
+    """Answered attempts of a student in a session and in the reviews started from it.
 
-    The default scope includes the student's private remediation session, so
-    practising a gap changes what they see (REM-03).
+    Reviews count towards their source session, so practising a gap there changes
+    the session's progress and status (REM-03, D-58).
 
     Args:
         db: Database session.
-        student: Current user; must be a member of the class.
-        class_id: Class identifier.
-        scope: Sessions to compute on, by default the session they answered last.
+        student_id: Student identifier.
+        session_id: Session identifier (authorization is the caller's job).
 
     Returns:
-        The student's per-skill results and the session they come from.
+        The attempts, oldest first.
     """
-    ensure_role(student, UserRole.STUDENT)
-    get_class_for_user(db, student, class_id)
-    if student.id is None:
-        raise ValueError("Student must be persisted")
-    attempts, session_id = _scoped_attempts(db, class_id, student.id, scope)
-    stats = _student_stats(student, attempts)
-    return MyStatsOut(**stats.model_dump(), session_id=session_id)
+    reviews = select(Remediation.session_id).where(
+        Remediation.student_id == student_id, Remediation.source_session_id == session_id
+    )
+    statement = (
+        select(Attempt)
+        .where(
+            Attempt.student_id == student_id,
+            col(Attempt.answered_at).is_not(None),
+            or_(col(Attempt.session_id) == session_id, col(Attempt.session_id).in_(reviews)),
+        )
+        .order_by(col(Attempt.answered_at), col(Attempt.id))
+    )
+    return list(db.exec(statement).all())
+
+
+def skill_exercise_counts(db: Session, session_id: int) -> dict[str, int]:
+    """Count the validated exercises of each skill of a session.
+
+    Args:
+        db: Database session.
+        session_id: Session identifier (authorization is the caller's job).
+
+    Returns:
+        The count per skill tag.
+    """
+    statement = (
+        select(Exercise.skill, func.count())
+        .where(Exercise.session_id == session_id, col(Exercise.validated).is_(True))
+        .group_by(col(Exercise.skill))
+    )
+    return dict(db.exec(statement).all())
+
+
+def required_attempts(db: Session, session_id: int) -> dict[str, int]:
+    """Attempts needed to validate each skill of a session (D-59).
+
+    By default, the number of validated exercises of the skill in the session,
+    so a perfect first pass validates every skill; the teacher may change it.
+
+    Args:
+        db: Database session.
+        session_id: Session identifier (authorization is the caller's job).
+
+    Returns:
+        The value per skill tag of the session's validated exercises.
+    """
+    counts = skill_exercise_counts(db, session_id)
+    overrides = db.exec(select(SessionSkill).where(SessionSkill.session_id == session_id)).all()
+    custom = {row.skill: row.required for row in overrides if row.skill in counts}
+    return {skill: custom.get(skill, max(1, count)) for skill, count in counts.items()}
+
+
+def mastery_evolution(
+    staged: list[tuple[int, Attempt]], stage_count: int, requirements: Mapping[str, int]
+) -> list[SkillEvolution]:
+    """Mastery of each skill at the end of each stage of a session (STAT-04, D-59).
+
+    A stage includes every attempt of the earlier stages, so a skill not practised
+    in a review keeps its value.
+
+    Args:
+        staged: Answered attempts with the index of their stage, oldest first.
+        stage_count: Number of stages.
+        requirements: Attempts needed per skill.
+
+    Returns:
+        One series per skill, sorted by skill tag, with one value per stage.
+    """
+    skills = sorted({attempt.skill for _, attempt in staged})
+    return [
+        SkillEvolution(
+            skill=skill,
+            mastery=[
+                _stage_mastery(staged, skill, stage, required_for(skill, requirements))
+                for stage in range(stage_count)
+            ],
+        )
+        for skill in skills
+    ]
+
+
+def _stage_mastery(
+    staged: list[tuple[int, Attempt]], skill: str, stage: int, required: int
+) -> float | None:
+    """Mastery of a skill counting the attempts of stages up to `stage`.
+
+    Args:
+        staged: Answered attempts with the index of their stage, oldest first.
+        skill: Skill tag.
+        stage: Last stage included.
+        required: Attempts needed to validate the skill.
+
+    Returns:
+        The mastery, or `None` before the first attempt on the skill.
+    """
+    scores = [attempt_score(a) for index, a in staged if index <= stage and a.skill == skill]
+    return round(mastery_of(scores, required), RATIO_DECIMALS) if scores else None
+
+
+def session_status(round_finished: bool, skills: list[SkillStat]) -> SessionStatus:
+    """Classify a session for a student: not done, to review or done (D-58).
+
+    Args:
+        round_finished: Whether the student finished at least one round.
+        skills: Their per-skill results in the session and its reviews.
+
+    Returns:
+        The status.
+    """
+    if not round_finished:
+        return SessionStatus.NOT_DONE
+    if all(skill.level == MasteryLevel.MASTERED for skill in skills):
+        return SessionStatus.DONE
+    return SessionStatus.TO_REVIEW

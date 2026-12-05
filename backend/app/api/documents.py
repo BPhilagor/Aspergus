@@ -15,9 +15,9 @@ router = APIRouter(tags=["documents"])
 NOSNIFF_HEADERS: Final[dict[str, str]] = {"X-Content-Type-Options": "nosniff"}
 
 
-@router.post("/classes/{class_id}/documents", status_code=status.HTTP_201_CREATED)
+@router.post("/sessions/{session_id}/documents", status_code=status.HTTP_201_CREATED)
 def upload_document(
-    class_id: int,
+    session_id: int,
     *,
     file: Annotated[UploadFile, File()],
     db: DbSession,
@@ -25,18 +25,20 @@ def upload_document(
     settings: AppSettings,
     title: Annotated[str | None, Form()] = None,
 ) -> DocumentOut:
-    """Upload a PDF, Markdown or text document to a class."""
+    """Upload a PDF, Markdown or text document to a session."""
     data = file.file.read(settings.max_upload_bytes + 1)
     document_service.ensure_size(data, settings.max_upload_bytes)
     upload = document_service.UploadedFile(filename=file.filename or "", data=data, title=title)
-    document = document_service.upload_document(db, teacher, class_id, upload, settings.upload_dir)
+    document = document_service.upload_document(
+        db, teacher, session_id, upload, settings.upload_dir
+    )
     return document_service.to_document_out(db, document)
 
 
-@router.get("/classes/{class_id}/documents")
-def list_documents(class_id: int, db: DbSession, user: CurrentUser) -> list[DocumentOut]:
-    """List the documents of a class."""
-    return document_service.list_documents(db, user, class_id)
+@router.get("/sessions/{session_id}/documents")
+def list_documents(session_id: int, db: DbSession, user: CurrentUser) -> list[DocumentOut]:
+    """List the course documents of a session."""
+    return document_service.list_documents(db, user, session_id)
 
 
 @router.get("/documents/{document_id}/file")

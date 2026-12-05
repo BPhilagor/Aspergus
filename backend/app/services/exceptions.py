@@ -23,6 +23,7 @@ class ErrorCode(StrEnum):
     LLM_INVALID_OUTPUT = "llm_invalid_output"
     NOTHING_TO_REVIEW = "nothing_to_review"
     NO_PRACTICE_EXERCISE = "no_practice_exercise"
+    SKILL_NOT_REVIEWABLE = "skill_not_reviewable"
 
 
 @dataclass(frozen=True)

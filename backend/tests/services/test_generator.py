@@ -33,11 +33,11 @@ def setup(db: Session, tmp_path: Path) -> tuple[User, int]:
     db.add(student)
     db.commit()
     assert classroom.id is not None
-    upload_document(db, teacher, classroom.id, UploadedFile("cours.txt", COURSE.encode()), tmp_path)
     session = create_session(
         db, teacher, classroom.id, SessionCreateRequest(title="S", language=Language.FR)
     )
     assert session.id is not None
+    upload_document(db, teacher, session.id, UploadedFile("cours.txt", COURSE.encode()), tmp_path)
     return teacher, session.id
 
 

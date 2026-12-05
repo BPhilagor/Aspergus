@@ -156,13 +156,15 @@ the class pseudonymizer and are restored in the summary. Without answers, no cal
 
 ### Remediation (`services/remediation.py`, REM-01..03)
 
-`POST /api/classes/{id}/remediation` (student):
+`POST /api/sessions/{id}/remediation` (student, from a class session):
 
-1. **Skills:** up to 2 skills of the student that are not mastered, weakest first (D-41).
+1. **Skills:** chosen by the student among the skills not mastered in that session and its
+   earlier reviews (D-58); any other skill is refused with `skill_not_reviewable`.
 2. **Exercises:** 3 per skill, copied from **validated** exercises of the class's regular
    sessions, those the student missed first, cycling if there are fewer. Parametric templates
    give new values. Unreviewed generated exercises are never used (GEN-04, D-44).
-3. **Reminder:** BM25 retrieval with the skill and misconception words, then one call to
+3. **Reminder:** BM25 retrieval over the **session's documents** with the skill and
+   misconception words, then one call to
    `LLM_MODEL_GENERATION` (temperature 0.4, at most 500 tokens) in the student's language,
    with citations filtered to the given excerpts. If the model fails, the review is created
    without a reminder.

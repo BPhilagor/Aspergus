@@ -18,14 +18,17 @@ def test_stats_endpoints_follow_the_solving_flow(client: TestClient) -> None:
     attempt_id = student.post(f"/api/sessions/{sid}/next").json()["attempt_id"]
     student.post(f"/api/attempts/{attempt_id}/answer", json={"answer": "b"})
 
-    mine = student.get(f"/api/classes/{classroom['id']}/stats/me")
+    mine = student.get(f"/api/sessions/{sid}/progress")
     assert mine.status_code == 200, mine.text
     assert mine.json()["skills"][0]["level"] == "weak"
+    assert mine.json()["status"] == "to_review"
+    assert mine.json()["stages"] == [{"kind": "round", "number": 1}]
+    assert mine.json()["evolution"] == [{"skill": "fractions.comparison", "mastery": [0.0]}]
     dashboard = client.get(f"/api/classes/{classroom['id']}/stats").json()
     assert dashboard["weak_skills"] == ["fractions.comparison"]
     assert dashboard["misconceptions"][0]["misconception"] == "fractions.bigger_denominator"
     assert student.get(f"/api/classes/{classroom['id']}/stats").status_code == 403
-    assert client.get(f"/api/classes/{classroom['id']}/stats/me").status_code == 403
+    assert client.get(f"/api/sessions/{sid}/progress").status_code == 403
 
 
 def solved_session(client: TestClient, class_id: int, email: str, answer: str) -> int:
@@ -57,12 +60,38 @@ def test_stats_default_to_the_session_answered_last(client: TestClient) -> None:
     assert client.get(f"/api/classes/{class_id}/stats?session_id=999").status_code == 404
 
 
-def test_my_stats_of_a_student_without_answers_are_empty(client: TestClient) -> None:
+def test_progress_of_a_student_without_answers_is_empty(client: TestClient) -> None:
     register(client, "t@x.ch", "teacher")
     classroom = client.post("/api/classes", json={"name": "5A"}).json()
-    solved_session(client, classroom["id"], "a1@x.ch", "b")
+    sid = solved_session(client, classroom["id"], "a1@x.ch", "b")
     student = TestClient(client.app)
     register(student, "quiet@x.ch", "student", "Noah")
     student.post("/api/classes/join", json={"join_code": classroom["join_code"]})
-    mine = student.get(f"/api/classes/{classroom['id']}/stats/me").json()
-    assert (mine["session_id"], mine["answered"]) == (None, 0)
+    mine = student.get(f"/api/sessions/{sid}/progress").json()
+    assert (mine["status"], mine["answered"], mine["evolution"]) == ("not_done", 0, [])
+    listed = student.get(f"/api/classes/{classroom['id']}/sessions").json()
+    assert [s["status"] for s in listed] == ["not_done"]
+
+
+def test_teacher_sets_the_attempts_required_per_skill(client: TestClient) -> None:
+    register(client, "t@x.ch", "teacher")
+    classroom = client.post("/api/classes", json={"name": "5A"}).json()
+    sid = solved_session(client, classroom["id"], "a1@x.ch", "a")
+    url = f"/api/sessions/{sid}/skills"
+    assert client.get(url).json() == [
+        {
+            "skill": "fractions.comparison",
+            "exercise_count": 1,
+            "required": 1,
+            "default_required": 1,
+        }
+    ]
+    body = {"targets": [{"skill": "fractions.comparison", "required": 2}]}
+    assert client.put(url, json=body).json()[0]["required"] == 2
+    dashboard = client.get(f"/api/classes/{classroom['id']}/stats?session_id={sid}").json()
+    (cell,) = dashboard["students"][0]["skills"]
+    assert (cell["required"], cell["mastery"], cell["history"]) == (2, 0.5, [1.0])
+    too_many = {"targets": [{"skill": "fractions.comparison", "required": 99}]}
+    assert client.put(url, json=too_many).status_code == 422
+    unknown = {"targets": [{"skill": "nope", "required": 2}]}
+    assert client.put(url, json=unknown).status_code == 422

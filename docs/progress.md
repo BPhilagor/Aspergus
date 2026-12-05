@@ -16,10 +16,14 @@ are tracked in [`specification.md`](specification.md).
   - Exercise form, exercise editing, student progress per session.
   - Round overview in the player (re-read an answered exercise), restart during a round,
     round number and best score in the class list, session-scoped dashboards (D-55, D-56).
+  - Student pages organised by session (D-58): class page with status filters, session page
+    with progress, mastery evolution chart, skill choice for reviews and session documents.
+  - Required attempts per skill set by the teacher, mastery over them, grey bars for missing
+    attempts, evolution chart per stage (D-59, SES-07).
   - Benchmark script (`python -m app.bench.run`).
 - **Checks:**
-  - Backend: 218 tests; ruff and `mypy --strict` are clean.
-  - Frontend: 84 tests; ESLint, Prettier and `tsc` are clean.
+  - Backend: 229 tests; ruff and `mypy --strict` are clean.
+  - Frontend: 97 tests; ESLint, Prettier and `tsc` are clean.
   - `docker compose config -q` passes.
   - Non-LLM endpoints answer in < 6 ms at p95 (`architecture.md`).
   - Every LLM feature works end to end against a **local OpenAI-compatible model**
@@ -28,24 +32,27 @@ are tracked in [`specification.md`](specification.md).
 - **Next steps (all blocked on the key or a human):**
   1. **Human:** provide `PUBLICAI_API_KEY` and run `docker compose up --build` (NFR-01, M0).
   2. With the key:
-     - Check the request format and the streaming (`stream: true`).
+     - ~~Check the request format and the streaming~~: done 2026-12-05, standard OpenAI SSE
+       chunks, works end to end through the tutor.
      - Run `python -m app.bench.run` on Apertus 8b, 70b and a reference model (Q-04..Q-06).
      - Write the results and at least one weakness in `llm.md` (APX-03).
-     - Measure the tutor's time to first token (NFR-05).
+     - ~~Measure the tutor's time to first token (NFR-05)~~: 0.4–0.6 s with
+       `apertus-v1.5-8b`, full reply ~6 s (2026-12-05, 2 questions).
      - Read the Romansh replies (I18N-03).
   3. Tune `generator_system` if the verifier pass rate is low; record the demo cache (DEMO-02).
   4. Pitch rehearsal and submission (M5, M6).
-- **Blockers:** no API key in the agent environment; no Docker daemon (by design).
+- **Blockers:** no Docker daemon (by design).
 - **Notes:**
   - "Apertus Learning" is a placeholder name until Q-02 is settled.
   - In the agent container, use `npx -y npm@10 install` (npm 9 crashes, see `setup.md`).
   - Git identity in the container: `git config user.name "Benjamin Philagor"` and
     `git config user.email "benjamin.philagor@gmail.com"` (set once per container).
   - Local dev database: re-seeded with `python -m app.demo.seed` (demo class id 1).
-  - **Do not call the local model behind `http://strata:8080/v1` from the agent** (the opencode
-    provider itself uses it, and tests against it destabilise the session). Keep
-    `PUBLICAI_API_KEY` empty: LLM features stay untested until a real Public AI key arrives,
-    and unit tests always mock the client.
+  - **Public AI key available (2026-12-05):** it lives only in the git-ignored `.env`
+    (`PUBLICAI_BASE_URL=https://api.publicai.co/v1`, Apertus `v1.5-70b` for generation and
+    `v1.5-8b` for chat). The gateway documents a required `User-Agent` header; httpx sends
+    its default one. Free plan: 100 requests/min per key, $2 starter credit; no embeddings
+    endpoint (D-09 still holds). Unit tests always mock the client.
   - The dev servers run in the container on `0.0.0.0`: backend `8000`, Vite `5173`; the
     local OpenAI-compatible model is on `http://strata:8080/v1`, so `.env` keeps
     `FRONTEND_PORT=8081` for `docker compose` and the LLM overrides are passed as
@@ -180,3 +187,24 @@ When a question is answered, set its status to `Answered`, and record the answer
 - 15 backend and 4 frontend tests added; measured the new endpoint (`architecture.md`).
 - **Next:** unchanged (API key, `docker compose up --build` on the host, benchmark on
   Apertus, pitch).
+
+### Session 8: 2026-12-05
+- Ran the stack without Docker for user testing; reset the database and re-seeded the demo.
+- User request: organise the student side by session (D-58). The class page lists the
+  sessions with a status (not done, to review, done) and filters; a new session page shows
+  progress, a mastery evolution chart (hand-written SVG, validated categorical palette, table
+  view), "Review my gaps" with a choice of skills (disabled when all are mastered) and the
+  session's documents. Documents moved from the class to the session (upload in the editor);
+  reviews keep their source session and count in its progress. D-57 superseded.
+- Schema change (no migration, D-23): the dev database was reset and re-seeded.
+- Fixed two `tsc` errors found on the way (dashboard read `data.session_id` while loading).
+- Second feedback (D-59, SES-07): the teacher sets per skill how many exercises validate it
+  (table in the session editor); mastery = sum of the last N scores ÷ N; history bars show N
+  slots with grey ones for missing attempts; the student chart shows one point per stage
+  (first pass, later rounds, reviews). "First review" in the request meant the first pass of
+  the session; reviews keep targeting the skills not mastered.
+- **Next:** user testing of the new pages; unchanged otherwise (API key, Docker on the host,
+  benchmark, pitch).
+- Public AI key received and set in `.env` (Apertus `v1.5-70b` generation, `v1.5-8b` chat).
+  Tutor tested end to end against Apertus: streaming works (first token 0.4–0.6 s, reply
+  ~6 s, 63 deltas), citation `doc:1#3` kept, Socratic reply in French (NFR-05 met).

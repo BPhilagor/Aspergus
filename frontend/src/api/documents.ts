@@ -3,34 +3,34 @@ import { apiRequest } from './client';
 import type { CourseDocument } from './types';
 
 /**
- * Lists the documents of a class.
+ * Lists the course documents of a session.
  *
- * @param classId - Class identifier.
+ * @param sessionId - Session identifier.
  * @returns The documents.
- * @throws {ApiError} When the class is not visible.
+ * @throws {ApiError} When the session is not visible.
  */
-export function fetchDocuments(classId: number): Promise<CourseDocument[]> {
-  return apiRequest<CourseDocument[]>(`/classes/${classId}/documents`);
+export function fetchDocuments(sessionId: number): Promise<CourseDocument[]> {
+  return apiRequest<CourseDocument[]>(`/sessions/${sessionId}/documents`);
 }
 
 /**
- * Uploads a PDF, Markdown or text document to a class (teacher only).
+ * Uploads a PDF, Markdown or text document to a session (teacher only).
  *
- * @param classId - Class identifier.
+ * @param sessionId - Session identifier.
  * @param file - Selected file.
  * @param title - Optional display title.
  * @returns The created document.
  * @throws {ApiError} With `validation_error` when the type or size is not accepted.
  */
 export function uploadDocument(
-  classId: number,
+  sessionId: number,
   file: File,
   title?: string,
 ): Promise<CourseDocument> {
   const form = new FormData();
   form.append('file', file);
   if (title) form.append('title', title);
-  return apiRequest<CourseDocument>(`/classes/${classId}/documents`, {
+  return apiRequest<CourseDocument>(`/sessions/${sessionId}/documents`, {
     method: 'POST',
     body: form,
   });
@@ -40,7 +40,7 @@ export function uploadDocument(
  * Deletes a document (teacher only).
  *
  * @param documentId - Document identifier.
- * @throws {ApiError} When the user does not own the class.
+ * @throws {ApiError} When the user does not own the session.
  */
 export async function deleteDocument(documentId: number): Promise<void> {
   await apiRequest<unknown>(`/documents/${documentId}`, { method: 'DELETE' });

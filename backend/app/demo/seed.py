@@ -202,7 +202,7 @@ def _attempt(
 
 
 def _setup_class(db: Session, teacher: User, upload_dir: Path) -> tuple[Classroom, list[Exercise]]:
-    """Create the class, its course document and its published session.
+    """Create the class and its published session with its course document.
 
     Args:
         db: Database session.
@@ -215,8 +215,6 @@ def _setup_class(db: Session, teacher: User, upload_dir: Path) -> tuple[Classroo
     classroom = create_class(db, teacher, CLASS_NAME)
     if classroom.id is None:
         raise ValueError("Class must be persisted")
-    course = UploadedFile(COURSE_FILE.name, COURSE_FILE.read_bytes(), COURSE_TITLE)
-    upload_document(db, teacher, classroom.id, course, upload_dir)
     session = create_session(
         db,
         teacher,
@@ -227,6 +225,8 @@ def _setup_class(db: Session, teacher: User, upload_dir: Path) -> tuple[Classroo
     )
     if session.id is None:
         raise ValueError("Session must be persisted")
+    course = UploadedFile(COURSE_FILE.name, COURSE_FILE.read_bytes(), COURSE_TITLE)
+    upload_document(db, teacher, session.id, course, upload_dir)
     templates = parse_templates([demo.template for demo in EXERCISES])
     exercises = add_exercises(db, teacher, session.id, templates)
     update_session(db, teacher, session.id, SessionUpdateRequest(published=True))

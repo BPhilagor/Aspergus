@@ -30,6 +30,9 @@ export function Heatmap({ skills, students }: HeatmapProps) {
               {skills.map((stat) => (
                 <th key={stat.skill} scope="col" className="font-mono text-xs font-medium">
                   {stat.skill}
+                  <span className="block font-sans font-normal text-slate-500">
+                    {t('stats.requiredAttempts', { count: stat.required })}
+                  </span>
                 </th>
               ))}
             </tr>
@@ -51,7 +54,7 @@ export function Heatmap({ skills, students }: HeatmapProps) {
                     >
                       {cell ? (
                         <span className="flex items-end justify-center gap-2">
-                          <ScoreHistory history={cell.history} />
+                          <ScoreHistory history={cell.history} required={cell.required} />
                           <span
                             title={t('stats.correctOf', {
                               correct: cell.correct,

@@ -4,7 +4,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any, Final
 
-from sqlalchemy import JSON, Column
+from sqlalchemy import JSON, Column, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 from app.core.clock import utc_now
@@ -13,6 +13,7 @@ from app.models.user import Language
 MAX_SESSION_TITLE_LENGTH: Final[int] = 120
 MAX_SESSION_DESCRIPTION_LENGTH: Final[int] = 2000
 MAX_ANSWER_LENGTH: Final[int] = 100
+MAX_SKILL_LENGTH: Final[int] = 100
 
 
 class ExerciseOrigin(StrEnum):
@@ -84,3 +85,18 @@ class SessionRound(SQLModel, table=True):
     session_id: int = Field(foreign_key="exercisesession.id", index=True, ondelete="CASCADE")
     after_attempt_id: int
     started_at: datetime = Field(default_factory=utc_now)
+
+
+class SessionSkill(SQLModel, table=True):
+    """How many attempts a skill of a session needs to be validated (D-59).
+
+    A row exists only when the teacher changed the default, which is the number
+    of validated exercises of the skill in the session.
+    """
+
+    __table_args__ = (UniqueConstraint("session_id", "skill"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    session_id: int = Field(foreign_key="exercisesession.id", index=True, ondelete="CASCADE")
+    skill: str = Field(max_length=MAX_SKILL_LENGTH)
+    required: int

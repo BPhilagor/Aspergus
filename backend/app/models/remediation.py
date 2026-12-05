@@ -11,6 +11,9 @@ from app.core.clock import utc_now
 class Remediation(SQLModel, table=True):
     """A theory reminder and a private session of targeted exercises for one student.
 
+    It is started from one class session, on skills the student chose among those
+    not yet mastered there (REM-01, D-58).
+
     The session is a regular `ExerciseSession`, visible only to this student,
     so its attempts update mastery like any other (REM-03).
     """
@@ -21,6 +24,8 @@ class Remediation(SQLModel, table=True):
     session_id: int = Field(
         foreign_key="exercisesession.id", unique=True, index=True, ondelete="CASCADE"
     )
+    source_session_id: int = Field(foreign_key="exercisesession.id", index=True, ondelete="CASCADE")
+    """Class session the review was started from; its documents and progress are shared."""
     skills: list[str] = Field(sa_column=Column(JSON, nullable=False))
     reminder: str | None = None
     citations: list[str] = Field(sa_column=Column(JSON, nullable=False))
